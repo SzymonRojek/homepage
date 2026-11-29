@@ -109,7 +109,7 @@ export const Details = styled.div`
 `;
 
 // The start of the h1, for screen readers and search engines only: sighted
-// visitors see the name and title in the top bar right above.
+// visitors see the name in the top bar right above, and no title.
 export const NameAndTitle = styled.span`
   position: absolute;
   width: 1px;
@@ -122,23 +122,6 @@ export const NameAndTitle = styled.span`
   border: 0;
 `;
 
-// The job title, in small yellow capitals over the headline, like the
-// "Open to" label. The text stays in normal case for screen readers; CSS sets
-// the capitals.
-export const Eyebrow = styled.p`
-  margin: 24px 0 0;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: ${({ theme }) => theme.colors.brand.accent};
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    margin-top: 22px;
-    font-size: 12px;
-  }
-`;
-
 // The tagline as the headline and the h1 of the page, on one line. Its size
 // follows the band's width, so it only ever shrinks as the window narrows,
 // with no jump where the layout changes. "I don’t stop at green" is about
@@ -148,8 +131,10 @@ export const Eyebrow = styled.p`
 // (the second: 80px from about 1256px, where the column stops growing).
 // Only below 360px, at the smallest size, does it break, into balanced
 // lines. Change the two lines with the tagline, and its width in sizes.ts.
+// It is the hero's first line: the job title stood over it in small yellow
+// capitals until 2026-11-29, and its top margin is the one that line had.
 export const Headline = styled.h1`
-  margin: 12px 0 0;
+  margin: 24px 0 0;
   text-wrap: balance;
   font-family: ${({ theme }) => theme.fontDisplay};
   font-size: ${inWindowWidth(headlineSize)};
@@ -220,8 +205,8 @@ export const Summary = styled.p`
   }
 `;
 
-// The roles I'm open to, under the bio: they lead, in the display face, with
-// a yellow label like the job title over the headline.
+// The roles I'm open to, under the bio: they lead, in the display face, under
+// a small yellow label in capitals.
 export const NextRole = styled.dl`
   margin: 28px 0 0;
 

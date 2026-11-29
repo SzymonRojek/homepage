@@ -23,6 +23,11 @@ export const headlineWidth = `calc(9.76 * ${headlineSize})`;
 // then shortened to two lines on a wide screen, the text block lost a line
 // and the photo stood 1.35 times as tall as the text, over the 1.3 the
 // layout spec allows, so the photo came down with it (the user's choice).
+// On 2026-11-29 the job title over the headline was removed and the text
+// lost that line too; this time he kept the photo's size, since nothing
+// beside the headline moved (on a desktop the photo's top is level with the
+// headline's), and the layout spec measures from the headline instead, with
+// its limit at 1.5.
 export const photoHeight = `calc(248px + 1.21 * ${headlineSize})`;
 
 // Browsers without container queries (Safari before 16, still on Macs that

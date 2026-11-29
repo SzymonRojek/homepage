@@ -10,7 +10,6 @@ import {
   BigLineRow,
   SectionLabel,
 } from "../Section";
-import { sectionNumber } from "../sections";
 import { balanceColumns } from "./balanceColumns";
 import {
   List,
@@ -87,12 +86,7 @@ export const Recommendations = () => (
   // The last section, on its own band (white; one step up in the dark
   // theme), after Skills on the page's colour; the footer meets it.
   <BandSection $band="quote" aria-labelledby="recommendations">
-    <SectionLabel
-      id="recommendations"
-      data-number={sectionNumber("recommendations")}
-    >
-      {recommendationsHeading}
-    </SectionLabel>
+    <SectionLabel id="recommendations">{recommendationsHeading}</SectionLabel>
     {/* The space keeps the lines apart for screen readers and in the page's
         text, where the line break doesn't show. */}
     <BigLine>

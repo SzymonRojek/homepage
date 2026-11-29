@@ -92,8 +92,7 @@ src/
     ThemeSwitch/              # square icon button "Dark mode" (aria-pressed): a moon in light, a sun in dark
   features/Homepage/
     index.tsx                 # page composition
-    sections.ts               # the sections in page order, for the numbers in their headings
-    profile.ts                # CONTENT: name, title, eyebrow, tagline, bio, lookingFor, contactHeading, teamNote, LinkedIn
+    profile.ts                # CONTENT: name, title, tagline, bio, lookingFor, contactHeading, teamNote, LinkedIn
     howITestData.ts           # CONTENT: the "How I test" intro and its stages
     howIUseAIData.ts          # CONTENT: the "How I use AI" big line and its pairs
     skillsData.ts             # CONTENT: testing, automation and programming skills, tools, languages
@@ -106,6 +105,7 @@ src/
     BackToTop/                # a round link to the top, fixed on the right; its ring fills with the scroll (progress.ts holds the sums)
     HowITest/, HowIUseAI/     # HowIUseAI reuses HowITest's styles, and HowITest the Story timeline's
     Section/, ButtonLink/     # shared primitives (Section also has BandSection, SectionLabel, sectionOpening, BigLine, Card, Chip, Chips, SectionIntro)
+    Wave/                     # the wave edges (under the hero, How I use AI and Experience, over the footer): one shape, its places and colours in styled.ts
     Footer/SocialIcons/social.ts  # CONTENT: the GitHub and LinkedIn links
     Portfolio/
       githubUserName.ts       # CONTENT: the GitHub user and profile URL

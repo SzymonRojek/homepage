@@ -112,7 +112,7 @@ export const Inner = styled.div<{
   }
 `;
 
-// My name as the wordmark (the job title is over the hero's headline), after
+// My name as the wordmark (the job title is not shown beside it), after
 // a small pulsing yellow dot; the browser icon keeps "SR".
 export const Brand = styled.a`
   display: inline-flex;

@@ -1,5 +1,4 @@
 import { BandSection, BigLineMark, SectionLabel } from "../Section";
-import { sectionNumber } from "../sections";
 import { experienceHeadline, jobs } from "../experienceData";
 import {
   Headline,
@@ -22,9 +21,7 @@ export const Experience = () => (
   // On a white band (one step up in the dark theme), after Projects on the
   // page's colour.
   <BandSection $band="card" aria-labelledby="experience">
-    <SectionLabel id="experience" data-number={sectionNumber("experience")}>
-      Experience
-    </SectionLabel>
+    <SectionLabel id="experience">Experience</SectionLabel>
     <Headline>
       {headlineStart}
       <BigLineMark>{experienceHeadline.highlight}</BigLineMark>

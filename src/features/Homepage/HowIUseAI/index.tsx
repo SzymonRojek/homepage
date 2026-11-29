@@ -1,8 +1,7 @@
-import { sectionNumber } from "../sections";
+import { SectionLabel } from "../Section";
 import { howIUseAI } from "../howIUseAIData";
 import {
   Block,
-  Label,
   Heading,
   Columns,
   ColumnName,
@@ -25,9 +24,7 @@ const [headingStart, headingEnd] = howIUseAI.heading.split(
 // cell with its column.
 export const HowIUseAI = () => (
   <Block $band="ai" aria-labelledby="how-i-use-ai">
-    <Label id="how-i-use-ai" data-number={sectionNumber("how-i-use-ai")}>
-      {howIUseAI.title}
-    </Label>
+    <SectionLabel id="how-i-use-ai">{howIUseAI.title}</SectionLabel>
     <Heading as="p">
       {headingStart}
       <em>{howIUseAI.headingHighlight}</em>

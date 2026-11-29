@@ -1,10 +1,25 @@
 import styled, { css } from "styled-components";
 
+// The room above a section's first line, on top of the section's own
+// spacing, so every section opens the same distance below the one before it
+// (72px, 64px on tablets, 40px on phones), with more room above its first
+// line than below its last. It is the section's own padding: its heading is
+// off screen (see SectionLabel) and takes no room.
+export const sectionOpening = { desktop: 32, tablet: 24, mobile: 16 } as const;
+
+// Padding for the opening, not margin: a margin would collapse into the
+// margin between two sections on the page colour.
 export const Section = styled.section`
   margin-top: ${({ theme }) => theme.layout.section.desktop}px;
+  padding-top: ${sectionOpening.desktop}px;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
+    padding-top: ${sectionOpening.tablet}px;
+  }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
     margin-top: ${({ theme }) => theme.layout.section.mobile}px;
+    padding-top: ${sectionOpening.mobile}px;
   }
 `;
 
@@ -29,55 +44,56 @@ export const BandSection = styled(Section).attrs({
 }>`
   margin-inline: calc(50% - 50vw);
   padding: ${({ theme }) => theme.layout.section.desktop}px calc(50vw - 50%);
+  padding-top: ${({ theme }) =>
+    theme.layout.section.desktop + sectionOpening.desktop}px;
   background: ${({ theme, $band }) => theme.colors[bands[$band]]};
 
   .section-band + & {
     margin-top: 0;
   }
 
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
+    padding-top: ${({ theme }) =>
+      theme.layout.section.desktop + sectionOpening.tablet}px;
+  }
+
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
     padding-block: ${({ theme }) => theme.layout.section.mobile}px;
+    padding-top: ${({ theme }) =>
+      theme.layout.section.mobile + sectionOpening.mobile}px;
   }
 `;
 
-// The room above a section's heading, on top of the section's own spacing,
-// so every section opens the same distance below the one before it, with
-// more room above its first line than below. Padding, not margin: a margin
-// would collapse into the margin of a section on the page colour.
-export const sectionOpening = css`
-  padding-top: 32px;
+// A section's heading: its name ("How I test"), for screen readers, search
+// engines and the top bar's links, which scroll to it. It is not on screen:
+// each section opens on its big line or its content, which says what the
+// section is, so a small label over it only repeated that (the user,
+// 2026-11-29; until then it stood there in monospace after the section's
+// number, "01 / How I test"). Off screen, never display: none, so it still
+// names the section. A link lands with the section's edge where it did when
+// the label was in sight: the opening above the first line stays in view.
+export const SectionLabel = styled.h2`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+  scroll-margin-top: ${sectionOpening.desktop}px;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
-    padding-top: 24px;
+    scroll-margin-top: ${sectionOpening.tablet}px;
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    padding-top: 16px;
+    scroll-margin-top: ${sectionOpening.mobile}px;
   }
 `;
 
-// A section's heading: its name, small, in monospace, after its number in
-// the page ("01 / How I test"), above the section's big line or its
-// content. The number comes from data-number (sectionNumber) through CSS,
-// so screen readers and the page's text get the name alone. The button
-// colour (deep green in the light theme, yellow in the dark one).
-export const SectionLabel = styled.h2`
-  ${sectionOpening}
-  margin: 0 0 16px;
-  font-family: ${({ theme }) => theme.fontMono};
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: 0;
-  color: ${({ theme }) => theme.colors.primary};
-
-  &::before {
-    content: attr(data-number) " / ";
-    content: attr(data-number) " / " / "";
-  }
-`;
-
-// One sentence large, like a headline in a magazine, under a small heading.
+// One sentence large, like a headline in a magazine: a section's first line.
 export const bigLine = css`
   margin: 0;
   font-family: ${({ theme }) => theme.fontDisplay};
@@ -112,7 +128,7 @@ export const BigLineMark = styled.mark`
   -webkit-box-decoration-break: clone;
 `;
 
-// A section's one big line, under its heading. Balanced, so no line is left
+// A section's one big line, which opens it. Balanced, so no line is left
 // with one word.
 export const BigLine = styled.p`
   ${bigLine}
@@ -124,24 +140,16 @@ export const BigLineRow = styled.span`
   display: block;
 `;
 
-// One sentence under a section heading, or under its big line.
+// One sentence under a section's big line.
 export const SectionIntro = styled.p`
   max-width: 720px;
-  margin: -12px 0 24px;
+  margin: 20px 0 24px;
   font-size: 18px;
   line-height: 1.6;
 
-  ${BigLine} + & {
-    margin-top: 20px;
-  }
-
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    margin: -8px 0 20px;
+    margin: 16px 0 20px;
     font-size: 16px;
-
-    ${BigLine} + & {
-      margin-top: 16px;
-    }
   }
 `;
 

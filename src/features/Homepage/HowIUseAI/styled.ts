@@ -1,5 +1,5 @@
 import styled from "styled-components";
-import { BandSection, SectionLabel } from "../Section";
+import { BandSection } from "../Section";
 import { StoryTitle } from "../HowITest/styled";
 
 // The second section since 2026-11-27, under How I test: white in the light
@@ -8,11 +8,6 @@ import { StoryTitle } from "../HowITest/styled";
 // Its colours come from theme.colors.ai.
 export const Block = styled(BandSection)`
   color: ${({ theme }) => theme.colors.ai.text};
-`;
-
-// The numbered label takes the band's yellow instead of primary.
-export const Label = styled(SectionLabel)`
-  color: ${({ theme }) => theme.colors.ai.accent};
 `;
 
 // The section's big line, as "Beyond the obvious bugs" opens How I test.
@@ -152,7 +147,7 @@ export const Columns = styled.table`
   }
 `;
 
-// The column headings: small monospace capitals, like the section's label.
+// The column headings: small monospace capitals.
 export const ColumnName = styled.th`
   font-family: ${({ theme }) => theme.fontMono};
   font-size: 13px;

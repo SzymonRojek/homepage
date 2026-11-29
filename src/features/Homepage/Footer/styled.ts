@@ -1,11 +1,12 @@
 import styled from "styled-components";
 import { ButtonLink } from "../ButtonLink";
 import { columnInset, contentColumn } from "../../../core/App/contentColumn";
+import { Wave as WaveStrip, waveHeight } from "../Wave";
 
 // A full-width footer on the hero's near-black, so the page closes the way
 // the hero opens it, with the soft yellow ring in the bottom-left corner of
 // the content column, cut by the band's bottom edge. It meets
-// the last section (Skills, on its own band) edge to edge.
+// the last section (References, on its own band) edge to edge.
 // "clip", not "hidden": a hidden overflow is a scroll container, and a jump to
 // #contact at the end of the page scrolled the footer itself, cutting off
 // the space above its heading.
@@ -40,6 +41,17 @@ export const Wrapper = styled.footer`
   }
 `;
 
+// The wave the footer opens on (see Wave): the last band's colour dipping
+// into the footer. It lies over the footer's top, out of the flow, and the
+// letter starts its height lower, so the heading keeps the section's space
+// under it. The back-to-top button rests above the footer's top edge, and
+// so above the wave.
+export const Wave = styled(WaveStrip)`
+  position: absolute;
+  top: 0;
+  left: 0;
+`;
+
 export const Inner = styled.div`
   ${contentColumn}
   position: relative;
@@ -52,7 +64,9 @@ export const Letter = styled.section`
   grid-template-columns: 0.8fr 1.2fr;
   gap: 56px;
   align-items: start;
-  padding-top: ${({ theme }) => theme.layout.section.desktop}px;
+  padding-top: calc(
+    ${({ theme }) => theme.layout.section.desktop}px + ${waveHeight}
+  );
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
     grid-template-columns: 1fr;
@@ -61,7 +75,9 @@ export const Letter = styled.section`
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
     gap: 18px;
-    padding-top: ${({ theme }) => theme.layout.section.mobile}px;
+    padding-top: calc(
+      ${({ theme }) => theme.layout.section.mobile}px + ${waveHeight}
+    );
   }
 `;
 

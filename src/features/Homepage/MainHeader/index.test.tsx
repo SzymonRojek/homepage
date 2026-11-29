@@ -52,14 +52,10 @@ describe("MainHeader", () => {
     });
     expect(headline.querySelector("svg")).toBeNull();
     expect(screen.getByText("green").parentElement).toBe(headline);
-    // Over it, the title, as a plain line, not a heading.
-    const eyebrow = screen.getByText("Test Engineer", {
-      selector: "p",
-    });
-    expect(eyebrow.tagName).toBe("P");
-    expect(eyebrow.compareDocumentPosition(headline)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
+    // No line with the title over it (removed on 2026-11-29): the title is
+    // only in the hidden start of the h1.
+    expect(screen.queryByText("Test Engineer", { exact: true })).toBeNull();
+    expect(headline.previousElementSibling).toBeNull();
   });
 
   it("has no skill chips: the bio says it once", () => {

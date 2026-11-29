@@ -79,6 +79,69 @@ test.describe("with a light OS theme", () => {
       expect(dark[index].color, `${name}`).not.toBe(color);
     });
   });
+
+  test("each wave takes the colours of the two blocks it joins in both themes", async ({
+    page,
+  }) => {
+    await page.goto("./");
+    const background = (locator: import("@playwright/test").Locator) =>
+      locator.evaluate((element) => getComputedStyle(element).backgroundColor);
+    // The strip continues one block and the shape drawn over it is the
+    // colour of the other, so the two seem to run into each other along the
+    // wave. "band" is the section the strip continues, "shape" reads the
+    // colour of the block on the wave's other side.
+    const waves = [
+      {
+        wave: page.getByTestId("hero-wave"),
+        band: page.getByRole("region", { name: "How I test", exact: true }),
+        // The header itself is bare: its band is the block that is coloured.
+        shape: () =>
+          page
+            .getByRole("banner")
+            .evaluate(
+              (header) =>
+                getComputedStyle(header.firstElementChild!).backgroundColor,
+            ),
+      },
+      {
+        wave: page.getByTestId("ai-wave"),
+        band: page.getByRole("region", { name: "How I use AI", exact: true }),
+        // Projects, under it, lies on the page's own colour.
+        shape: () => background(page.locator("body")),
+      },
+      {
+        wave: page.getByTestId("experience-wave"),
+        band: page.getByRole("region", { name: "Experience", exact: true }),
+        // Skills, under it, lies on the page's own colour as well.
+        shape: () => background(page.locator("body")),
+      },
+      {
+        wave: page.getByTestId("footer-wave"),
+        band: page.getByRole("region", { name: "References", exact: true }),
+        shape: () => background(page.getByRole("contentinfo")),
+      },
+    ];
+
+    const lightBands: string[] = [];
+    for (const { wave, band, shape } of waves) {
+      lightBands.push(await background(band));
+      await expect(wave).toHaveCSS("background-color", lightBands.at(-1)!);
+      await expect(wave).toHaveCSS("color", await shape());
+    }
+
+    await clickThemeSwitch(page);
+    await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "true");
+    // Read once the page has finished turning dark, not mid-change.
+    await expect(page.locator("body")).toHaveCSS(
+      "background-color",
+      "rgb(11, 21, 19)",
+    );
+    for (const [index, { wave, band, shape }] of waves.entries()) {
+      await expect(band).not.toHaveCSS("background-color", lightBands[index]);
+      await expect(wave).toHaveCSS("background-color", await background(band));
+      await expect(wave).toHaveCSS("color", await shape());
+    }
+  });
 });
 
 test.describe("with a dark OS theme", () => {

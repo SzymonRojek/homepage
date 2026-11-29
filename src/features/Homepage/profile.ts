@@ -8,9 +8,8 @@ const title = "Test Engineer";
 const availableFrom = "2 January 2027";
 // What the title alone never says: the work itself. It goes into the page's
 // <title> and into the structured data, the two places a search engine and an
-// AI tool weigh hardest, and deliberately not into the hero: the eyebrow is
-// 13px uppercase and a line this long would wrap on a phone, while the bio
-// right under it already names the work. Keep it in step with the bio.
+// AI tool weigh hardest, and deliberately not into the hero, where the bio
+// already names the work. Keep it in step with the bio.
 // "Data QA, ETL & Data Migration Testing" since 2026-11-27, when the search
 // turned to data testing roles: these are the words recruiters type, and the
 // title is where a search engine weighs them hardest. Data QA is the
@@ -19,10 +18,11 @@ const specialism = "Data QA, ETL & Data Migration Testing";
 
 export const profile = {
   name: "Szymon Rojek",
+  // Not on screen in the hero since 2026-11-29 (it was a small line over the
+  // headline): it leads the h1 for screen readers and search engines, and
+  // goes into the page's <title> and the structured data.
   title,
   specialism,
-  // The small line over the headline, shown in capitals: the title alone.
-  eyebrow: title,
   // My own words: passing checks are where I start, not where I stop.
   tagline: "I don’t stop at green",
   // The words in the tagline on the tilted mint block.
@@ -35,9 +35,8 @@ export const profile = {
     // phrases.
     // "AI Testing" was removed on 2026-10-20: ISTQB certifies that term for
     // testing AI-based systems (CT-AI), which is not this work; using AI to
-    // support testing is CT-GenAI. These are the roles, and "01 / How I use
-    // AI at work", right below the hero, shows the AI side far better than a
-    // label in a list would.
+    // support testing is CT-GenAI. These are the roles, and "How I use AI"
+    // shows the AI side far better than a label in a list would.
     // "Front-End" was removed on 2026-11-21: the CV is a tester's CV
     // throughout, and a recruiter arriving from it read three directions as
     // a mixed signal. The bio still says I build apps, and a developer

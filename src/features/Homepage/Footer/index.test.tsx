@@ -81,6 +81,20 @@ describe("Footer", () => {
     ).toHaveTextContent("mutual respect");
   });
 
+  it("opens on its wave, before the letter", () => {
+    renderFooter();
+
+    const wave = screen.getByTestId("footer-wave");
+    expect(
+      wave.compareDocumentPosition(
+        screen.getByRole("heading", {
+          name: "Let’s ship something that doesn’t break",
+        }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByRole("contentinfo")).toContainElement(wave);
+  });
+
   it("has the theme switch after GitHub and LinkedIn, in the last line", () => {
     renderFooter();
 

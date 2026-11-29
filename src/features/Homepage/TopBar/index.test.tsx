@@ -53,8 +53,8 @@ describe("TopBar", () => {
   it("has a way back to the top and Contact, no theme switch", () => {
     renderTopBar();
 
-    // My name alone as the wordmark, linking back to the top: the job title
-    // is over the hero's headline.
+    // My name alone as the wordmark, linking back to the top, with no job
+    // title beside it.
     const brand = screen.getByRole("link", { name: /^Szymon Rojek/ });
     expect(brand).toHaveAttribute("href", "#top");
     expect(brand).toHaveTextContent(/^Szymon Rojek$/);

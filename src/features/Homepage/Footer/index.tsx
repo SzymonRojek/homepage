@@ -5,6 +5,7 @@ import { SocialIcons } from "./SocialIcons";
 import { footerId, footerLinksId } from "./ids";
 import {
   Wrapper,
+  Wave,
   Inner,
   Letter,
   Heading,
@@ -21,6 +22,8 @@ import {
 // LinkedIn, GitHub and the theme switch sit in the line underneath.
 export const Footer = () => (
   <Wrapper id={footerId}>
+    {/* The last band's colour dipping into the footer as a wave. */}
+    <Wave at="footer" />
     <Inner>
       <Letter aria-labelledby="contact">
         <Heading id="contact">{profile.contactHeading}</Heading>
