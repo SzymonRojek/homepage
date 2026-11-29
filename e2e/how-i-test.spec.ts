@@ -35,26 +35,26 @@ test.describe("How I test", () => {
     ).toHaveText("How I test");
   });
 
-  test("starts the bug level with the section's label", async ({ page }) => {
+  test("starts the bug level with the section's first line", async ({
+    page,
+  }) => {
     await page.goto("./");
 
-    const { label, bug } = await page
+    const { title, bug } = await page
       .getByRole("region", { name: "How I test" })
       .evaluate((section) => {
-        // The label's line, not its padding.
-        const range = document.createRange();
-        range.selectNodeContents(section.querySelector("h2")!);
         // The drawing itself, not the empty space of the rotated SVG.
         const ink = Array.from(
           section.querySelectorAll(":scope > svg *"),
           (shape) => shape.getBoundingClientRect(),
         ).filter(({ height }) => height > 0);
         return {
-          label: range.getBoundingClientRect().top,
+          // The story's title opens the section: its h2 is off screen.
+          title: section.querySelector("h3")!.getBoundingClientRect().top,
           bug: Math.min(...ink.map(({ top }) => top)),
         };
       });
-    expect(Math.abs(bug - label)).toBeLessThan(2);
+    expect(Math.abs(bug - title)).toBeLessThan(2);
   });
 });
 

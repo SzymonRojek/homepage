@@ -56,7 +56,7 @@ describe("Experience", () => {
     // One line, read whole: the marked words are part of the sentence.
     expect(section).toHaveTextContent("Six years in retail testing");
     expect(within(section).getByText("retail testing").tagName).toBe("MARK");
-    // Not a heading: the section's h2 is its numbered label.
+    // Not a heading: the section's h2 is its name, off screen.
     expect(
       within(section).queryByRole("heading", { name: /Six years/ }),
     ).toBeNull();

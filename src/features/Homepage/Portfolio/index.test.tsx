@@ -79,11 +79,11 @@ describe("Portfolio", () => {
     window.history.replaceState(null, "", "/");
   });
 
-  it("opens with its numbered heading, one big line and the intro", () => {
+  it("opens with its heading, one big line and the intro", () => {
     renderPortfolio();
 
     const heading = screen.getByRole("heading", { level: 2, name: "Projects" });
-    expect(heading).toHaveAttribute("data-number", "03");
+    expect(heading).not.toHaveAttribute("data-number");
     const line = heading.nextElementSibling;
     expect(line).toHaveTextContent(
       /^Built in my own time Tested like production$/,

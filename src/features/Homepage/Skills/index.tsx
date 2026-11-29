@@ -1,5 +1,4 @@
 import { Section, SectionLabel } from "../Section";
-import { sectionNumber } from "../sections";
 import {
   automationSkills,
   languages,
@@ -35,9 +34,7 @@ const groups = [
 export const Skills = () => (
   // On the page's colour, between the white Experience and References bands.
   <Section aria-labelledby="skills">
-    <SectionLabel id="skills" data-number={sectionNumber("skills")}>
-      Skills &amp; learning
-    </SectionLabel>
+    <SectionLabel id="skills">Skills &amp; learning</SectionLabel>
     <Grid>
       {groups.map(({ accent, title, skills }) => (
         <Group key={title}>

@@ -116,7 +116,11 @@ test.describe("Layout", () => {
 
   // It used to follow the window alone, shrinking from 1364px while the
   // headline held 80px until 1257px, and fell to 0.84 of the text's height at
-  // 768px: small next to the headline.
+  // 768px: small next to the headline. The text is measured from the
+  // headline since 2026-11-29, when the job title over it was removed and
+  // the photo kept its size (the user's choice): the limits moved with the
+  // measure, from 0.95 and 1.3 with that 32px line counted to 1.05 and 1.5
+  // without it, which is the same photo beside the same text.
   test("the photo stays about as tall as the text beside it @desktop", async ({
     page,
   }) => {
@@ -126,14 +130,13 @@ test.describe("Layout", () => {
 
     for (const width of [1440, 1200, 1024, 900, 800, 768]) {
       await page.setViewportSize({ width, height: 900 });
-      // From the job title over the headline to the end of "Open to".
-      const top = (await box(hero.getByText("Test Engineer", { exact: true })))
-        .y;
+      // From the headline, the hero's first line, to the end of "Open to".
+      const top = (await box(hero.getByRole("heading", { level: 1 }))).y;
       const end = await box(hero.getByRole("definition"));
       const ratio = (await box(photo)).height / (end.y + end.height - top);
 
-      expect(ratio, `photo to text at ${width}px`).toBeGreaterThanOrEqual(0.95);
-      expect(ratio, `photo to text at ${width}px`).toBeLessThanOrEqual(1.3);
+      expect(ratio, `photo to text at ${width}px`).toBeGreaterThanOrEqual(1.05);
+      expect(ratio, `photo to text at ${width}px`).toBeLessThanOrEqual(1.5);
     }
   });
 

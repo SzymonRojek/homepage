@@ -14,7 +14,7 @@ const renderHowIUseAI = () =>
 const section = () => screen.getByRole("region", { name: "How I use AI" });
 
 describe("HowIUseAI", () => {
-  it("is the second section, named and numbered", () => {
+  it("is named by its heading, with no number", () => {
     renderHowIUseAI();
 
     const heading = screen.getByRole("heading", {
@@ -22,8 +22,10 @@ describe("HowIUseAI", () => {
       name: "How I use AI",
     });
     expect(section()).toBe(heading.closest("section"));
-    // Second since 2026-11-27, when How I test took the first place.
-    expect(heading).toHaveAttribute("data-number", "02");
+    // The numbers went with the labels on 2026-11-29: the heading is for
+    // screen readers only now.
+    expect(heading).not.toHaveAttribute("data-number");
+    expect(heading).toHaveTextContent(/^How I use AI$/);
   });
 
   it("opens on the line that holds the section together", () => {

@@ -1,6 +1,6 @@
 import styled from "styled-components";
 import { columnInset } from "../../../core/App/contentColumn";
-import { BandSection } from "../Section";
+import { BandSection, sectionOpening } from "../Section";
 import BugSvg from "./bug.svg?react";
 
 // The whole section is one block, and the first under the hero since
@@ -8,7 +8,7 @@ import BugSvg from "./bug.svg?react";
 // between the near-black and the deep green with cream text in the dark one,
 // so it changes with the theme like every section between the hero and the
 // footer. The buttons' colour (primary) suits both, deep green on sand and
-// yellow on the dark, so the label, the arrows and the focus rings use it. "clip" cuts the
+// yellow on the dark, so the arrows and the focus rings use it. "clip" cuts the
 // bug at the band's edges without making the band a scroll container;
 // "isolate" keeps the bug above the band's background and below its text.
 export const Block = styled(BandSection)`
@@ -28,14 +28,15 @@ export const Block = styled(BandSection)`
 
 // A faint outline of a bug in the top-right corner of the content column,
 // cut by the band's right edge up to the column's full width, a motif behind
-// the story, not an illustration. Its top is level with
-// the section's label ("01 / How I test"): the band's padding and the
-// label's opening, less the empty space above the drawing in the rotated SVG
-// (22px, 13px on phones).
+// the story, not an illustration. Its top is level with the section's first
+// line, the story's title: the band's padding and the section's opening,
+// less the empty space above the drawing in the rotated SVG (22px, 13px on
+// phones).
 export const Bug = styled(BugSvg)`
   position: absolute;
   z-index: -1;
-  top: ${({ theme }) => theme.layout.section.desktop + 32 - 22}px;
+  top: ${({ theme }) =>
+    theme.layout.section.desktop + sectionOpening.desktop - 22}px;
   right: calc(${columnInset} - 56px);
   width: 300px;
   height: 300px;
@@ -44,11 +45,13 @@ export const Bug = styled(BugSvg)`
   pointer-events: none;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
-    top: ${({ theme }) => theme.layout.section.desktop + 24 - 22}px;
+    top: ${({ theme }) =>
+      theme.layout.section.desktop + sectionOpening.tablet - 22}px;
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    top: ${({ theme }) => theme.layout.section.mobile + 16 - 13}px;
+    top: ${({ theme }) =>
+      theme.layout.section.mobile + sectionOpening.mobile - 13}px;
     right: calc(${columnInset} - 40px);
     width: 180px;
     height: 180px;

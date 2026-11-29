@@ -1,5 +1,4 @@
 import { SectionLabel } from "../Section";
-import { sectionNumber } from "../sections";
 import { howITest } from "../howITestData";
 import {
   Block,
@@ -22,9 +21,7 @@ const [titleStart, titleEnd] = story.title.split(story.highlight);
 // few ticked points to skim.
 export const HowITest = () => (
   <Block $band="story" aria-labelledby="how-i-test">
-    <SectionLabel id="how-i-test" data-number={sectionNumber("how-i-test")}>
-      {howITest.title}
-    </SectionLabel>
+    <SectionLabel id="how-i-test">{howITest.title}</SectionLabel>
     <Bug aria-hidden="true" focusable="false" />
     <Story aria-labelledby="how-i-test-story">
       <StoryTitle id="how-i-test-story">

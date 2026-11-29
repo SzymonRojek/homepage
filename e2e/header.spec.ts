@@ -10,23 +10,21 @@ test.describe("Header and footer", () => {
   test("shows name, title and page title @smoke", async ({ page }) => {
     await expect(page).toHaveTitle(/Szymon Rojek/);
     // The tagline is the h1. It starts with the name and title for screen
-    // readers and search engines; on screen the top bar shows the name and
-    // the line over the headline the title.
+    // readers and search engines; on screen the top bar shows the name.
     const headline = page.getByRole("heading", { level: 1 });
     await expect(headline).toHaveAccessibleName(
       "Szymon Rojek, Test Engineer: I don’t stop at green",
     );
     const brand = page.getByRole("link", { name: /^Szymon Rojek/ });
     await expect(brand).toBeVisible();
-    // Only the name: the job title is over the headline.
+    // Only the name, with no job title.
     await expect(brand).toHaveText("Szymon Rojek");
     await expect(headline).toBeVisible();
-    // Over the headline, the title, in capitals set by CSS.
-    const eyebrow = page
-      .getByRole("banner")
-      .getByText("Test Engineer", { exact: true });
-    await expect(eyebrow).toBeVisible();
-    await expect(eyebrow).toHaveCSS("text-transform", "uppercase");
+    // No line with the title over the headline (removed on 2026-11-29): it
+    // is only in the hidden start of the h1.
+    await expect(
+      page.getByRole("banner").getByText("Test Engineer", { exact: true }),
+    ).toHaveCount(0);
   });
 
   test("tells recruiters at a glance which roles I'm open to", async ({
@@ -98,15 +96,32 @@ test.describe("Header and footer", () => {
       "Skills & learning",
       "References",
     ]);
-    // Each heading shows its number in front, in page order (01 / …).
+    // Names for screen readers, search engines and the top bar's links, not
+    // labels on screen: each is clipped to a single pixel, with no number in
+    // front ("01 / How I test" until 2026-11-29).
     expect(
       await page
         .getByRole("main")
         .getByRole("heading", { level: 2 })
         .evaluateAll((headings) =>
-          headings.map((heading) => heading.getAttribute("data-number")),
+          headings.map((heading) => {
+            const { width, height } = heading.getBoundingClientRect();
+            return {
+              width,
+              height,
+              clip: getComputedStyle(heading).clipPath,
+              number: getComputedStyle(heading, "::before").content,
+            };
+          }),
         ),
-    ).toEqual(["01", "02", "03", "04", "05", "06"]);
+    ).toEqual(
+      Array.from({ length: 6 }, () => ({
+        width: 1,
+        height: 1,
+        clip: "inset(50%)",
+        number: "none",
+      })),
+    );
   });
 
   test("the photo is one still duotone image, with no slider or captions", async ({

@@ -139,7 +139,7 @@ export const recommendations: Recommendation[] = [
   },
 ];
 
-// The section's heading, "05 / References" on screen, as in the top bar.
+// The section's heading, off screen: its name, as in the top bar.
 export const recommendationsHeading = "References";
 
 // The section's big line, above the cards, with its key words marked. It

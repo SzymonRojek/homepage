@@ -9,7 +9,6 @@ import {
   Band,
   BandInner,
   Details,
-  Eyebrow,
   NameAndTitle,
   Headline,
   Highlight,
@@ -27,14 +26,14 @@ const [before, after] = profile.tagline.split(profile.taglineHighlight);
 // Contact lives in the top bar and the footer, so the hero has no button of
 // its own, and one link: down to the recommendations. The headline is the
 // h1 and starts with my name and title, which only screen readers and search
-// engines get: on screen the top bar shows my name and the line over the
-// headline my title.
+// engines get: on screen the top bar shows my name, and the title is not
+// shown here at all (it stood over the headline until 2026-11-29; the bio
+// and the roles under it say what I do).
 export const MainHeader = () => (
   <Wrapper id="top">
     <Band>
       <BandInner>
         <Details>
-          <Eyebrow>{profile.eyebrow}</Eyebrow>
           <Headline>
             {/* The space stays outside the hidden part: a trailing space inside
                 it is dropped from the heading's accessible name. */}

@@ -64,7 +64,7 @@ const cardOf = (name: string) => {
 };
 
 describe("Recommendations", () => {
-  it("names the section with its numbered heading", () => {
+  it("names the section with its heading", () => {
     renderRecommendations();
 
     const heading = screen.getByRole("heading", {
@@ -74,8 +74,8 @@ describe("Recommendations", () => {
     expect(screen.getByRole("region", { name: "Recommendations" })).toBe(
       heading.closest("section"),
     );
-    // The last section: "06 / …" in front of its name.
-    expect(heading).toHaveAttribute("data-number", "06");
+    // Its name alone: the "06 / …" in front went on 2026-11-29.
+    expect(heading).not.toHaveAttribute("data-number");
     // "Peer-reviewed by others" was removed on purpose.
     expect(screen.queryByText(/Peer-reviewed/)).toBeNull();
   });

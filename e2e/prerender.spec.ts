@@ -39,10 +39,11 @@ test.describe("the page without JavaScript", () => {
         "Szymon Rojek, Test Engineer: I don’t stop at green",
       );
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      // The sections' headings are off screen: names, not labels.
       for (const name of sections) {
-        await expect(
-          page.getByRole("heading", { level: 2, name }),
-        ).toBeVisible();
+        await expect(page.getByRole("heading", { level: 2, name })).toHaveCount(
+          1,
+        );
       }
       // The page's own styles (the sand page), not the browser's defaults.
       await expect(page.locator("body")).toHaveCSS(

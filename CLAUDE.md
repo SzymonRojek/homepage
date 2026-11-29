@@ -92,8 +92,7 @@ src/
     ThemeSwitch/              # square icon button "Dark mode" (aria-pressed): a moon in light, a sun in dark
   features/Homepage/
     index.tsx                 # page composition
-    sections.ts               # the sections in page order, for the numbers in their headings
-    profile.ts                # CONTENT: name, title, eyebrow, tagline, bio, lookingFor, contactHeading, teamNote, LinkedIn
+    profile.ts                # CONTENT: name, title, tagline, bio, lookingFor, contactHeading, teamNote, LinkedIn
     howITestData.ts           # CONTENT: the "How I test" intro and its stages
     howIUseAIData.ts          # CONTENT: the "How I use AI" big line and its pairs
     skillsData.ts             # CONTENT: testing, automation and programming skills, tools, languages
