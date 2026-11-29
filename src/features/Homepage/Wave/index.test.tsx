@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { themeLight } from "../../../core/App/theme";
 import { Wave } from ".";
 
-const renderWave = (at: "hero" | "ai" | "skills" | "footer") =>
+const renderWave = (at: "hero" | "ai" | "experience" | "footer") =>
   render(
     <ThemeProvider theme={themeLight}>
       <Wave at={at} />
@@ -12,7 +12,7 @@ const renderWave = (at: "hero" | "ai" | "skills" | "footer") =>
   );
 
 describe("Wave", () => {
-  it.each(["hero", "ai", "skills", "footer"] as const)(
+  it.each(["hero", "ai", "experience", "footer"] as const)(
     "at %s is decoration alone, in the theme's colours",
     (at) => {
       renderWave(at);

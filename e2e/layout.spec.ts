@@ -235,9 +235,9 @@ test.describe("Layout", () => {
 
   // Where the four waves lie: the hero's between the hero and the first
   // section; the one that ends "How I use AI" right under its band, with
-  // Projects a section's space lower; the one that ends Skills a section's
-  // space under it, with the References band right under; and the footer's
-  // across the footer's top, with the heading under it.
+  // Projects a section's space lower; the one that ends Experience right
+  // under its band too, with Skills a section's space lower; and the
+  // footer's across the footer's top, with the heading under it.
   const waves = async (page: Page) => {
     const content = await page.evaluate(
       () => document.documentElement.clientWidth,
@@ -261,8 +261,8 @@ test.describe("Layout", () => {
     const first = await section("How I test");
     const ai = await section("How I use AI");
     const projects = await section("Projects");
+    const experience = await section("Experience");
     const skills = await section("Skills & learning");
-    const references = await section("References");
     const footer = await box(page.getByRole("contentinfo"));
     const heading = await box(
       page.getByRole("heading", {
@@ -271,7 +271,7 @@ test.describe("Layout", () => {
     );
     const heroWave = await wave("hero");
     const aiWave = await wave("ai");
-    const skillsWave = await wave("skills");
+    const experienceWave = await wave("experience");
     const footerWave = await wave("footer");
     return {
       hero: {
@@ -286,11 +286,13 @@ test.describe("Layout", () => {
         underItsBand: Math.round(aiWave.top - (ai.y + ai.height)),
         projectsUnder: Math.round(projects.y - aiWave.bottom),
       },
-      skills: {
-        spansPage: skillsWave.spansPage,
-        height: skillsWave.height,
-        underSkills: Math.round(skillsWave.top - (skills.y + skills.height)),
-        referencesUnder: Math.round(references.y - skillsWave.bottom),
+      experience: {
+        spansPage: experienceWave.spansPage,
+        height: experienceWave.height,
+        underItsBand: Math.round(
+          experienceWave.top - (experience.y + experience.height),
+        ),
+        skillsUnder: Math.round(skills.y - experienceWave.bottom),
       },
       footer: {
         spansPage: footerWave.spansPage,
@@ -311,11 +313,11 @@ test.describe("Layout", () => {
       .toEqual({
         hero: { spansPage: true, height: 64, underHero: 0, sectionUnder: 0 },
         ai: { spansPage: true, height: 64, underItsBand: 0, projectsUnder: 40 },
-        skills: {
+        experience: {
           spansPage: true,
           height: 64,
-          underSkills: 40,
-          referencesUnder: 0,
+          underItsBand: 0,
+          skillsUnder: 40,
         },
         footer: {
           spansPage: true,
@@ -336,11 +338,11 @@ test.describe("Layout", () => {
       .toEqual({
         hero: { spansPage: true, height: 24, underHero: 0, sectionUnder: 0 },
         ai: { spansPage: true, height: 24, underItsBand: 0, projectsUnder: 24 },
-        skills: {
+        experience: {
           spansPage: true,
           height: 24,
-          underSkills: 24,
-          referencesUnder: 0,
+          underItsBand: 0,
+          skillsUnder: 24,
         },
         footer: {
           spansPage: true,

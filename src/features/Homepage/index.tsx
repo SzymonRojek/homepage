@@ -36,10 +36,10 @@ export const Homepage = () => {
           <Portfolio />
 
           <Experience />
+          {/* Experience ends in a wave too, into Skills. */}
+          <Wave at="experience" />
 
           <Skills />
-          {/* Skills ends in a wave too, into the References band. */}
-          <Wave at="skills" />
 
           <Recommendations />
         </main>

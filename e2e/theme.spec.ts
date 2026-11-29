@@ -110,9 +110,9 @@ test.describe("with a light OS theme", () => {
         shape: () => background(page.locator("body")),
       },
       {
-        wave: page.getByTestId("skills-wave"),
-        band: page.getByRole("region", { name: "References", exact: true }),
-        // Skills, over it, lies on the page's own colour as well.
+        wave: page.getByTestId("experience-wave"),
+        band: page.getByRole("region", { name: "Experience", exact: true }),
+        // Skills, under it, lies on the page's own colour as well.
         shape: () => background(page.locator("body")),
       },
       {

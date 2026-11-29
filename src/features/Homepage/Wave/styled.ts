@@ -15,8 +15,7 @@ interface Place {
   // The file draws the lower block rising into the upper one. Turned half a
   // circle, the same shape is the upper block hanging into the lower one.
   // The hero's is turned, so the two ends of the page mirror each other and
-  // the near-black hangs lowest under the photo; so is the one over
-  // References, which mirrors the footer's under the same band.
+  // the near-black hangs lowest under the photo.
   turned: boolean;
   // Inside the page's column, between two sections, and so let out of it to
   // the window's edges as the bands are.
@@ -24,8 +23,8 @@ interface Place {
 }
 
 // Where a wave lies and what it joins, in page order: the hero to "How I
-// test", "How I use AI" to Projects (on the page's colour), Skills (on the
-// page's colour too) to References, References to the footer. Change the
+// test", "How I use AI" to Projects (on the page's colour), Experience to
+// Skills (on the page's colour too), References to the footer. Change the
 // colours here if the sections change places.
 const places = {
   hero: {
@@ -40,10 +39,10 @@ const places = {
     turned: false,
     inColumn: true,
   },
-  skills: {
-    upper: (colors) => colors.site.background,
-    lower: (colors) => colors.quoteBand,
-    turned: true,
+  experience: {
+    upper: (colors) => colors.cardBand,
+    lower: (colors) => colors.site.background,
+    turned: false,
     inColumn: true,
   },
   footer: {
