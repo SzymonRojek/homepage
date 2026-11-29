@@ -60,8 +60,8 @@ export type WavePlace = keyof typeof places;
 // shape, both from the theme, so it turns with it. A strip of its own, not a
 // shape hung from a neighbour: the hero and the footer clip what hangs out of
 // them. Its edges are box edges like the blocks it lies between, and the
-// shape runs past the strip's sides and its own block's edge, so no hairline
-// of the other colour shows at any zoom.
+// shape runs past its own block's edge (see overflow below), so no hairline
+// of the other colour shows at any zoom or screen density.
 export const Strip = styled(WaveShape)<{ $at: WavePlace }>`
   display: block;
   width: 100%;
@@ -70,12 +70,30 @@ export const Strip = styled(WaveShape)<{ $at: WavePlace }>`
     places[$at][places[$at].turned ? "upper" : "lower"](theme.colors)};
   background: ${({ theme, $at }) =>
     places[$at][places[$at].turned ? "lower" : "upper"](theme.colors)};
+  /* The shape is drawn 2px past the strip's top and bottom, into the block
+     of its own colour, and no further sideways than the strip. An SVG cuts
+     its drawing at its exact edge, which may fall on a fraction of a pixel,
+     while the strip's colour is laid on whole pixels: the row between them
+     showed the strip's colour as a hairline across the page, a quarter of
+     its strength at 1366px on a 1.25x screen. */
+  overflow: visible;
+  clip-path: inset(-2px 0);
   pointer-events: none;
 
+  /* The shape is turned inside the strip, about the middle of the file's
+     1440 x 80 drawing, and the strip itself stays unturned. Turning the
+     whole strip made it a layer of its own, which the browser does not snap
+     to whole pixels as it does the blocks around it: where the hero ended
+     on a fraction of a pixel (at 816px wide on a 2x screen, for one) the
+     page's colour showed between the two as a hairline right across the
+     hero, over the wave. */
   ${({ $at }) =>
     places[$at].turned &&
     css`
-      transform: rotate(180deg);
+      path {
+        transform-origin: 720px 40px;
+        transform: rotate(180deg);
+      }
     `}
 
   /* Between two sections it takes the place of the straight edge between
