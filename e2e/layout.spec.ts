@@ -374,7 +374,13 @@ test.describe("Layout", () => {
       const edge = await page.getByRole("banner").evaluate((header) => ({
         // The header itself is bare: its band is the block that is coloured.
         bottom: header.firstElementChild!.getBoundingClientRect().bottom,
-        width: document.documentElement.clientWidth,
+        // One pixel short of the page's right edge. On the phone project
+        // (2.625 device pixels to one) the page is 1081.5 device pixels
+        // wide, so a screenshot of its full width is 1082: the last column
+        // lies half outside the page and comes back grey, 117 to 174 off
+        // the band, which failed this test on a page with nothing wrong.
+        // The photo ends a gutter before the edge, so nothing is left out.
+        width: document.documentElement.clientWidth - 1,
       }));
       const png = (
         await page.screenshot({
