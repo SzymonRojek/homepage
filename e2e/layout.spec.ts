@@ -232,4 +232,202 @@ test.describe("Layout", () => {
     );
     expect(Math.round(content - (found.x + found.width))).toBe(16);
   });
+
+  // Where the four waves lie: the hero's between the hero and the first
+  // section; the one that ends "How I use AI" right under its band, with
+  // Projects a section's space lower; the one that ends Skills a section's
+  // space under it, with the References band right under; and the footer's
+  // across the footer's top, with the heading under it.
+  const waves = async (page: Page) => {
+    const content = await page.evaluate(
+      () => document.documentElement.clientWidth,
+    );
+    const section = (name: string) =>
+      box(page.getByRole("region", { name, exact: true }));
+    const wave = async (place: string) => {
+      const found = await box(page.getByTestId(`${place}-wave`));
+      return {
+        top: found.y,
+        bottom: found.y + found.height,
+        height: Math.round(found.height),
+        // From the page's left edge to its right, or past them as the
+        // bands go.
+        spansPage:
+          Math.round(found.x) <= 0 &&
+          Math.round(found.x + found.width) >= content,
+      };
+    };
+    const hero = await box(page.getByRole("banner"));
+    const first = await section("How I test");
+    const ai = await section("How I use AI");
+    const projects = await section("Projects");
+    const skills = await section("Skills & learning");
+    const references = await section("References");
+    const footer = await box(page.getByRole("contentinfo"));
+    const heading = await box(
+      page.getByRole("heading", {
+        name: "Let’s ship something that doesn’t break",
+      }),
+    );
+    const heroWave = await wave("hero");
+    const aiWave = await wave("ai");
+    const skillsWave = await wave("skills");
+    const footerWave = await wave("footer");
+    return {
+      hero: {
+        spansPage: heroWave.spansPage,
+        height: heroWave.height,
+        underHero: Math.round(heroWave.top - (hero.y + hero.height)),
+        sectionUnder: Math.round(first.y - heroWave.bottom),
+      },
+      ai: {
+        spansPage: aiWave.spansPage,
+        height: aiWave.height,
+        underItsBand: Math.round(aiWave.top - (ai.y + ai.height)),
+        projectsUnder: Math.round(projects.y - aiWave.bottom),
+      },
+      skills: {
+        spansPage: skillsWave.spansPage,
+        height: skillsWave.height,
+        underSkills: Math.round(skillsWave.top - (skills.y + skills.height)),
+        referencesUnder: Math.round(references.y - skillsWave.bottom),
+      },
+      footer: {
+        spansPage: footerWave.spansPage,
+        height: footerWave.height,
+        underFootersTop: Math.round(footerWave.top - footer.y),
+        headingUnder: Math.round(heading.y - footerWave.bottom),
+      },
+    };
+  };
+
+  test("the waves lie between their blocks across the page, 64px tall, with a section's 40px where a block on the page's colour or the footer's heading meets one @desktop", async ({
+    page,
+  }) => {
+    await page.goto("./");
+
+    await expect
+      .poll(() => waves(page))
+      .toEqual({
+        hero: { spansPage: true, height: 64, underHero: 0, sectionUnder: 0 },
+        ai: { spansPage: true, height: 64, underItsBand: 0, projectsUnder: 40 },
+        skills: {
+          spansPage: true,
+          height: 64,
+          underSkills: 40,
+          referencesUnder: 0,
+        },
+        footer: {
+          spansPage: true,
+          height: 64,
+          underFootersTop: 0,
+          headingUnder: 40,
+        },
+      });
+  });
+
+  test("on a phone the waves are 24px tall, with a section's 24px where a block on the page's colour or the footer's heading meets one @mobile", async ({
+    page,
+  }) => {
+    await page.goto("./");
+
+    await expect
+      .poll(() => waves(page))
+      .toEqual({
+        hero: { spansPage: true, height: 24, underHero: 0, sectionUnder: 0 },
+        ai: { spansPage: true, height: 24, underItsBand: 0, projectsUnder: 24 },
+        skills: {
+          spansPage: true,
+          height: 24,
+          underSkills: 24,
+          referencesUnder: 0,
+        },
+        footer: {
+          spansPage: true,
+          height: 24,
+          underFootersTop: 0,
+          headingUnder: 24,
+        },
+      });
+  });
+
+  // The light behind the photo reaches below the hero. The band used to cut
+  // it at its bottom edge, half lit: unseen while the dark ended there, and a
+  // straight line under the photo once the wave carried the dark on below.
+  // So this reads the pixels on screen: the last rows of the hero, from one
+  // side of the page to the other, against the plain band at their left end.
+  test("the photo and the light behind it melt into the hero before its bottom edge", async ({
+    page,
+  }) => {
+    await page.goto("./");
+    const photo = page.getByRole("banner").getByRole("img", {
+      name: "Szymon Rojek",
+    });
+    await expect
+      .poll(() =>
+        photo.evaluate((image) => (image as HTMLImageElement).complete),
+      )
+      .toBe(true);
+    await page.getByTestId("hero-wave").scrollIntoViewIfNeeded();
+
+    const furthestFromTheBand = async () => {
+      const edge = await page.getByRole("banner").evaluate((header) => ({
+        // The header itself is bare: its band is the block that is coloured.
+        bottom: header.firstElementChild!.getBoundingClientRect().bottom,
+        width: document.documentElement.clientWidth,
+      }));
+      const png = (
+        await page.screenshot({
+          clip: {
+            x: 0,
+            y: Math.floor(edge.bottom) - 3,
+            width: edge.width,
+            height: 2,
+          },
+          animations: "disabled",
+        })
+      ).toString("base64");
+      return page.evaluate(async (data) => {
+        // Decoded from the bytes themselves, never from a data: address:
+        // the built page allows no data: images (the policy in
+        // prerender.ts).
+        const bytes = Uint8Array.from(atob(data), (character) =>
+          character.charCodeAt(0),
+        );
+        const image = await createImageBitmap(
+          new Blob([bytes], { type: "image/png" }),
+        );
+        const canvas = document.createElement("canvas");
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const context = canvas.getContext("2d")!;
+        context.drawImage(image, 0, 0);
+        const pixels = context.getImageData(
+          0,
+          0,
+          image.width,
+          image.height,
+        ).data;
+        // The first pixel is the band on its own, far from the photo.
+        let furthest = 0;
+        for (let index = 0; index < pixels.length; index += 4) {
+          for (let channel = 0; channel < 3; channel++) {
+            furthest = Math.max(
+              furthest,
+              Math.abs(pixels[index + channel] - pixels[channel]),
+            );
+          }
+        }
+        return furthest;
+      }, png);
+    };
+
+    // Of 255 a channel: the cut light stood about 20 off the band, and the
+    // faded one is within 2.
+    await expect
+      .poll(furthestFromTheBand, {
+        message: "how far the hero's last rows are from the band's colour",
+      })
+      .toBeLessThanOrEqual(4);
+  });
 });

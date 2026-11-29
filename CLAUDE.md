@@ -105,6 +105,7 @@ src/
     BackToTop/                # a round link to the top, fixed on the right; its ring fills with the scroll (progress.ts holds the sums)
     HowITest/, HowIUseAI/     # HowIUseAI reuses HowITest's styles, and HowITest the Story timeline's
     Section/, ButtonLink/     # shared primitives (Section also has BandSection, SectionLabel, sectionOpening, BigLine, Card, Chip, Chips, SectionIntro)
+    Wave/                     # the wave edges (under the hero, How I use AI and Skills, over the footer): one shape, its places and colours in styled.ts
     Footer/SocialIcons/social.ts  # CONTENT: the GitHub and LinkedIn links
     Portfolio/
       githubUserName.ts       # CONTENT: the GitHub user and profile URL

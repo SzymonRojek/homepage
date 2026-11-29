@@ -35,21 +35,40 @@ export const Frame = styled.div`
 `;
 
 // The soft green light behind the head, wider than the photo and behind the
-// hero's text (z-index -1 in the hero's layer); the band clips its edges.
+// hero's text (z-index -1 in the hero's layer). A circle as wide as this box,
+// from its top (the pseudo-element), so it reaches well below the photo: the
+// box ends on the band's bottom edge and fades the light out towards it, as
+// the photo fades, so the light is gone where the band ends. The band used
+// to cut it there, half lit, which never showed while the edge was the end
+// of the dark; with the wave under the hero the near-black goes on below,
+// and the cut stood in it as a straight line under the photo.
+const lightFade = "linear-gradient(to top, transparent, #000 40%)";
+
 export const Glow = styled.span`
   position: absolute;
   z-index: -1;
   top: -12%;
-  left: -45%;
   right: -45%;
-  aspect-ratio: 1;
-  background: radial-gradient(
-    closest-side,
-    ${({ theme }) => a(theme.colors.brand.glow, 0.95)},
-    ${({ theme }) => a(theme.colors.brand.background, 0.55)} 45%,
-    ${({ theme }) => a(theme.colors.brand.background, 0)} 100%
-  );
+  bottom: 0;
+  left: -45%;
+  -webkit-mask-image: ${lightFade};
+  mask-image: ${lightFade};
   pointer-events: none;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    aspect-ratio: 1;
+    background: radial-gradient(
+      closest-side,
+      ${({ theme }) => a(theme.colors.brand.glow, 0.95)},
+      ${({ theme }) => a(theme.colors.brand.background, 0.55)} 45%,
+      ${({ theme }) => a(theme.colors.brand.background, 0)} 100%
+    );
+  }
 `;
 
 // The cut-out photo in the duotone (shadows in the hero's near-black, cream
