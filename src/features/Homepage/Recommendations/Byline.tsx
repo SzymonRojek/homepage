@@ -1,11 +1,5 @@
 import type { Recommendation } from "../recommendationsData";
-import {
-  Caption,
-  RoleLine,
-  Dated,
-  LinkedInSource,
-  EmailSource,
-} from "./styled";
+import { Caption, NameRow, RoleLine } from "./styled";
 
 const months = [
   "Jan",
@@ -36,49 +30,25 @@ const toShortDate = (date: string) => {
 
 interface BylineProps {
   recommendation: Recommendation;
-  // The lead's: under the words, the name after a dash, the date on the
-  // role's line. A card's: over the words, the date on a line of its own.
-  signature?: boolean;
-  // The name's id, for a button that points to whose words it opens.
-  nameId?: string;
+  // The name's id, for the button that points to whose words it opens.
+  nameId: string;
 }
 
-// Who wrote it, then their job, the month and where the words came from: a
-// small mark, decorative and not a link (the originals aren't linked). The
-// at-sign marks the ones that arrived by email rather than through
-// LinkedIn, each cut by a mask of its own id, so two never share one.
+// Who wrote it, with the month on the right of the name; then their job.
+// Where the words came from is at the card's foot, beside its button.
 export const Byline = ({
-  recommendation: { id, name, role, company, date, source },
-  signature = false,
+  recommendation: { name, role, company, date },
   nameId,
 }: BylineProps) => (
-  <Caption $signature={signature}>
-    <strong id={nameId}>{name}</strong>
+  <Caption>
+    {/* The name and the month are flex items, so a screen reader and a
+        copy take them as two, not "Sushant GuptaNov ’26". */}
+    <NameRow>
+      <strong id={nameId}>{name}</strong>
+      <time dateTime={toDateTime(date)}>{toShortDate(date)}</time>
+    </NameRow>
     <RoleLine>
-      <span>
-        {role} at {company}
-      </span>
-      <Dated $inline={signature}>
-        {/* Real text, not CSS: copied, or read out, the role and the month
-            stay apart ("Equiniti · Jan ’25", not "EquinitiJan ’25"). A
-            card's month has a line of its own and needs none. */}
-        {signature && " · "}
-        <time dateTime={toDateTime(date)}>{toShortDate(date)}</time>
-        {source === "email" ? (
-          <EmailSource
-            maskId={`recommendation-email-${id}${signature ? "-lead" : ""}`}
-            aria-hidden="true"
-            focusable="false"
-            data-source="email"
-          />
-        ) : (
-          <LinkedInSource
-            aria-hidden="true"
-            focusable="false"
-            data-source="linkedin"
-          />
-        )}
-      </Dated>
+      {role} at {company}
     </RoleLine>
   </Caption>
 );

@@ -1,11 +1,21 @@
 import { useRef, useState, type Ref } from "react";
 import {
   recommendationsButtons,
+  recommendationsSources,
   type Recommendation,
 } from "../recommendationsData";
 import { Byline } from "./Byline";
 import { useKeepInView } from "./useKeepInView";
-import { Item, Quote, PullQuote, FullText, Toggle, Chevron } from "./styled";
+import {
+  Item,
+  Quote,
+  PullQuote,
+  FullText,
+  Toggle,
+  Chevron,
+  Foot,
+  Source,
+} from "./styled";
 import { Marked } from "./Marked";
 
 interface CardProps {
@@ -21,7 +31,7 @@ interface CardProps {
 // One recommendation: who wrote it, one or two of their sentences, and a
 // button that opens the whole text in their place.
 export const Card = ({ recommendation, shown, ref }: CardProps) => {
-  const { id, name, pullQuote, fullText, highlight } = recommendation;
+  const { id, pullQuote, fullText, highlight, source } = recommendation;
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   useKeepInView(toggle, open);
@@ -56,21 +66,28 @@ export const Card = ({ recommendation, shown, ref }: CardProps) => {
           </FullText>
         </blockquote>
       </Quote>
-      {/* Its words name the writer; aria-describedby still points to the
-          byline for "Show less", which nine cards share. */}
-      <Toggle
-        ref={toggle}
-        type="button"
-        aria-expanded={open}
-        aria-controls={fullTextId}
-        aria-describedby={nameId}
-        onClick={() => setOpen(!open)}
-      >
-        {open
-          ? recommendationsButtons.readLess
-          : recommendationsButtons.readMore(name)}
-        <Chevron $expanded={open} aria-hidden="true" focusable="false" />
-      </Toggle>
+      {/* The card's foot: its button on the left, where the words came
+          from on the right, in words ("Sent by email", "Posted on
+          LinkedIn"), so everyone reads it, screen readers and search
+          engines included; not a link, as the originals aren't linked. */}
+      <Foot>
+        {/* "Read more" on all nine: aria-describedby gives each its
+            writer's name, so a screen reader hears whose words. */}
+        <Toggle
+          ref={toggle}
+          type="button"
+          aria-expanded={open}
+          aria-controls={fullTextId}
+          aria-describedby={nameId}
+          onClick={() => setOpen(!open)}
+        >
+          {open
+            ? recommendationsButtons.readLess
+            : recommendationsButtons.readMore}
+          <Chevron $expanded={open} aria-hidden="true" focusable="false" />
+        </Toggle>
+        <Source data-source={source}>{recommendationsSources[source]}</Source>
+      </Foot>
     </Item>
   );
 };

@@ -1,7 +1,7 @@
 export interface Recommendation {
   // The name as a slug, unique: the ids a card puts in the page (its full
-  // text, its byline, its email mask) are built from it, so the build's
-  // copy and the browser agree on them.
+  // text, its byline's name) are built from it, so the build's copy and
+  // the browser agree on them.
   id: string;
   // Word for word, one string per paragraph, as on LinkedIn; "…" marks a
   // cut, nothing is reworded. Shown when the card is opened.
@@ -23,8 +23,9 @@ export interface Recommendation {
   relation: string;
   // Short month and year, shown after the role; the list is newest first.
   date: string;
-  // Where the words came from, drawn as the card's watermark. Most are
-  // LinkedIn recommendations; Sushant and David sent theirs by email.
+  // Where the words came from, said in words at the card's foot
+  // (recommendationsSources). Most are LinkedIn recommendations; Sushant
+  // and David sent theirs by email.
   source: "linkedin" | "email";
 }
 
@@ -199,18 +200,41 @@ export const recommendations: Recommendation[] = [
 // The section's heading, off screen: its name, as in the top bar.
 export const recommendationsHeading = "References";
 
-// The one quote shown large at the section's top, with no button of its
-// own (the user, 2026-11-30): Jim's closing line, from someone on a
-// different team, word for word from his full text. His card, among the six
-// behind "Show all references", pulls a different line of his (his
-// write-ups), so the page never shows the same words twice.
-export const recommendationsLead = {
-  id: "jim-grinsfelder",
-  quote:
-    "I'd gladly work with him in the future and you will be fortunate if you get to work with him.",
+// The section's title on screen, in the big lines' style (the user,
+// 2026-11-30, replacing Jim's sentence shown large above the cards): how
+// many wrote and that every word is theirs, which is why the cards carry
+// no summaries or labels. The number is counted from the list, so it stays
+// true when one is added (a test keeps the list within these words).
+const numberWords = [
+  "No",
+  "One",
+  "Two",
+  "Three",
+  "Four",
+  "Five",
+  "Six",
+  "Seven",
+  "Eight",
+  "Nine",
+  "Ten",
+  "Eleven",
+  "Twelve",
+  "Thirteen",
+  "Fourteen",
+  "Fifteen",
+  "Sixteen",
+  "Seventeen",
+  "Eighteen",
+  "Nineteen",
+  "Twenty",
+];
+
+export const recommendationsTitle = {
+  start: `${numberWords[recommendations.length]} colleagues, `,
+  highlight: "in their own words",
 };
 
-// The three cards shown under the lead from the start, in the list's order
+// The three cards shown under the title from the start, in the list's order
 // (the user's choice, 2026-11-30); the other six wait behind "Show all
 // references".
 export const recommendationsFeatured = [
@@ -219,11 +243,22 @@ export const recommendationsFeatured = [
   "john-burrows",
 ];
 
+// Where each recommendation came from, in words at the card's foot, read by
+// everyone: visitors, screen readers and search engines. A small icon did
+// it until 2026-11-30, faint, hidden from screen readers, and the email
+// one's "@" turned up as a stray character in the page's text. So a
+// visitor knows which can be checked on LinkedIn.
+export const recommendationsSources = {
+  linkedin: "Posted on LinkedIn",
+  email: "Sent by email",
+} as const;
+
 // The words on the two kinds of button: each card's own, which opens its
 // full text, and the section's, under the cards, which shows the rest.
 export const recommendationsButtons = {
-  // Named after the writer, as a person would say it: "Read what Jim wrote".
-  readMore: (name: string) => `Read what ${name.split(" ")[0]} wrote`,
+  // Short, so the source fits beside it; the button points to its card's
+  // byline (aria-describedby), so a screen reader hears whose words.
+  readMore: "Read more",
   readLess: "Show less",
   showAll: "Show all references",
   showFewer: "Show fewer references",

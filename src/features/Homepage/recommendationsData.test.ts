@@ -3,7 +3,7 @@ import {
   recommendations,
   recommendationsButtons,
   recommendationsFeatured,
-  recommendationsLead,
+  recommendationsTitle,
 } from "./recommendationsData";
 
 // Spaces collapse in HTML, so a double space in the original is one word gap.
@@ -77,25 +77,25 @@ describe("recommendations", () => {
     expect(order).toEqual([...order].sort((a, b) => b - a));
   });
 
-  it("shows Sushant's, David's and John's cards first, and keeps Jim's with the rest", () => {
+  it("shows Sushant's, David's and John's cards first", () => {
     const names = recommendationsFeatured.map(
       (featured) => recommendations.find(({ id }) => id === featured)?.name,
     );
     expect(names).toEqual(["Sushant Gupta", "David Puttock", "John Burrows"]);
-    // The lead stands above on its own; his card waits behind the button.
-    expect(recommendationsFeatured).not.toContain(recommendationsLead.id);
   });
 
-  it("leads with Jim's closing line, word for word, and his card says something else", () => {
-    const jim = recommendations.find(({ id }) => id === recommendationsLead.id);
+  it("titles the section with how many wrote, in words, and that every word is theirs", () => {
+    expect(
+      `${recommendationsTitle.start}${recommendationsTitle.highlight}`,
+    ).toBe("Nine colleagues, in their own words");
+    // The number is a word counted from the list: up to twenty there is
+    // one for it.
+    expect(recommendations.length).toBeLessThanOrEqual(20);
+  });
 
-    expect(jim?.name).toBe("Jim Grinsfelder");
-    expect(recommendationsLead.quote).toBe(
-      "I'd gladly work with him in the future and you will be fortunate if you get to work with him.",
-    );
-    expect(jim?.fullText.join(" ")).toContain(recommendationsLead.quote);
-    // His card pulls his write-ups, so the page never repeats the lead.
-    expect(jim?.pullQuote).not.toBe(recommendationsLead.quote);
+  it("gives Jim's card his write-ups, the concrete line of his", () => {
+    const jim = recommendations.find(({ name }) => name === "Jim Grinsfelder");
+
     expect(jim?.pullQuote).toBe(
       "His write-ups included everything needed to reproduce the conditions and defects he was reporting.",
     );
@@ -104,10 +104,9 @@ describe("recommendations", () => {
     );
   });
 
-  it("names each card's button after its writer, by first name", () => {
-    expect(recommendationsButtons.readMore("Jim Grinsfelder")).toBe(
-      "Read what Jim wrote",
-    );
+  it("words the buttons short and plain", () => {
+    expect(recommendationsButtons.readMore).toBe("Read more");
+    expect(recommendationsButtons.readLess).toBe("Show less");
     expect(recommendationsButtons.showAll).toBe("Show all references");
     expect(recommendationsButtons.showFewer).toBe("Show fewer references");
   });
