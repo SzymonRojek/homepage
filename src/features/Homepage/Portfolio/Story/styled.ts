@@ -80,7 +80,8 @@ export const Brief = styled.p`
   line-height: 1.5;
   color: ${({ theme }) => theme.colors.textPrimary};
   background: ${({ theme }) => theme.colors.site.background};
-  border-left: 4px solid ${({ theme }) => theme.colors.primary};
+  /* No stripe down its left side: a 4px accent border stood there until
+     2026-11-30, when the user had it removed. */
   border-radius: ${({ theme }) => theme.borderRadiusSmall};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {

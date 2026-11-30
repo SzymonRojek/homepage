@@ -1,6 +1,12 @@
 import styled from "styled-components";
 import { inWindowWidth, photoHeight } from "../sizes";
 
+// How far down the photo's square the panel starts: the top of the head
+// (from 3.7% of the photo down) rises above the panel's top edge, as on the
+// Pinterest Palette 2026 page (the user, 2026-11-30). The photo and its box
+// keep their size and place, so nothing around them moves.
+export const panelTop = "22%";
+
 // On phones the photo's height follows the band's width (sizes.ts).
 const phoneHeight = `clamp(160px, 46cqi, ${photoHeight})`;
 
@@ -50,8 +56,8 @@ export const Stage = styled.div`
 `;
 
 // The two filled circles behind the panel, as on the reference page: a
-// large orange one peeking out over its top-right corner and a small mint
-// one at its left edge. Sized from the panel, so they shrink with it.
+// large one peeking out over its top-right corner and a small one at its
+// left edge, both in the accent. Sized from the panel, so they shrink with it.
 // Decoration: the hero's band clips what hangs past its edge.
 export const Circle = styled.span<{ $at: "top" | "side" }>`
   position: absolute;
@@ -63,7 +69,7 @@ export const Circle = styled.span<{ $at: "top" | "side" }>`
   ${({ $at, theme }) =>
     $at === "top"
       ? `
-        top: -8%;
+        top: calc(${panelTop} - 8%);
         right: -11%;
         width: 43%;
         background: ${theme.colors.brand.pop};
@@ -81,18 +87,33 @@ export const Circle = styled.span<{ $at: "top" | "side" }>`
   }
 `;
 
-// The rounded panel the photo stands on: the brand blue in both themes.
+// The photo's frame and the rounded panel it stands on. The panel is drawn
+// behind the photo (::before) from panelTop down; the clip keeps the photo
+// to the panel's sides and its rounded bottom corners and leaves the top
+// open, so the head stands out over the hero's band.
 export const Panel = styled.div`
+  position: relative;
   width: 100%;
   height: 100%;
-  overflow: hidden;
-  background: ${({ theme }) => theme.colors.brand.photo};
-  border-radius: ${({ theme }) => theme.borderRadius};
+  clip-path: inset(
+    0 round 0 0 ${({ theme }) => theme.borderRadius}
+      ${({ theme }) => theme.borderRadius}
+  );
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: ${panelTop} 0 0;
+    background: ${({ theme }) => theme.colors.brand.photo};
+    border-radius: ${({ theme }) => theme.borderRadius};
+  }
 `;
 
-// The cut-out photo in its own colours, filling the panel from the bottom,
-// its shoulders on the panel's bottom edge.
+// The cut-out photo in its own colours, filling the frame from the bottom,
+// its shoulders on the panel's bottom edge. Positioned, so it is drawn over
+// the panel.
 export const Photo = styled.img`
+  position: relative;
   display: block;
   width: 100%;
   max-width: none;

@@ -5,7 +5,7 @@ import { themeLight } from "../../../core/App/theme";
 import { Recommendations } from ".";
 
 vi.mock("../recommendationsData", async (importOriginal) => {
-  const { recommendationsButtons } =
+  const { recommendationsButtons, recommendationsSources } =
     await importOriginal<typeof import("../recommendationsData")>();
   const card = (
     name: string,
@@ -29,17 +29,14 @@ vi.mock("../recommendationsData", async (importOriginal) => {
 
   return {
     recommendationsButtons,
+    recommendationsSources,
     recommendationsHeading: "Recommendations",
-    // Cara's is the lead, and an email one, so its mark is drawn twice:
-    // in the lead and in her card, which is one of the rest. Ann's and
-    // Dan's are featured, Dan's after Bob's in the data, so the featured
-    // order is tested too.
-    // Her closing line, the typewriter apostrophe as LinkedIn keeps it:
-    // the lead sets it curly. Her card pulls her first line instead.
-    recommendationsLead: {
-      id: "cara-novak",
-      quote: "You'll be lucky to work with him.",
+    recommendationsTitle: {
+      start: "Four colleagues, ",
+      highlight: "in their own words",
     },
+    // Ann's and Dan's are featured, Dan's after Bob's in the data, so the
+    // featured order is tested too.
     recommendationsFeatured: ["ann-smith", "dan-reed"],
     recommendations: [
       card(
@@ -105,12 +102,6 @@ const cardOf = (name: string) => {
   return card;
 };
 
-// The lead: the section's one figure outside the list.
-const lead = () =>
-  [...section().querySelectorAll("figure")].find(
-    (figure) => !list().contains(figure),
-  )!;
-
 // The paragraph shown while a card is closed: the quote's first child.
 const pullQuoteOf = (card: HTMLElement) =>
   card.querySelector("blockquote")!.firstElementChild as HTMLElement;
@@ -144,45 +135,22 @@ describe("Recommendations", () => {
     expect(screen.queryByText(/Peer-reviewed/)).toBeNull();
   });
 
-  it("opens on the lead quote, then the featured cards, then the button, with no big line", () => {
+  it("opens on its title, then the featured cards, then the button", () => {
     renderRecommendations();
 
-    // The off-screen heading, the lead, the list, then the button.
+    // The off-screen heading, the big line, the list, then the button.
     const heading = section().querySelector("h2")!;
-    expect(heading.nextElementSibling).toBe(lead());
-    expect(lead().nextElementSibling).toBe(list());
+    const title = heading.nextElementSibling!;
+    expect(title).toHaveTextContent(/^Four colleagues, in their own words$/);
+    expect(title.querySelector("mark")).toHaveTextContent(
+      /^in their own words$/,
+    );
+    expect(title.nextElementSibling).toBe(list());
     expect(list().nextElementSibling).toContainElement(showAll());
-    expect(within(section()).queryByText(/In the words of/)).toBeNull();
+    // No quotation stands above the cards any more.
+    expect(within(section()).queryByText("“")).toBeNull();
     // The featured ones, in the data's order; none of the rest.
     expect(cards().map(nameOf)).toEqual(["Ann Smith", "Dan Reed"]);
-  });
-
-  it("draws the lead as a quotation, signed under the words, with no button of its own", () => {
-    renderRecommendations();
-
-    const quote = lead().querySelector("blockquote")!;
-    const caption = lead().querySelector("figcaption")!;
-    // Between real quotation marks, with no word in colour.
-    expect(quote).toHaveTextContent(/^“You’ll be lucky to work with him\.”$/);
-    expect(quote.querySelector("mark")).toBeNull();
-    expect(lead()).toBeVisible();
-    // The words first, then the name, as a quotation is signed; the
-    // caption is the figure's last child.
-    expect(quote.compareDocumentPosition(caption)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    expect(lead().lastElementChild).toBe(caption);
-    expect(caption).toHaveTextContent(/^Cara NovakEngineer at Acme · Dec ’24/);
-    // Its quotation marks are typography: the blockquote says it already.
-    expect(within(lead()).getByText("“")).toHaveAttribute(
-      "aria-hidden",
-      "true",
-    );
-    expect(within(lead()).getByText("”")).toHaveAttribute(
-      "aria-hidden",
-      "true",
-    );
-    expect(within(lead()).queryByRole("button")).toBeNull();
   });
 
   it("keeps every card and its full text in the page, for tools that read the HTML", () => {
@@ -195,7 +163,7 @@ describe("Recommendations", () => {
     );
   });
 
-  it("shows the rest, the lead's card among them, and fewer again, from the button under the cards", () => {
+  it("shows the rest, and fewer again, from the button under the cards", () => {
     renderRecommendations();
 
     const button = showAll();
@@ -215,9 +183,8 @@ describe("Recommendations", () => {
       "Bob Jones",
       "Cara Novak",
     ]);
-    // Her card pulls another line of hers, so the lead's words never show
-    // twice, and keeps her whole text, the lead's line as written, behind
-    // its own button.
+    // Each revealed card: its pull-quote, and its whole text behind its
+    // own button.
     expect(pullQuoteOf(cardOf("Cara Novak"))).toHaveTextContent(
       /^Writes reports anyone can follow\.$/,
     );
@@ -226,7 +193,7 @@ describe("Recommendations", () => {
     );
     expect(
       within(cardOf("Cara Novak")).getByRole("button", {
-        name: "Read what Cara wrote",
+        name: "Read more",
       }),
     ).toBeVisible();
     // Focus goes to the first card it revealed, so the keyboard doesn't
@@ -268,9 +235,9 @@ describe("Recommendations", () => {
     fireEvent.click(showAll());
 
     const ann = cardOf("Ann Smith");
-    // Who, the job and month, then the words.
+    // Who with the month, the job, where it came from, then the words.
     expect(ann).toHaveTextContent(
-      /^Ann SmithEngineer at AcmeMay ’25Finds the root cause\./,
+      /^Ann SmithMay ’25Engineer at AcmeFinds the root cause\./,
     );
     expect(pullQuoteOf(ann)).toBeVisible();
     // The full text waits behind its button, marked words and all.
@@ -278,13 +245,13 @@ describe("Recommendations", () => {
     expect(ann.querySelector("mark")).not.toBeVisible();
   });
 
-  it("opens and closes one card's full text from a button named after its writer", () => {
+  it("opens and closes one card's full text from its own button", () => {
     renderRecommendations();
     fireEvent.click(showAll());
 
     const ann = cardOf("Ann Smith");
     const toggle = within(ann).getByRole("button", {
-      name: "Read what Ann wrote",
+      name: "Read more",
     });
     // The button names the text it opens, and whose words they are.
     const fullText = document.getElementById(
@@ -310,7 +277,7 @@ describe("Recommendations", () => {
     // The others stay as they were.
     expect(
       within(cardOf("Bob Jones")).getByRole("button", {
-        name: "Read what Bob wrote",
+        name: "Read more",
       }),
     ).toHaveAttribute("aria-expanded", "false");
     expect(cardOf("Bob Jones")).not.toHaveAttribute("data-open");
@@ -318,7 +285,7 @@ describe("Recommendations", () => {
     fireEvent.click(toggle);
 
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(toggle).toHaveAccessibleName("Read what Ann wrote");
+    expect(toggle).toHaveAccessibleName("Read more");
     expect(ann).not.toHaveAttribute("data-open");
     expect(fullText).not.toBeVisible();
     expect(pullQuoteOf(ann)).toBeVisible();
@@ -344,45 +311,34 @@ describe("Recommendations", () => {
     });
   });
 
-  it("marks where the words came from, quietly, in every byline", () => {
+  it("says where each one came from, in words beside its button, for everyone", () => {
     renderRecommendations();
 
-    // A decorative mark per card, after the date, not a link: the
-    // originals aren't linked.
-    for (const item of allCards()) {
-      const marks = item.querySelectorAll("figcaption svg[data-source]");
-      expect(marks).toHaveLength(1);
-      expect(marks[0]).toHaveAttribute("aria-hidden", "true");
-      expect(within(item).queryByRole("link", { hidden: true })).toBeNull();
-    }
-    // The at-sign stands for the ones that arrived by email, so no card
-    // claims LinkedIn for words that never appeared there.
+    // Text, not an icon: screen readers and search engines read it too.
     const sourceOf = (element: Element) =>
-      element.querySelector("svg[data-source]")!.getAttribute("data-source");
-    expect(sourceOf(cardOf("Ann Smith"))).toBe("linkedin");
-    expect(sourceOf(cardOf("Bob Jones"))).toBe("email");
-    expect(sourceOf(cardOf("Cara Novak"))).toBe("email");
-    expect(sourceOf(lead())).toBe("email");
-  });
-
-  it("cuts each at-sign with a mask of its own, the lead's too", () => {
-    renderRecommendations();
-
-    // Three at-signs (Bob's card, Cara's card and Cara's lead) draw the
-    // same tile, so each needs its own mask id: sharing one would leave a
-    // duplicate id in the page and cut a tile with another's mask.
-    const masks = [cardOf("Bob Jones"), cardOf("Cara Novak"), lead()].map(
-      (element) => {
-        const id = element.querySelector("mask")!.id;
-        expect(id).toBeTruthy();
-        expect(element.querySelector("rect[mask]")).toHaveAttribute(
-          "mask",
-          `url(#${id})`,
-        );
-        return id;
-      },
+      element.querySelector("[data-source]");
+    expect(sourceOf(cardOf("Ann Smith"))).toHaveTextContent(
+      /^Posted on LinkedIn$/,
     );
-    expect(new Set(masks).size).toBe(3);
+    expect(sourceOf(cardOf("Bob Jones"))).toHaveTextContent(/^Sent by email$/);
+    expect(sourceOf(cardOf("Cara Novak"))).toHaveTextContent(/^Sent by email$/);
+    // At the card's foot, right after its button, outside the byline. Ann's
+    // card, which is on screen from the start (Bob's is folded away).
+    const ann = cardOf("Ann Smith");
+    expect(within(ann).getByRole("button").nextElementSibling).toBe(
+      sourceOf(ann),
+    );
+    expect(ann.querySelector("figcaption [data-source]")).toBeNull();
+    for (const item of allCards()) {
+      // Not hidden, not a link: the originals aren't linked.
+      expect(sourceOf(item)).not.toHaveAttribute("aria-hidden");
+      expect(within(item).queryByRole("link", { hidden: true })).toBeNull();
+      // No icon left behind, and no stray "@" in the text: the email icon
+      // drew its at-sign as a character, which turned up in the page's
+      // text after the date.
+      expect(item.querySelector("svg[data-source]")).toBeNull();
+      expect(item.textContent).not.toContain("@");
+    }
   });
 
   it("gives every id in the section once", () => {
@@ -403,6 +359,5 @@ describe("Recommendations", () => {
     expect(cardOf("Bob Jones").querySelector("time")).toHaveTextContent(
       /^Jan ’25$/,
     );
-    expect(lead().querySelector("time")).toHaveAttribute("datetime", "2024-12");
   });
 });

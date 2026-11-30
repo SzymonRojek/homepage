@@ -45,16 +45,17 @@ test.describe("the page without JavaScript", () => {
           1,
         );
       }
-      // The page's own styles, not the browser's defaults: a white page
-      // (a bare body has no background at all) and the headline in the
-      // headings' navy (#001C4A), not the default black.
+      // The page's own styles, not the browser's defaults: an off-white
+      // page (#FAF9FA; a bare body has no background at all) and the
+      // headline in the headings' Plum Noir (#1E1218), not the default
+      // black.
       await expect(page.locator("body")).toHaveCSS(
         "background-color",
-        "rgb(255, 255, 255)",
+        "rgb(250, 249, 250)",
       );
       await expect(page.getByRole("heading", { level: 1 })).toHaveCSS(
         "color",
-        "rgb(0, 28, 74)",
+        "rgb(30, 18, 24)",
       );
 
       const photo = page.getByRole("img", { name: "Szymon Rojek" });

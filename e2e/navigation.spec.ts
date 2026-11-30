@@ -118,19 +118,19 @@ test.describe("Navigation", () => {
   }) => {
     const bar = topBar(page);
     // From 992px the strip is 144px tall and has no fill at the top of the
-    // page; raised, it is the lightest tint (#F6F7FF), a little see-through.
+    // page; raised, it is white (#FFFFFF), a little see-through.
     const wide = {
       height: 144,
       atTop: "rgba(0, 0, 0, 0)",
-      raised: "rgba(246, 247, 255, 0.94)",
+      raised: "rgba(255, 255, 255, 0.94)",
     };
-    // Up to 991px it is one row of 80px, filled with that tint from the
+    // Up to 991px it is one row of 80px, filled with that white from the
     // start, since its contents would sit on the hero's own text otherwise:
     // only its shadow waits for the page to move.
     const narrow = {
       height: 80,
-      atTop: "rgb(246, 247, 255)",
-      raised: "rgb(246, 247, 255)",
+      atTop: "rgb(255, 255, 255)",
+      raised: "rgb(255, 255, 255)",
     };
     // eslint-disable-next-line playwright/no-conditional-in-test -- the strip differs by project: one filled row of 80px up to tabletVerticalMax (991px), 144px with no fill at the top of the page above it
     const strip = page.viewportSize()!.width <= 991 ? narrow : wide;
@@ -244,7 +244,7 @@ test.describe("Navigation", () => {
   }) => {
     // Watch every frame from the click, made at the top of the page where
     // the bar is bare: the first colour after that must already be the final
-    // tint (#F6F7FF at 94%). A fade would show the bar half filled first,
+    // white (#FFFFFF at 94%). A fade would show the bar half filled first,
     // over the sections the jump lands on.
     const firstChange = topBar(page).evaluate(
       (el) =>
@@ -262,7 +262,7 @@ test.describe("Navigation", () => {
       .getByRole("navigation", { name: "Sections" })
       .getByRole("link", { name: "Experience" })
       .click();
-    expect(await firstChange).toBe("rgba(246, 247, 255, 0.94)");
+    expect(await firstChange).toBe("rgba(255, 255, 255, 0.94)");
   });
 
   test("coming back over the hero, the top bar fills smoothly @desktop", async ({
@@ -277,7 +277,7 @@ test.describe("Navigation", () => {
     await scrollBy(page, -100);
     await expect(bar).toHaveCSS(
       "background-color",
-      "rgba(246, 247, 255, 0.94)",
+      "rgba(255, 255, 255, 0.94)",
     );
     expect(
       await bar.evaluate((el) => getComputedStyle(el).transitionProperty),
@@ -306,8 +306,8 @@ test.describe("Navigation", () => {
       await menu.click();
       await expect(nav.getByRole("link", { name: "Hire me" })).toBeVisible();
       // The panel is the navigation itself: from one edge of the window to
-      // the other, right under the bar's 80px row, in the bar's own tint
-      // (#F6F7FF), once it has slid into place.
+      // the other, right under the bar's 80px row, in the bar's own white
+      // (#FFFFFF), once it has slid into place.
       const content = await page.evaluate(
         () => document.documentElement.clientWidth,
       );
@@ -317,7 +317,7 @@ test.describe("Navigation", () => {
           return [x, y, width].map(Math.round);
         })
         .toEqual([0, 80, content]);
-      await expect(nav).toHaveCSS("background-color", "rgb(246, 247, 255)");
+      await expect(nav).toHaveCSS("background-color", "rgb(255, 255, 255)");
       // The theme switch is in the footer, not the menu.
       await expect(nav.getByRole("button", { name: "Dark mode" })).toHaveCount(
         0,
@@ -415,20 +415,20 @@ test.describe("Navigation", () => {
     await expect.poll(layout).toEqual(expected);
   });
 
-  test("“Hire me” is the bar's orange button, navy with white words under the pointer @desktop", async ({
+  test("“Hire me” is the bar's olive button, Plum Noir with white words under the pointer @desktop", async ({
     page,
   }) => {
     const contact = page
       .getByRole("navigation", { name: "Sections" })
       .getByRole("link", { name: "Hire me" });
 
-    // Orange (#F99A01) with black words, and the buttons' 8px corners.
-    await expect(contact).toHaveCSS("background-color", "rgb(249, 154, 1)");
-    await expect(contact).toHaveCSS("color", "rgb(0, 0, 0)");
+    // The olive (#4D6B14) with white words, and the buttons' 8px corners.
+    await expect(contact).toHaveCSS("background-color", "rgb(77, 107, 20)");
+    await expect(contact).toHaveCSS("color", "rgb(255, 255, 255)");
     await expect(contact).toHaveCSS("border-top-left-radius", "8px");
     await contact.hover();
-    // The headings' navy (#001C4A) with white words, once the fade ends.
-    await expect(contact).toHaveCSS("background-color", "rgb(0, 28, 74)");
+    // The headings' Plum Noir (#1E1218) with white words, once the fade ends.
+    await expect(contact).toHaveCSS("background-color", "rgb(30, 18, 24)");
     await expect(contact).toHaveCSS("color", "rgb(255, 255, 255)");
   });
 
@@ -448,14 +448,14 @@ test.describe("Navigation", () => {
         };
       });
 
-    // At rest the headings' navy (#001C4A), on the bare bar at the top of
-    // the page and on the filled one alike.
-    expect(await look()).toMatchObject({ color: "rgb(0, 28, 74)" });
+    // At rest the headings' Plum Noir (#1E1218), on the bare bar at the top
+    // of the page and on the filled one alike.
+    expect(await look()).toMatchObject({ color: "rgb(30, 18, 24)" });
     await link.hover();
-    // The links' dark blue (#162BA2) under the pointer, once the fade ends.
+    // The links' olive (#4D6B14) under the pointer, once the fade ends.
     await expect
       .poll(async () => (await look()).color)
-      .toBe("rgb(22, 43, 162)");
+      .toBe("rgb(77, 107, 20)");
     // No pill behind the link and no line under it: both were dropped.
     expect(await look()).toMatchObject({
       background: "rgba(0, 0, 0, 0)",
@@ -463,7 +463,7 @@ test.describe("Navigation", () => {
     });
   });
 
-  test("the menu button is a blue square with white lines, darker under the pointer @mobile", async ({
+  test("the menu button is a plum square with white lines, darker under the pointer @mobile", async ({
     page,
   }) => {
     const menu = page.getByRole("button", { name: "Menu" });
@@ -474,7 +474,7 @@ test.describe("Navigation", () => {
       });
 
     // 48px, more than a finger's width, with the buttons' 8px corners, in
-    // the brand blue (#4B66FE).
+    // the muted plum (#574850).
     await expect
       .poll(async () => {
         const { width, height } = (await menu.boundingBox())!;
@@ -482,13 +482,13 @@ test.describe("Navigation", () => {
       })
       .toEqual([48, 48]);
     await expect(menu).toHaveCSS("border-top-left-radius", "8px");
-    await expect(menu).toHaveCSS("background-color", "rgb(75, 102, 254)");
+    await expect(menu).toHaveCSS("background-color", "rgb(87, 72, 80)");
     // Its three lines are drawn in its text colour, white.
     await expect(menu).toHaveCSS("color", "rgb(255, 255, 255)");
     await expect.poll(lineColour).toBe("rgb(255, 255, 255)");
     await menu.hover();
-    // The dark blue (#162BA2) under the pointer, once the fade ends.
-    await expect(menu).toHaveCSS("background-color", "rgb(22, 43, 162)");
+    // Plum Noir (#1E1218) under the pointer, once the fade ends.
+    await expect(menu).toHaveCSS("background-color", "rgb(30, 18, 24)");
   });
 
   test("a reload keeps the place, without scrolling by itself", async ({
@@ -658,18 +658,19 @@ test.describe("Navigation in the dark theme", () => {
     await scrollBy(page, 800);
     await scrollBy(page, -150);
 
-    // The card colour (#1B2970), a little see-through, with white words.
-    await expect(bar).toHaveCSS("background-color", "rgba(27, 41, 112, 0.94)");
-    await expect(bar).toHaveCSS("color", "rgb(255, 255, 255)");
-    // The strongest band it floats over is How I use AI, the dark blue
-    // (#162BA2) in this theme: a different colour, so the bar stands out.
+    // The card colour (#2E2029), a little see-through, with the theme's
+    // near-white words (#F7F4F6).
+    await expect(bar).toHaveCSS("background-color", "rgba(46, 32, 41, 0.94)");
+    await expect(bar).toHaveCSS("color", "rgb(247, 244, 246)");
+    // The strongest band it floats over is How I use AI, #2B1C25 in this
+    // theme: a different colour, so the bar stands out.
     await expect(page.getByRole("region", { name: "How I use AI" })).toHaveCSS(
       "background-color",
-      "rgb(22, 43, 162)",
+      "rgb(43, 28, 37)",
     );
   });
 
-  test("“Hire me” turns white with black words under the pointer, where navy would vanish @desktop", async ({
+  test("“Hire me” turns white with black words under the pointer, where Plum Noir would vanish @desktop", async ({
     page,
   }) => {
     await page.goto("./");
@@ -677,12 +678,12 @@ test.describe("Navigation in the dark theme", () => {
       .getByRole("navigation", { name: "Sections" })
       .getByRole("link", { name: "Hire me" });
 
-    // Orange at rest, as in the light theme.
-    await expect(hire).toHaveCSS("background-color", "rgb(249, 154, 1)");
+    // The accent at rest: Wasabi here, where the light theme has the olive.
+    await expect(hire).toHaveCSS("background-color", "rgb(217, 228, 54)");
     await hire.hover();
     // White (#FFFFFF) with black words, the footer button's resting look,
-    // once the 0.3 s fade ends: the light theme's navy would vanish on this
-    // theme's dark header.
+    // once the 0.3 s fade ends: the light theme's Plum Noir would vanish on
+    // this theme's dark header.
     await expect(hire).toHaveCSS("background-color", "rgb(255, 255, 255)");
     await expect(hire).toHaveCSS("color", "rgb(0, 0, 0)");
   });
@@ -693,17 +694,17 @@ test.describe("Navigation in the dark theme", () => {
     await page.goto("./");
     const bar = topBar(page);
 
-    // Filled at the top of the page already (#1B2970), with white words and
-    // no shadow yet.
-    await expect(bar).toHaveCSS("background-color", "rgb(27, 41, 112)");
-    await expect(bar).toHaveCSS("color", "rgb(255, 255, 255)");
+    // Filled at the top of the page already (#2E2029), with near-white words
+    // and no shadow yet.
+    await expect(bar).toHaveCSS("background-color", "rgb(46, 32, 41)");
+    await expect(bar).toHaveCSS("color", "rgb(247, 244, 246)");
     await expect(bar).toHaveCSS("box-shadow", "none");
     // Down, then a little back up: it returns with its shadow, as solid.
     await scrollBy(page, 800);
     await scrollBy(page, -150);
     await expect(bar).toBeInViewport();
     await expect(bar).not.toHaveCSS("box-shadow", "none");
-    await expect(bar).toHaveCSS("background-color", "rgb(27, 41, 112)");
+    await expect(bar).toHaveCSS("background-color", "rgb(46, 32, 41)");
   });
 });
 

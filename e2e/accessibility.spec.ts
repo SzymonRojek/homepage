@@ -72,14 +72,14 @@ for (const colorScheme of ["light", "dark"] as const) {
 
       // The references with all nine shown and every card open: the full
       // texts, their marked words and the "Show less" buttons. The closed
-      // state, the lead quote and three cards with their pull-quotes, is in
+      // state, the title and three cards with their pull-quotes, is in
       // the first scan.
       const references = page.getByRole("region", { name: "References" });
       await references
         .getByRole("button", { name: "Show all references" })
         .click();
       const readMore = references.getByRole("button", {
-        name: /^Read what \w+ wrote$/,
+        name: "Read more",
       });
       await expect(readMore).toHaveCount(9);
       // Each click turns its button into "Show less", so the first left is

@@ -59,31 +59,32 @@ test.describe("How I use AI", () => {
 
     const band = (name: string) => page.getByRole("region", { name });
 
-    // Light: How I test is the page's own white, right under the lavender
-    // hero, and this section is the brand blue, the one strong band on the
-    // page (the redesign of 2026-11-29; until then sand over white).
+    // Light: How I test is the page's own off-white, right under the
+    // plum-tinted hero, and this section is Plum Noir, the one strong band
+    // on the page (since 2026-11-29; until then sand over white).
     await expect(band("How I test")).toHaveCSS(
       "background-color",
-      "rgb(255, 255, 255)",
+      "rgb(250, 249, 250)",
     );
     await expect(band("How I use AI")).toHaveCSS(
       "background-color",
-      "rgb(75, 102, 254)",
+      "rgb(30, 18, 24)",
     );
 
     await themeSwitch(page).click();
     await expect(page.locator("body")).toHaveCSS(
       "background-color",
-      "rgb(6, 13, 49)",
+      "rgb(20, 14, 18)",
     );
-    // Dark: How I test is the page's own navy, and this band the dark blue.
+    // Dark: How I test is the page's own plum black, and this band a step
+    // up from it.
     await expect(band("How I test")).toHaveCSS(
       "background-color",
-      "rgb(6, 13, 49)",
+      "rgb(20, 14, 18)",
     );
     await expect(band("How I use AI")).toHaveCSS(
       "background-color",
-      "rgb(22, 43, 162)",
+      "rgb(43, 28, 37)",
     );
   });
 
@@ -104,8 +105,8 @@ test.describe("How I use AI", () => {
     const marked = section.getByText("mine", { exact: true });
     const columnName = table.getByRole("columnheader", { name: "The agent" });
 
-    // Every word on the band is white at full strength: on the light
-    // theme's blue it is 4.53:1, so nothing there may be muted.
+    // Every word on the band is white at full strength (18.2:1 on the
+    // light theme's Plum Noir), and nothing there is muted.
     await expect(agent).toHaveCSS("color", "rgb(255, 255, 255)");
     // The column names are small and semibold in the page's own face, no
     // longer monospace capitals.
@@ -115,26 +116,27 @@ test.describe("How I use AI", () => {
     await expect(columnName).toHaveCSS("text-transform", "none");
     await expect(columnName).toHaveCSS("font-family", /Poppins/);
     await expect(columnName).not.toHaveCSS("font-family", /mono/i);
-    // "mine" in the big line stands on a block of mint, with navy letters.
+    // "mine" in the big line stands on a block of Wasabi, with plum-black
+    // letters.
     await expect(marked).toHaveCSS("display", "inline-block");
-    await expect(marked).toHaveCSS("background-color", "rgb(101, 251, 210)");
-    await expect(marked).toHaveCSS("color", "rgb(0, 28, 74)");
-    // My side: a white card with the page's own ink, rounded like every
-    // card, and no rule down its left edge any more.
-    await expect(card).toHaveCSS("background-color", "rgb(255, 255, 255)");
-    await expect(card).toHaveCSS("color", "rgb(0, 0, 0)");
+    await expect(marked).toHaveCSS("background-color", "rgb(217, 228, 54)");
+    await expect(marked).toHaveCSS("color", "rgb(20, 14, 18)");
+    // My side: a card of the page's own off-white with its ink, rounded like
+    // every card, and no rule down its left edge any more.
+    await expect(card).toHaveCSS("background-color", "rgb(250, 249, 250)");
+    await expect(card).toHaveCSS("color", "rgb(30, 18, 24)");
     await expect(card).toHaveCSS("border-top-left-radius", "24px");
     await expect(card).toHaveCSS("border-left-width", "0px");
-    await expect(lead).toHaveCSS("color", "rgb(0, 28, 74)");
+    await expect(lead).toHaveCSS("color", "rgb(30, 18, 24)");
 
     await themeSwitch(page).click();
-    // Dark: the card takes the page's own navy, on the dark-blue band.
-    await expect(card).toHaveCSS("background-color", "rgb(6, 13, 49)");
-    await expect(card).toHaveCSS("color", "rgb(230, 233, 251)");
-    await expect(lead).toHaveCSS("color", "rgb(255, 255, 255)");
+    // Dark: the card takes the page's own plum black, on the band a step up.
+    await expect(card).toHaveCSS("background-color", "rgb(20, 14, 18)");
+    await expect(card).toHaveCSS("color", "rgb(247, 244, 246)");
+    await expect(lead).toHaveCSS("color", "rgb(247, 244, 246)");
     await expect(agent).toHaveCSS("color", "rgb(255, 255, 255)");
-    await expect(marked).toHaveCSS("background-color", "rgb(101, 251, 210)");
-    await expect(marked).toHaveCSS("color", "rgb(0, 28, 74)");
+    await expect(marked).toHaveCSS("background-color", "rgb(217, 228, 54)");
+    await expect(marked).toHaveCSS("color", "rgb(20, 14, 18)");
   });
 
   test("@mobile stacks each pair, with its column name above it", async ({

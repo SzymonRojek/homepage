@@ -123,7 +123,7 @@ export const CopyAction = styled.button`
   font-size: 17px;
   line-height: 20px;
   font-weight: 600;
-  color: ${({ theme }) => theme.colors.brand.onPop};
+  color: ${({ theme }) => theme.colors.brand.onLight};
   background: ${({ theme }) => theme.colors.brand.text};
   border: 2px solid ${({ theme }) => theme.colors.brand.text};
   border-radius: ${({ theme }) => theme.borderRadiusSmall};
@@ -179,11 +179,13 @@ export const CopiedNote = styled.span<{ $shown: boolean; $failed?: boolean }>`
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
-  /* Mint for a copy that worked; a copy that did not must not wear the
-     colour this site uses for passing, so it goes white instead. */
-  color: ${({ theme }) => theme.colors.brand.dark};
+  /* The accent for a copy that worked (Wasabi, as on every dark block);
+     a copy that did not must not wear the colour this site uses for
+     passing, so it goes white instead. */
+  color: ${({ theme, $failed }) =>
+    $failed ? theme.colors.brand.onLight : theme.colors.brand.onAccent};
   background: ${({ theme, $failed }) =>
-    $failed ? theme.colors.brand.text : theme.colors.brand.highlight};
+    $failed ? theme.colors.brand.text : theme.colors.brand.accent};
   border-radius: ${({ theme }) => theme.borderRadiusSmall};
   opacity: ${({ $shown }) => ($shown ? 1 : 0)};
   visibility: ${({ $shown }) => ($shown ? "visible" : "hidden")};
@@ -203,7 +205,7 @@ export const CopiedNote = styled.span<{ $shown: boolean; $failed?: boolean }>`
     height: 0;
     border: 5px solid transparent;
     border-top-color: ${({ theme, $failed }) =>
-      $failed ? theme.colors.brand.text : theme.colors.brand.highlight};
+      $failed ? theme.colors.brand.text : theme.colors.brand.accent};
     transform: translateX(-50%);
   }
 

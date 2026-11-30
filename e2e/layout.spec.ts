@@ -51,7 +51,7 @@ const expectOneEdge = async (page: Page, smallestGutter: number) => {
 };
 
 // The photo's column ends on the content's right edge, and the photo's
-// panel stands 15% of that column in from it, so the orange circle that
+// panel stands 15% of that column in from it, so the large circle that
 // hangs past the panel keeps clear of the edge (the user, 2026-11-30; the
 // panel ended on the edge itself until then). The column is the panel's
 // stage's parent: photo, panel, stage, column. The measures, and what each

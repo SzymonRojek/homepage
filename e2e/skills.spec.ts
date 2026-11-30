@@ -41,32 +41,32 @@ test.describe("Skills & learning", () => {
         return { backgroundColor, backgroundImage };
       });
 
-    // A heading in the headings' navy, no longer small coloured capitals:
-    // mint and orange cannot be read as words on a light page.
-    await expect(title("Testing")).toHaveCSS("color", "rgb(0, 28, 74)");
+    // A heading in the headings' Plum Noir, no longer small coloured
+    // capitals: the colours mark the name instead of colouring it.
+    await expect(title("Testing")).toHaveCSS("color", "rgb(30, 18, 24)");
     await expect(title("Testing")).toHaveCSS("font-size", "22px");
     await expect(title("Testing")).toHaveCSS("text-transform", "none");
-    // Mint for testing, orange for code, half of each for automation, which
-    // is both, and the brand blue for learning.
+    // The accent for testing, the ink for code, half of each for
+    // automation, which is both, and the muted plum for learning.
     expect(await square("Testing")).toMatchObject({
-      backgroundColor: "rgb(101, 251, 210)",
+      backgroundColor: "rgb(77, 107, 20)",
     });
     expect(await square("Programming")).toMatchObject({
-      backgroundColor: "rgb(249, 154, 1)",
+      backgroundColor: "rgb(30, 18, 24)",
     });
     expect(await square("Learning")).toMatchObject({
-      backgroundColor: "rgb(75, 102, 254)",
+      backgroundColor: "rgb(87, 72, 80)",
     });
     const halves = (await square("Automation")).backgroundImage;
-    expect(halves).toContain("rgb(101, 251, 210) 50%");
-    expect(halves).toContain("rgb(249, 154, 1) 50%");
+    expect(halves).toContain("rgb(77, 107, 20) 50%");
+    expect(halves).toContain("rgb(30, 18, 24) 50%");
 
-    // Learning stands apart on a soft card with a thin border: lavender on
-    // the white page.
+    // Learning stands apart on a soft card with a thin border: the band's
+    // colour on the off-white page.
     const learning = skills
       .getByRole("list", { name: "Courses and certifications" })
       .locator("..");
-    await expect(learning).toHaveCSS("background-color", "rgb(238, 240, 255)");
+    await expect(learning).toHaveCSS("background-color", "rgb(241, 237, 240)");
     await expect(learning).toHaveCSS("border-top-width", "1px");
     await expect(learning).toHaveCSS("border-top-left-radius", "24px");
   });
@@ -91,10 +91,10 @@ test.describe("Skills & learning", () => {
       "ISTQB Certified Tester, Foundation Level",
     );
     await expect(courses.nth(0)).toContainText("Next");
-    // The course I'm preparing for is tagged in orange, with black words.
+    // The course I'm preparing for is tagged in the olive, with white words.
     const next = courses.nth(0).getByText("Next", { exact: true });
-    await expect(next).toHaveCSS("background-color", "rgb(249, 154, 1)");
-    await expect(next).toHaveCSS("color", "rgb(0, 0, 0)");
+    await expect(next).toHaveCSS("background-color", "rgb(77, 107, 20)");
+    await expect(next).toHaveCSS("color", "rgb(255, 255, 255)");
     await expect(courses.nth(1)).toContainText("2026");
     await expect(courses.nth(2)).toContainText("2025");
     await expect(courses.nth(3)).toContainText("2023 – now");
@@ -181,9 +181,9 @@ test.describe("Skills & learning", () => {
     // A tag: quiet words on a soft fill of its own, with round corners.
     await expect(tools.last()).toHaveCSS(
       "background-color",
-      "rgb(238, 240, 255)",
+      "rgb(241, 237, 240)",
     );
-    await expect(tools.last()).toHaveCSS("color", "rgb(51, 51, 51)");
+    await expect(tools.last()).toHaveCSS("color", "rgb(87, 72, 80)");
     await expect(tools.last()).toHaveCSS("border-top-left-radius", "14px");
   });
 
