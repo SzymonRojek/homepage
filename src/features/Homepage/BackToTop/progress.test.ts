@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  floorGap,
-  floorHeight,
-  restsAboveFooter,
-  scrollProgress,
-} from "./progress";
+import { footerInView, scrollProgress } from "./progress";
 
 describe("scrollProgress", () => {
   it("runs from 0 at the top to 1 at the very end of the page", () => {
@@ -26,35 +21,26 @@ describe("scrollProgress", () => {
   });
 });
 
-describe("floorHeight", () => {
-  it("is nothing while the floor is still under the window", () => {
-    expect(floorHeight(1200, 1000)).toBe(0);
-    expect(floorHeight(1000, 1000)).toBe(0);
+// The footer's top edge, counted from the top of a window 1000px tall.
+describe("footerInView", () => {
+  it("is false while the footer is still below the window", () => {
+    expect(footerInView(1200, 1000)).toBe(false);
+    expect(footerInView(1001, 1000)).toBe(false);
   });
 
-  it("is how much of the window lies below the floor's top", () => {
-    expect(floorHeight(700, 1000)).toBe(300);
-  });
-});
-
-describe("restsAboveFooter", () => {
-  // The button, its gap and the room kept for the top bar.
-  const button = 56;
-  const needed = button + floorGap + 96;
-
-  it("rests above the whole footer where the window can show both", () => {
-    expect(restsAboveFooter(400, button, 400 + needed)).toBe(true);
-    expect(restsAboveFooter(400, button, 1200)).toBe(true);
+  // Edge on edge, none of the footer shows yet.
+  it("is false with its top edge exactly on the window's bottom edge", () => {
+    expect(footerInView(1000, 1000)).toBe(false);
   });
 
-  it("falls back to the footer's last line in a window too short", () => {
-    expect(restsAboveFooter(400, button, 400 + needed - 1)).toBe(false);
-    expect(restsAboveFooter(600, button, 500)).toBe(false);
+  it("is true from the first pixel of it in the window", () => {
+    expect(footerInView(999, 1000)).toBe(true);
   });
 
-  it("counts the button's own height, which changes with the screen", () => {
-    // The same footer and window: a phone's smaller button still fits.
-    expect(restsAboveFooter(400, 56, 400 + 44 + floorGap + 96)).toBe(false);
-    expect(restsAboveFooter(400, 44, 400 + 44 + floorGap + 96)).toBe(true);
+  it("is true with the footer well in the window, or reaching above it", () => {
+    expect(footerInView(600, 1000)).toBe(true);
+    expect(footerInView(0, 1000)).toBe(true);
+    // A footer taller than a short window: its top is above the window's.
+    expect(footerInView(-120, 1000)).toBe(true);
   });
 });

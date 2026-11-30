@@ -28,8 +28,11 @@ describe("render", () => {
     expect(page.css).toContain(
       `background:${themeLight.colors.site.background}`,
     );
-    // The dark theme's bands; its page colour is the light hero's near-black
-    // too, so it can't tell the themes apart.
+    // The hero's band, which the page's white alone would not prove: white
+    // is also the text on the dark blocks.
+    expect(page.css).toContain(`background:${themeLight.colors.heroBand}`);
+    // The dark theme's bands; its page colour is the footer's navy in both
+    // themes, so it can't tell the themes apart.
     expect(page.css).not.toContain(`background:${themeDark.colors.cardBand}`);
     expect(page.html).toContain('aria-expanded="false"');
     expect(page.html).not.toContain('aria-expanded="true"');

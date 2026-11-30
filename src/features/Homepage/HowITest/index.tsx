@@ -15,10 +15,10 @@ import {
 const { story } = howITest;
 const [titleStart, titleEnd] = story.title.split(story.highlight);
 
-// Professional evidence, first on the page, as one block (sand in the light
-// theme, a dark green shade in the dark one): my story first, as what only I can say (the section's heading is for
-// screen readers only), then the method in three steps, each a line and a
-// few ticked points to skim.
+// Professional evidence, first on the page, as one block on the page's own
+// colour: my story first, as what only I can say (the section's heading is
+// for screen readers only), then the method in three steps, each a line and
+// a few ticked points to skim.
 export const HowITest = () => (
   <Block $band="story" aria-labelledby="how-i-test">
     <SectionLabel id="how-i-test">{howITest.title}</SectionLabel>

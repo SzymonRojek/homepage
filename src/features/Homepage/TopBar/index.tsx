@@ -5,8 +5,7 @@ import {
   Bar,
   Inner,
   Brand,
-  BrandName,
-  Dot,
+  Wordmark,
   Nav,
   NavList,
   NavLink,
@@ -28,9 +27,14 @@ const navLinks = [
   { href: "#recommendations", label: "References" },
 ];
 
-// A floating pill: on wide screens the links and "Contact" sit in it; on
-// phones and tablets they move into a rounded panel under it, behind a
-// button: the links, then "Contact". It scrolls to the contact card at the
+// The header, after the reference page's (findfusion.org.uk): a strip
+// across the window with the wordmark on the left and, on wide screens,
+// "Hire me" over the section links on the right. At the top of the page it
+// has no fill; scrolling down slides all of it away, and scrolling back up
+// brings the same header back on a filled strip. On phones and tablets it is
+// one filled row, the wordmark and a square menu button, and the links and
+// "Hire me" move into a panel across the window under it: the links, then
+// "Hire me". It scrolls to the contact card at the
 // end of the page, like the section links: it is a way to the contact, not
 // the contact itself. The footer shows the address and copies it on a click.
 // The theme switch is in the footer.
@@ -71,11 +75,12 @@ export const TopBar = () => {
   }, [menuOpen]);
 
   return (
-    <Bar ref={barRef} $state={state}>
-      <Inner $state={state} $smooth={smooth} $filled={filled}>
-        <Brand href="#top" title="Back to top">
-          <Dot aria-hidden="true" />
-          <BrandName>{profile.name}</BrandName>
+    <Bar ref={barRef} $state={state} $smooth={smooth} $filled={filled}>
+      <Inner>
+        {/* The wordmark is a drawing, so the link carries my name itself and
+            the drawing is hidden from screen readers: one name, read once. */}
+        <Brand href="#top" title="Back to top" aria-label={profile.name}>
+          <Wordmark aria-hidden="true" focusable="false" />
         </Brand>
         <Nav id="site-menu" aria-label="Sections" $open={menuOpen}>
           <NavList>
@@ -89,7 +94,7 @@ export const TopBar = () => {
           </NavList>
           <MenuFooter>
             <ContactLink href="#contact" onClick={() => setMenuOpen(false)}>
-              Contact
+              Hire me
             </ContactLink>
           </MenuFooter>
         </Nav>

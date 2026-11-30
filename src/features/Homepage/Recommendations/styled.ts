@@ -42,13 +42,15 @@ export const Item = styled.div<{ $order: number }>`
   /* Clips the watermark at the corner. */
   overflow: hidden;
   order: ${({ $order }) => $order};
-  padding: 24px 28px 26px;
+  padding: 32px;
+  /* No border: the card's colour carries it on the band (white on
+     lavender, the card colour in the dark theme), as on the reference
+     page. */
   background: ${({ theme }) => theme.colors.quoteCard};
-  border: 1px solid ${({ theme }) => theme.colors.headerLine};
   border-radius: ${({ theme }) => theme.borderRadius};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    padding: 20px 20px 22px;
+    padding: 22px 20px 24px;
   }
 `;
 
@@ -66,8 +68,8 @@ export const Quote = styled.figure`
 
   blockquote p {
     margin: 0;
-    font-size: 16.5px;
-    line-height: 1.72;
+    font-size: 16px;
+    line-height: 1.7;
   }
 
   blockquote p + p {
@@ -84,7 +86,7 @@ export const Quote = styled.figure`
 export const Caption = styled.figcaption`
   margin-bottom: 18px;
   padding-bottom: 16px;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
   color: ${({ theme }) => theme.colors.muted};
   border-bottom: 1px solid ${({ theme }) => theme.colors.headerLine};
@@ -93,8 +95,10 @@ export const Caption = styled.figcaption`
     display: block;
     margin-bottom: 2px;
     font-family: ${({ theme }) => theme.fontDisplay};
-    font-size: 17px;
-    color: ${({ theme }) => theme.colors.primary};
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: ${({ theme }) => theme.colors.textPrimary};
   }
 `;
 
@@ -146,13 +150,13 @@ export const EmailWatermark = styled(EmailMark)`
   ${watermark}
 `;
 
-// The key words of a recommendation on a soft yellow marker, so a skim of
+// The key words of a recommendation on a soft mint marker, so a skim of
 // the cards reads as one story.
 export const Highlight = styled.mark`
   padding: 1px 3px;
   color: inherit;
   background: ${({ theme }) => theme.colors.quoteHighlight};
-  border-radius: 3px;
+  border-radius: 4px;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 `;

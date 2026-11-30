@@ -108,7 +108,7 @@ describe("useInitialScroll", () => {
     sessionStorage.setItem("scrollY", "1234");
 
     render(<Page />);
-    expect(load).toHaveBeenCalledWith('400 1em "Bricolage Grotesque"');
+    expect(load).toHaveBeenCalledWith("600 1em Poppins");
     expect(scrollTo).not.toHaveBeenCalled();
 
     fontsLoaded();
@@ -136,18 +136,24 @@ describe("useInitialScroll", () => {
     const { readFileSync } = await import("node:fs");
     const html = readFileSync("index.html", "utf8");
     // The fallback faces are system fonts (local()): nothing to wait for.
+    // One family in three weights, each in two files (latin and latin-ext),
+    // so a face is its weight and its family, as document.fonts.load asks.
     const declared = new Set(
       [...html.matchAll(/@font-face \{([^}]*)\}/g)]
         .filter(([, face]) => face.includes("url("))
-        .map(([, face]) => /font-family: "([^"]+)"/.exec(face)![1]),
+        .map(([, face]) => {
+          const family = /font-family: "([^"]+)"/.exec(face)![1];
+          const weight = /font-weight: (\d+);/.exec(face)![1];
+
+          return `${weight} 1em ${family}`;
+        }),
     );
     expect(declared.size).toBe(3);
 
-    const waitedFor = pageFonts.map((font) =>
-      font.replace(/^\d+ 1em /, "").replaceAll('"', ""),
-    );
+    const waitedFor = pageFonts.map((font) => font.replaceAll('"', ""));
 
     expect(new Set(waitedFor)).toEqual(declared);
+    expect(waitedFor).toHaveLength(declared.size);
   });
 
   it("saves the position when the page is left", () => {

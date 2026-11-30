@@ -1,12 +1,11 @@
 import styled from "styled-components";
-import { ButtonLink } from "../ButtonLink";
-import { columnInset, contentColumn } from "../../../core/App/contentColumn";
+import { contentColumn } from "../../../core/App/contentColumn";
 import { Wave as WaveStrip, waveHeight } from "../Wave";
 
-// A full-width footer on the hero's near-black, so the page closes the way
-// the hero opens it, with the soft yellow ring in the bottom-left corner of
-// the content column, cut by the band's bottom edge. It meets
-// the last section (References, on its own band) edge to edge.
+// A full-width footer on the page's darkest navy, in both themes, as the
+// reference page closes on its own. No decoration: the wave it opens on is
+// enough (a soft ring stood in its bottom-left corner until 2026-11-29). It
+// meets the last section (References, on its own band) edge to edge.
 // "clip", not "hidden": a hidden overflow is a scroll container, and a jump to
 // #contact at the end of the page scrolled the footer itself, cutting off
 // the space above its heading.
@@ -15,26 +14,6 @@ export const Wrapper = styled.footer`
   overflow: clip;
   color: ${({ theme }) => theme.colors.brand.text};
   background: ${({ theme }) => theme.colors.brand.dark};
-
-  &::before {
-    content: "";
-    position: absolute;
-    bottom: -170px;
-    left: calc(${columnInset} - 150px);
-    width: 400px;
-    height: 400px;
-    border: 72px solid ${({ theme }) => theme.colors.brand.accent};
-    border-radius: 50%;
-    opacity: 0.12;
-    pointer-events: none;
-
-    /* Safari before 16 has no clip, and the ring hung 170px below the page
-       (issue #33). A hidden overflow would bring back the jump bug above,
-       so there the ring is left out. */
-    @supports not (overflow: clip) {
-      display: none;
-    }
-  }
 
   *:focus-visible {
     outline-color: ${({ theme }) => theme.colors.brand.accent};
@@ -85,10 +64,10 @@ export const Letter = styled.section`
 // its column on large screens), so the question reads in two or three.
 export const Heading = styled.h2`
   margin: 0;
-  font-size: 36px;
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
   color: ${({ theme }) => theme.colors.brand.text};
   text-wrap: balance;
 
@@ -112,8 +91,8 @@ export const Message = styled.div``;
 export const Note = styled.p`
   max-width: 36em;
   margin: 0;
-  font-size: 17px;
-  line-height: 1.7;
+  font-size: 18px;
+  line-height: 1.77;
   color: ${({ theme }) => theme.colors.brand.muted};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
@@ -121,50 +100,47 @@ export const Note = styled.p`
   }
 `;
 
-// As wide as its words. Below desktops (tablets and phones) it sits on the
-// right, closing the note.
-export const ContactButton = styled(ButtonLink)`
-  margin-top: 24px;
-  color: ${({ theme }) => theme.colors.brand.onAccent};
-  background: ${({ theme }) => theme.colors.brand.accent};
-
-  &:hover {
-    background: ${({ theme }) => theme.colors.brand.accentHover};
-  }
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.tabletHorizontalMax}px) {
-    display: flex;
-    width: fit-content;
-    margin-left: auto;
-  }
-`;
-
-// The footer's one action: the address itself, as the button. The yellow
+// The footer's one action: the address itself, as the button. The
 // "Email me" mailto: that used to sit here was dropped on 2026-10-20 — it
 // did nothing at all for a visitor whose machine has no mail app registered,
 // and failed silently. This says what it is and what it does: click it and
 // the address is on the clipboard. It keeps the old button's weight and
-// place, so the footer still closes on one yellow block.
+// place, so the footer still closes on one bright block: white with black
+// words (21:1) and a white edge, turning the brand blue with white words
+// (4.53:1) under the pointer, all of it fading over 0.3 s ("all 0.3s
+// ease-in"), as the reference page's footer button does (the user,
+// 2026-11-30; it was mint for a day, and orange like the header's
+// "Contact" for an hour).
 export const CopyAction = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 10px;
   margin-top: 24px;
-  /* 12 + 20 + 12 = a 44px target, the enhanced size in WCAG 2.5.5. */
-  padding: 12px 18px;
+  /* 2 + 10 + 20 + 10 + 2 = a 44px target, the enhanced size in WCAG
+     2.5.5. */
+  padding: 10px 20px;
   font: inherit;
-  font-size: 15px;
+  font-size: 17px;
   line-height: 20px;
-  font-weight: 700;
-  color: ${({ theme }) => theme.colors.brand.onAccent};
-  background: ${({ theme }) => theme.colors.brand.accent};
-  border: none;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.brand.onPop};
+  background: ${({ theme }) => theme.colors.brand.text};
+  border: 2px solid ${({ theme }) => theme.colors.brand.text};
   border-radius: ${({ theme }) => theme.borderRadiusSmall};
   cursor: pointer;
-  transition: background 0.2s;
+  transition:
+    background-color 0.3s ease-in,
+    color 0.3s ease-in,
+    border-color 0.3s ease-in;
 
   &:hover {
-    background: ${({ theme }) => theme.colors.brand.accentHover};
+    color: ${({ theme }) => theme.colors.brand.text};
+    background: ${({ theme }) => theme.colors.brand.photo};
+    border-color: ${({ theme }) => theme.colors.brand.photo};
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 
   svg {
@@ -173,10 +149,6 @@ export const CopyAction = styled.button`
     flex-shrink: 0;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
-
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletHorizontalMax}px) {
     display: flex;
     width: fit-content;
@@ -184,11 +156,8 @@ export const CopyAction = styled.button`
   }
 `;
 
-// The address, in the mono face the page uses for small plain facts.
+// The address, in the button's own semibold.
 export const AddressText = styled.span`
-  font-family: ${({ theme }) => theme.fontMono};
-  font-weight: 500;
-  letter-spacing: -0.01em;
   /* Text in a button cannot be selected by default, and selecting it by
      hand is the only way left when the clipboard is unavailable. */
   user-select: text;
@@ -197,7 +166,7 @@ export const AddressText = styled.span`
 // "Copied" as a small pill above the button, the pattern GitHub, Stripe and
 // Linear all use for a copy control: the confirmation sits next to the
 // action, and because it is positioned out of the flow nothing on the page
-// moves. Mint with near-black text (10.2:1), the colour of "green" in the
+// moves. Mint with the footer's dark text (14.7:1), the colour of "green" in the
 // hero: on a tester's page, green means passing, so a copy that worked wears
 // the site's own colour for success. Kept mounted and toggled, so it fades
 // both ways; hidden it is out of the way of the keyboard and screen readers,
@@ -206,13 +175,12 @@ export const CopiedNote = styled.span<{ $shown: boolean; $failed?: boolean }>`
   position: absolute;
   bottom: calc(100% + 8px);
   left: 50%;
-  padding: 5px 10px;
-  font-family: ${({ theme }) => theme.fontMono};
-  font-size: 12.5px;
-  font-weight: 500;
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
   /* Mint for a copy that worked; a copy that did not must not wear the
-     colour this site uses for passing, so it goes cream instead. */
+     colour this site uses for passing, so it goes white instead. */
   color: ${({ theme }) => theme.colors.brand.dark};
   background: ${({ theme, $failed }) =>
     $failed ? theme.colors.brand.text : theme.colors.brand.highlight};

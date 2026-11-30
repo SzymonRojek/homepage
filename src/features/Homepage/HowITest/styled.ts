@@ -4,16 +4,13 @@ import { BandSection, sectionOpening } from "../Section";
 import BugSvg from "./bug.svg?react";
 
 // The whole section is one block, and the first under the hero since
-// 2026-11-27: the page's sand with its ink in the light theme, a shade
-// between the near-black and the deep green with cream text in the dark one,
-// so it changes with the theme like every section between the hero and the
-// footer. The buttons' colour (primary) suits both, deep green on sand and
-// yellow on the dark, so the arrows and the focus rings use it. "clip" cuts the
+// 2026-11-27: on the page's own colour in both themes (white, the dark navy
+// in the dark one), under the hero's band, so it changes with the theme like
+// every section between the hero and the footer. "clip" cuts the
 // bug at the band's edges without making the band a scroll container;
 // "isolate" keeps the bug above the band's background and below its text.
 export const Block = styled(BandSection)`
-  /* Right under the hero, with no page colour between the near-black and
-     the band. */
+  /* Right under the hero's wave, with no gap between them. */
   margin-top: 0;
   position: relative;
   isolation: isolate;
@@ -76,16 +73,15 @@ export const Story = styled.article`
 // The story's title is the section's title on screen.
 export const StoryTitle = styled.h3`
   margin: 0;
-  font-size: 52px;
-  font-weight: 800;
-  line-height: 1.08;
-  letter-spacing: -0.035em;
+  font-size: 48px;
+  font-weight: 600;
+  line-height: 1.17;
+  letter-spacing: -0.01em;
   color: ${({ theme }) => theme.colors.story.text};
   text-wrap: balance;
 
-  /* As "worked with" in References: dark words on a yellow marker in the
-     light theme (yellow text on white is only 1.5:1), yellow words in the
-     dark one. */
+  /* As "worked with" in References: the brand blue, the soft blue in the
+     dark theme, with no marker behind the word. */
   em {
     padding: 0
       ${({ theme }) =>
@@ -100,23 +96,24 @@ export const StoryTitle = styled.h3`
     font-size: 40px;
   }
 
-  /* On phones always one line, with about 3% to spare: it is 11.84em wide,
-     so at most a 12.2th of the column, and 32px from about 423px up. A
+  /* On phones always one line, with about 3% to spare: it is 12.82em wide
+     in Poppins Semibold (from the font's advance widths, 2026-11-29), so
+     at most a 13.2th of the column, and 32px from about 455px up. A
      fixed 32px fitted at 412px by 1px: on Linux, as in PageSpeed, the real
      font then broke it onto two lines after the fallback had set one, and
      the page moved (2026-10-18). The window's width first, for Safari
      before 16 (no container queries); the gutters are 16px a side. */
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    font-size: min(32px, calc((100vw - 32px) / 12.2));
-    font-size: min(32px, calc(100cqi / 12.2));
+    font-size: min(32px, calc((100vw - 32px) / 13.2));
+    font-size: min(32px, calc(100cqi / 13.2));
   }
 `;
 
 export const StoryText = styled.div`
   p {
     margin: 0 0 14px;
-    font-size: 17px;
-    line-height: 1.7;
+    font-size: 18px;
+    line-height: 1.77;
     color: ${({ theme }) => theme.colors.story.body};
   }
 
@@ -127,6 +124,7 @@ export const StoryText = styled.div`
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
     p {
       font-size: 16px;
+      line-height: 1.6;
     }
   }
 `;
@@ -174,16 +172,18 @@ export const Steps = styled.ol`
     content: "→";
     content: "→" / "";
     position: absolute;
-    top: -1px;
-    left: -15px;
+    top: -3px;
+    left: -17px;
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
-    background: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.onPrimary};
-    font-size: 15px;
+    /* A round blue button's look, as the reference page's icon buttons:
+       white on the brand blue (4.53:1) in both themes. */
+    background: ${({ theme }) => theme.colors.brand.photo};
+    color: ${({ theme }) => theme.colors.brand.text};
+    font-size: 16px;
     font-weight: 700;
     line-height: 1;
   }
@@ -218,13 +218,13 @@ export const Steps = styled.ol`
       border-left: 0;
       border-top: 1px solid ${({ theme }) => theme.colors.story.line};
       /* Clear of the arrow on the divider. */
-      padding-top: 36px;
+      padding-top: 40px;
     }
 
     > li + li::before {
       content: "↓";
       content: "↓" / "";
-      top: -15px;
+      top: -17px;
       left: 0;
     }
   }
@@ -253,9 +253,8 @@ export const Steps = styled.ol`
 export const StepTitle = styled.h3`
   grid-area: title;
   margin: 0;
-  font-size: 20px;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
+  font-size: 22px;
+  line-height: 1.33;
   color: ${({ theme }) => theme.colors.story.text};
   text-wrap: balance;
 
@@ -268,7 +267,7 @@ export const StepSummary = styled.p`
   grid-area: summary;
   margin: 10px 0 0;
   font-size: 16px;
-  line-height: 1.55;
+  line-height: 1.6;
   color: ${({ theme }) => theme.colors.story.body};
   text-wrap: pretty;
 `;
@@ -281,21 +280,32 @@ export const StepPoints = styled.ul`
   margin: 18px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 15px;
-  line-height: 1.45;
-  color: ${({ theme }) => theme.colors.story.text};
+  font-size: 16px;
+  line-height: 1.5;
+  color: ${({ theme }) => theme.colors.story.body};
 
   li {
     display: grid;
-    grid-template-columns: 22px minmax(0, 1fr);
+    grid-template-columns: 30px minmax(0, 1fr);
   }
 
+  /* The tick on a small mint disc, the green of a passing test, which
+     reads on white as a bare mint tick could not. */
   li::before {
     /* Decorative: the empty alt keeps screen readers from saying "tick". */
     content: "✓";
     content: "✓" / "";
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    font-size: 12px;
     font-weight: 700;
-    color: ${({ theme }) => theme.colors.story.tick};
+    line-height: 1;
+    color: ${({ theme }) => theme.colors.story.onTick};
+    background: ${({ theme }) => theme.colors.story.tick};
+    border-radius: 50%;
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {

@@ -58,6 +58,12 @@ describe("HowITest", () => {
     expect(within(section).queryByText(/Why it matters/)).toBeNull();
     // So was the yellow punchline under the story's title.
     expect(within(section).queryByText(/The best bugs/)).toBeNull();
+    // And the case it opened on until 2026-11-30, at the user's word: the
+    // story starts on the bugs in the stored procedures.
+    expect(within(section).queryByText(/WHERE clause/)).toBeNull();
+    expect(
+      within(story).getByText(/^I’ve found bugs|^I've found bugs/),
+    ).toBeInTheDocument();
   });
 
   it("gives the stages in order without numbers", () => {

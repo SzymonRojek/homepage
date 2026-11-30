@@ -63,12 +63,15 @@ describe("structuredData", () => {
         testTypes.length,
     );
     expect(knowsAbout[0]).toBe("ETL & data migration testing");
-    expect(knowsAbout).toContain("ETL testing");
     expect(knowsAbout).toContain("Playwright & TypeScript");
-    // A test type reads as one word on the page, under a "Test types:"
-    // label; here each has to carry the noun to stand on its own.
-    expect(knowsAbout).toContain("End-to-end testing");
-    expect(knowsAbout).not.toContain("End-to-end");
+    // A test type reads as one word on the page, a tag under the "Test
+    // types" heading; here each has to carry the noun to stand on its own.
+    expect(knowsAbout).toContain("Integration testing");
+    expect(knowsAbout).toContain("End-to-end (E2E) testing");
+    expect(knowsAbout).not.toContain("Integration");
+    // Only the types of testing done: the data ones left the list on
+    // 2026-11-30 and are named in the Testing skills instead.
+    expect(knowsAbout).not.toContain("ETL testing");
   });
 });
 

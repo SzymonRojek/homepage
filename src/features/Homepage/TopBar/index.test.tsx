@@ -24,7 +24,7 @@ const renderTopBar = () =>
 // The menu button is hidden on wide screens, which is all jsdom can see, and
 // a hidden element has no accessible name; it is found by its aria-label.
 describe("TopBar", () => {
-  it("links to every main section in page order, then Contact", () => {
+  it("links to every main section in page order, then “Hire me”", () => {
     renderTopBar();
 
     const links = within(
@@ -37,7 +37,7 @@ describe("TopBar", () => {
       "Experience",
       "Skills",
       "References",
-      "Contact",
+      "Hire me",
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "#how-i-test",
@@ -50,15 +50,15 @@ describe("TopBar", () => {
     ]);
   });
 
-  it("has a way back to the top and Contact, no theme switch", () => {
+  it("has a way back to the top and “Hire me”, no theme switch", () => {
     renderTopBar();
 
     // My name alone as the wordmark, linking back to the top, with no job
     // title beside it.
     const brand = screen.getByRole("link", { name: /^Szymon Rojek/ });
     expect(brand).toHaveAttribute("href", "#top");
-    expect(brand).toHaveTextContent(/^Szymon Rojek$/);
-    expect(screen.getByRole("link", { name: "Contact" })).toHaveAttribute(
+    expect(brand).toHaveAccessibleName("Szymon Rojek");
+    expect(screen.getByRole("link", { name: "Hire me" })).toHaveAttribute(
       "href",
       "#contact",
     );
@@ -66,12 +66,37 @@ describe("TopBar", () => {
     expect(screen.queryByRole("button", { name: "Dark mode" })).toBeNull();
   });
 
-  it("keeps Contact in the menu, after the links", () => {
+  // The wordmark is a drawing of my name, "Szymon" over "Rojek", with the
+  // long stroke of the y running down into the R. The link carries the name
+  // and the drawing is hidden, so a screen reader hears it once.
+  it("draws my name in two colours, still one name to a screen reader", () => {
+    renderTopBar();
+
+    const brand = screen.getByRole("link", { name: "Szymon Rojek" });
+    expect(brand).toHaveAccessibleName("Szymon Rojek");
+    // No words beside the drawing, which would be read a second time.
+    expect(brand.textContent).toBe("");
+    const drawings = brand.querySelectorAll("svg");
+    expect(drawings).toHaveLength(1);
+    expect(drawings[0]).toHaveAttribute("aria-hidden", "true");
+    // Its own width and height give it its shape on the page: about twice
+    // as wide as tall, the two words one over the other.
+    expect(drawings[0]).toHaveAttribute("viewBox", "0 0 3964 1898");
+    // Two shapes: "Szymon", which the styles colour by its class, then the
+    // y's long stroke with "Rojek", in the link's own colour.
+    const parts = Array.from(brand.querySelectorAll("svg > path"));
+    expect(parts).toHaveLength(2);
+    expect(parts[0]).toHaveClass("first-name");
+    expect(parts[0]).not.toHaveAttribute("fill");
+    expect(parts[1]).toHaveAttribute("fill", "currentColor");
+  });
+
+  it("keeps “Hire me” in the menu, after the links", () => {
     renderTopBar();
 
     const nav = screen.getByRole("navigation", { name: "Sections" });
     expect(nav).toHaveAttribute("id", "site-menu");
-    const contact = within(nav).getByRole("link", { name: "Contact" });
+    const contact = within(nav).getByRole("link", { name: "Hire me" });
     const lastSection = within(nav).getByRole("link", { name: "References" });
     expect(
       lastSection.compareDocumentPosition(contact) &
@@ -79,12 +104,12 @@ describe("TopBar", () => {
     ).toBeTruthy();
   });
 
-  it("closes the menu when Contact is chosen", () => {
+  it("closes the menu when “Hire me” is chosen", () => {
     renderTopBar();
     const button = screen.getByLabelText("Menu");
     fireEvent.click(button);
 
-    fireEvent.click(screen.getByRole("link", { name: "Contact" }));
+    fireEvent.click(screen.getByRole("link", { name: "Hire me" }));
 
     expect(button).toHaveAttribute("aria-expanded", "false");
   });

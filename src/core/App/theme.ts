@@ -1,73 +1,96 @@
-// "Colour block" design: a deep-green brand band (top bar, hero, contact)
-// with cream text and a sunny yellow accent, around a light cream page.
-// Testing is green, code is terracotta. Every text pair passes WCAG AA in
-// both themes; the comments give the ratios.
+// "Bright blocks" design (2026-11-29, after findfusion.org.uk, the reference
+// page the user picked): a white page with lavender bands, navy headings,
+// one strong blue band (How I use AI) and a navy footer, with mint for a
+// passing test and orange for code and for the one call to action. Every
+// text pair passes WCAG AA in both themes; the comments give the ratios.
 const colorNames = {
-  cream: "#FBF4E6",
-  // The light page: half a tone deeper than cream, so the white bands and
-  // cards stand clear of it (1.19:1 against white; cream was 1.09:1).
-  sand: "#F4EAD6",
   white: "#FFFFFF",
-  ink: "#16231F",
-  inkBody: "#3A4843",
-  inkMuted: "#5C6964",
-  line: "#E6DAC3",
-  deep: "#123C37",
-  // Hover shades: a step darker than the button (about 1.3:1), enough to see
-  // under the pointer; text on them keeps AA (cream on green 14.6:1, green on
-  // amber 6.0:1).
-  deepHover: "#0A2622",
-  // The raised top bar in the dark theme: a step lighter than the deep
-  // green (1.27:1), so it stands out over the How I use AI band, which is the
-  // deep green there. Cream 8.7:1, muted cream 5.8:1, yellow 6.2:1.
-  deepRaised: "#1C4D46",
-  // A shade between the near-black and the deep green, for the How I test
-  // band in the dark theme: the hero deepens into it (1.22:1) and it lifts
-  // into the How I use AI band below (1.25:1), and the raised top bar still
-  // stands out over it (1.60:1).
-  deepShade: "#0E2A26",
-  // Its thin edge in the dark theme, where it parts the bar from the dark
-  // page; the light theme needs none, as the green stands clear of it.
-  creamEdge: "rgba(251, 244, 230, 0.14)",
-  sun: "#FFC94D",
-  sunHover: "#EBAA27",
-  // The sun as a soft marker behind body text: 7.9:1 with the body ink on
-  // white, 6.2:1 with the dark theme's body text on its cards.
-  sunMarker: "rgba(255, 201, 77, 0.45)",
-  sunMarkerNight: "rgba(255, 201, 77, 0.22)",
-  brandMuted: "#B9CEC7",
-  brandLine: "rgba(251, 244, 230, 0.25)",
-  brandControl: "rgba(251, 244, 230, 0.15)",
-  brandControlBorder: "rgba(251, 244, 230, 0.55)",
-  // The footer's small squares: a faint fill and edge on the near-black, so
-  // the icons (muted cream, 11.4:1) carry them and they don't catch the eye.
-  brandQuiet: "rgba(251, 244, 230, 0.05)",
-  brandQuietBorder: "rgba(251, 244, 230, 0.18)",
-  testGreen: "#1C7457",
-  // The bug behind How I test: the deep green faint on white, the yellow
-  // faint on the green.
-  deepFaint: "rgba(18, 60, 55, 0.07)",
-  sunFaint: "rgba(255, 201, 77, 0.12)",
-  testSoft: "#E3F2EA",
-  testBorder: "#B8DCCB",
-  terracotta: "#A94A22",
-  terracottaSoft: "#FBEBE2",
-  terracottaBorder: "#F0C7B1",
-  night: "#0B1513",
-  nightCard: "#12201D",
-  // The dark bands (Experience, Skills): one step up from the page, 1.34:1
-  // against it, so the sections read as blocks.
-  nightBand: "#1F302B",
-  nightLine: "#2A3F38",
-  paper: "#F3EBDB",
-  paperBody: "#D2CDC0",
-  paperMuted: "#A3AFA9",
-  mint: "#7FD1A8",
-  mintSoft: "rgba(127, 209, 168, 0.1)",
-  mintBorder: "rgba(127, 209, 168, 0.35)",
-  peach: "#F2A47A",
-  peachSoft: "rgba(242, 164, 122, 0.1)",
-  peachBorder: "rgba(242, 164, 122, 0.35)",
+  black: "#000000",
+  // Headings and the top bar's links on the light page: 16.6:1 on white,
+  // 14.7:1 on lavender.
+  navy: "#001C4A",
+  // Secondary text on the light page (the reference's black at 80%):
+  // 12.6:1 on white, 11.1:1 on lavender.
+  grey: "#333333",
+  // The brand blue: the How I use AI band in the light theme, the photo's
+  // panel, and the marked words of the big lines. White on it is 4.53:1, so
+  // text on it is white at full strength and never muted; as large text on
+  // white it is 4.53:1 and on lavender 4.0:1 (large text needs 3:1).
+  blue: "#4B66FE",
+  // The marked words of the big lines in the dark theme: 6.1:1 on the page,
+  // 5.1:1 on its bands.
+  blueSoft: "#758AFE",
+  // Links and main buttons on the light page (11.0:1 on white, 9.7:1 on
+  // lavender, white on it 11.0:1), the featured project card in both
+  // themes, and the How I use AI band in the dark one.
+  blueDark: "#162BA2",
+  // A main button under the pointer: a step darker (1.3:1), white 14.4:1.
+  blueDeep: "#0E1D78",
+  // The passing test: the block behind "green" in the headline, the buttons
+  // on the dark blocks, the ticks. Navy on it is 12.9:1. Never text on a
+  // light background (1.3:1 on white).
+  mint: "#65FBD2",
+  mintHover: "#3FE0B8",
+  // Mint as text on the light page, where the bright one cannot be read:
+  // 5.4:1 on white, 4.8:1 on lavender.
+  mintInk: "#00795C",
+  // The testing colour as LARGE text on the white page (the Projects
+  // headline): brighter than the ink, 3.3:1 on white, where large text
+  // needs 3:1. Never for small text.
+  mintLarge: "#00A07A",
+  // The key phrase in each recommendation: a pale mint marker behind the
+  // body text in the light theme (black on it 18:1), a see-through one in
+  // the dark theme.
+  mintMarker: "#C2FDEE",
+  mintMarkerNight: "rgba(101, 251, 210, 0.24)",
+  mintSoft: "#E3FEF6",
+  mintBorder: "#A5F3DD",
+  mintSoftNight: "rgba(101, 251, 210, 0.1)",
+  mintBorderNight: "rgba(101, 251, 210, 0.35)",
+  // Code, and the one call to action ("Hire me"): black on it is 9.6:1, navy
+  // 7.6:1. Never text on a light background (2.2:1 on white).
+  orange: "#F99A01",
+  // Orange as text on the light page: 5.5:1 on white, 4.8:1 on lavender.
+  orangeInk: "#9A5A00",
+  // The code colour as LARGE text on the white page (the Projects
+  // headline): 3.4:1 on white. Never for small text.
+  orangeLarge: "#CC7700",
+  orangeSoft: "#FFF4E0",
+  orangeBorder: "#F6CF8F",
+  orangeSoftNight: "rgba(249, 154, 1, 0.1)",
+  orangeBorderNight: "rgba(249, 154, 1, 0.35)",
+  // The light bands (the hero, Experience, References): 1.13:1 against the
+  // white page. The reference's lighter tint (#F6F7FF) is only 1.07:1, too
+  // faint to read as a block, so it is kept for the filled header.
+  lavender: "#EEF0FF",
+  tint: "#F6F7FF",
+  line: "#D3D8F6",
+  // The footer in both themes and the dark theme's page: white on it
+  // 19.0:1, muted 10.7:1, mint 14.7:1, orange 8.7:1.
+  night: "#060D31",
+  // The dark theme's bands (the hero, Experience, References): 1.21:1
+  // against the page.
+  nightBand: "#121D57",
+  // Its cards and its raised top bar: 1.19:1 against a band, 1.44:1 against
+  // the page. Muted text on it 7.4:1.
+  nightCard: "#1B2970",
+  nightLine: "#2C3A85",
+  nightText: "#E6E9FB",
+  nightMuted: "#B9C0EE",
+  // Links and main buttons in the dark theme: 9.7:1 on the page, 8.0:1 on
+  // a band, 6.8:1 on a card; navy on it 8.6:1.
+  nightLink: "#A9B6FF",
+  nightLinkHover: "#C6CEFF",
+  // The bug behind How I test.
+  blueFaint: "rgba(75, 102, 254, 0.08)",
+  blueSoftFaint: "rgba(117, 138, 254, 0.14)",
+  // On the dark blocks (the footer, the featured card): lines, the outline
+  // buttons and the small quiet squares.
+  onDarkLine: "rgba(255, 255, 255, 0.2)",
+  onDarkControl: "rgba(255, 255, 255, 0.14)",
+  onDarkControlBorder: "rgba(255, 255, 255, 0.6)",
+  onDarkQuiet: "rgba(255, 255, 255, 0.06)",
+  onDarkQuietBorder: "rgba(255, 255, 255, 0.2)",
   terminal: "#0B1220",
   terminalRule: "#1E293B",
   terminalText: "#E2E8F0",
@@ -81,61 +104,73 @@ const common = {
     tabletVerticalMax: 991,
     tabletHorizontalMax: 1199,
   },
-  boxShadow:
-    "0 1px 2px rgba(22, 35, 31, 0.04), 0 8px 24px rgba(22, 35, 31, 0.05)",
+  // The design is flat, as the reference page is: cards stand apart by
+  // their colour or a thin border, not by a shadow.
+  boxShadow: "none",
   // One content column for the top bar, the hero and the sections: at most
   // 1160px of content, with side gutters that grow with the screen.
   layout: {
     maxWidth: 1160,
     gutter: { mobile: 16, tablet: 32, desktop: 48 },
-    // The top bar's height; the hero starts this far up, under the bar.
-    topBar: { mobile: 57, desktop: 66 },
+    // The header's height; the hero starts this far up, under it. "desktop"
+    // is the two-row header from 992px (24px above and below "Hire me", 50px
+    // tall, over the links); "mobile" the one row up to tablets (16px above
+    // and below the 48px menu button).
+    topBar: { mobile: 80, desktop: 144 },
     // The space above and below a section's content: a band's padding, the
     // gap before a section on the page colour, and the footer's top.
     section: { mobile: 24, desktop: 40 },
   },
-  borderRadius: "8px",
-  borderRadiusSmall: "4px",
-  fontDisplay: '"Bricolage Grotesque", "Bricolage Fallback", sans-serif',
-  fontMono: '"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
+  // Cards, panels and images: 24px, the reference's large radius.
+  borderRadius: "24px",
+  // Buttons, tags, badges, links and marked words: 8px.
+  borderRadiusSmall: "8px",
+  // One family for everything, as on the reference page: Poppins, semibold
+  // for headings. The fallback is a system font scaled to it (index.html).
+  fontBody: '"Poppins", "Poppins Fallback", sans-serif',
+  fontDisplay: '"Poppins", "Poppins Fallback", sans-serif',
+  // The CI terminal and the error screen's address: the system's own monospace
+  // face, so no font file is fetched for a few lines.
+  fontMono:
+    'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
 };
 
-// The brand band: the same deep green in both themes, cream text (11.1:1),
-// muted cream (7.4:1), sunny yellow accent (7.9:1) and yellow buttons with
-// green text (7.9:1).
+// The dark blocks, the same in both themes: the navy footer and the
+// dark-blue featured project card, with white text, mint buttons and an
+// orange call to action.
 const brand = {
-  background: colorNames.deep,
-  // The hero and the footer: near-black with a green undertone, so the page
-  // opens and closes on the same dark and the deep green stands out in it
-  // (the tilted "green" in the headline, the top bar, the How I test band).
-  // Cream text on it 17.1:1, muted cream 11.4:1, yellow 12.1:1.
+  // The featured project card: white 11.0:1, muted 6.2:1, mint 8.6:1.
+  background: colorNames.blueDark,
+  // The footer: white 19.0:1, muted 10.7:1, mint 14.7:1.
   dark: colorNames.night,
-  // "green" in the hero's headline: the green of a passing test, a block
-  // that stands out on the dark (10.3:1) with near-black letters (10.2:1),
-  // leaving the yellow to the buttons.
+  // "green" in the hero's headline: the green of a passing test, a tilted
+  // block with navy letters (12.9:1), on the light hero and the dark one.
   highlight: colorNames.mint,
-  onHighlight: colorNames.night,
-  // The soft light behind the hero photo's head, so the dark hair keeps its
-  // outline on the dark band.
-  glow: colorNames.deepRaised,
-  text: colorNames.cream,
-  muted: colorNames.brandMuted,
-  line: colorNames.brandLine,
-  accent: colorNames.sun,
-  accentHover: colorNames.sunHover,
-  onAccent: colorNames.deep,
-  control: colorNames.brandControl,
-  controlBorder: colorNames.brandControlBorder,
-  quiet: colorNames.brandQuiet,
-  quietBorder: colorNames.brandQuietBorder,
-  // Under the scrolled top bar: it lifts the bar off whatever passes beneath,
-  // even the same green (the story band) or the dark theme's dark bands.
-  barShadow: "0 6px 16px rgba(0, 0, 0, 0.22)",
-  // Under the raised top bar and its menu panel: two shadows, one close and
-  // one far, so it reads as a layer floating over the page. No light inner
-  // edge along the top: on top of the border it made the top line look
-  // twice as thick (dropped on 2026-10-17).
-  pillShadow: "0 2px 6px rgba(0, 0, 0, 0.16), 0 16px 36px rgba(0, 0, 0, 0.3)",
+  onHighlight: colorNames.navy,
+  // The panel the hero's photo stands on, and the circles around it.
+  photo: colorNames.blue,
+  text: colorNames.white,
+  muted: colorNames.nightMuted,
+  line: colorNames.onDarkLine,
+  // Buttons, numbers and focus rings on the dark blocks: mint, navy on it.
+  accent: colorNames.mint,
+  accentHover: colorNames.mintHover,
+  onAccent: colorNames.navy,
+  // The one call to action ("Hire me" in the top bar), the "Next" tag, the
+  // dots in Experience and the decorative circles: orange, black on it.
+  pop: colorNames.orange,
+  onPop: colorNames.black,
+  control: colorNames.onDarkControl,
+  controlBorder: colorNames.onDarkControlBorder,
+  quiet: colorNames.onDarkQuiet,
+  quietBorder: colorNames.onDarkQuietBorder,
+  // Under the filled header and its menu panel: a soft blue shadow (the
+  // reference page's own) that lifts them off whatever passes beneath.
+  barShadow: "0 6px 16px rgba(75, 102, 254, 0.2)",
+  // Under the back-to-top button: a close shadow and a far, blue-tinted
+  // one, so it reads as floating over the page.
+  pillShadow:
+    "0 2px 6px rgba(0, 28, 74, 0.1), 0 12px 32px rgba(75, 102, 254, 0.22)",
 };
 
 // The CI terminal is dark in both themes.
@@ -150,85 +185,97 @@ const terminal = {
 export const themeLight = {
   ...common,
   colors: {
-    // Links and buttons on the cream page: deep green (11.1:1).
-    primary: colorNames.deep,
-    primaryHover: colorNames.deepHover,
-    onPrimary: colorNames.cream,
-    // Headings 13.6:1, body 8.0:1, secondary 4.8:1 on sand.
-    textPrimary: colorNames.ink,
-    muted: colorNames.inkMuted,
+    // Links and main buttons on the light page: dark blue (11.0:1 on white).
+    primary: colorNames.blueDark,
+    primaryHover: colorNames.blueDeep,
+    onPrimary: colorNames.white,
+    // Headings 16.6:1, body 21:1, secondary 12.6:1 on white.
+    textPrimary: colorNames.navy,
+    muted: colorNames.grey,
     site: {
-      background: colorNames.sand,
-      text: colorNames.inkBody,
+      background: colorNames.white,
+      text: colorNames.black,
     },
-    // Code: terracotta (4.8:1 on sand). Test: green (4.8:1 on sand).
+    // Code: orange. Test: mint. "accent" is the colour as text (the bright
+    // ones cannot be read on a light page), "large" the colour as large
+    // text on the page (the Projects headline), "block" the bright colour as
+    // a block (the Skills list's square; the mint card, with navy words on
+    // it, "onBlock").
     dev: {
-      accent: colorNames.terracotta,
-      soft: colorNames.terracottaSoft,
-      border: colorNames.terracottaBorder,
+      accent: colorNames.orangeInk,
+      large: colorNames.orangeLarge,
+      soft: colorNames.orangeSoft,
+      border: colorNames.orangeBorder,
+      block: colorNames.orange,
     },
     qa: {
-      accent: colorNames.testGreen,
-      soft: colorNames.testSoft,
-      border: colorNames.testBorder,
+      accent: colorNames.mintInk,
+      large: colorNames.mintLarge,
+      soft: colorNames.mintSoft,
+      border: colorNames.mintBorder,
+      block: colorNames.mint,
+      onBlock: colorNames.navy,
     },
     boxBackground: colorNames.white,
-    // The white bands between the sand sections.
-    cardBand: colorNames.white,
-    // A secondary button under the pointer: the page's sand behind its text.
-    secondaryHover: colorNames.sand,
-    // References, the last section: white, after Skills on the sand, so the
-    // bands alternate down to the near-black footer.
-    quoteBand: colorNames.white,
-    // "How I test", the first section, right under the hero (since
-    // 2026-11-27; How I use AI opened the page before): the page's own
-    // sand, not a green block, since a light theme has to look light (the
-    // user, 2026-10-20), and with a sand band first the page alternates
-    // perfectly (sand, white, sand, white, sand, white), every inner seam
-    // 1.19:1. It also clears the sticky bar, which is the deep green here:
-    // over sand it is 10.2:1. Ink 13.6:1, body ink 8.0:1, deep green
-    // 10.2:1, its line as in Skills, green ticks and a faint green bug.
-    // "obvious" takes quoteMark.
-    storyBand: colorNames.sand,
+    // The hero: lavender, the first of the light bands.
+    heroBand: colorNames.lavender,
+    // The lavender bands between the white sections (Experience).
+    cardBand: colorNames.lavender,
+    // A secondary button under the pointer: lavender behind its text.
+    secondaryHover: colorNames.lavender,
+    // References, the last section: lavender, after Skills on white, so the
+    // bands alternate down to the navy footer.
+    quoteBand: colorNames.lavender,
+    // "How I test", the first section, right under the lavender hero: the
+    // page's own white, so the light page alternates (lavender, white,
+    // blue, white, lavender, white, lavender). It also clears the raised
+    // top bar, which is the tint here.
+    storyBand: colorNames.white,
     story: {
-      text: colorNames.ink,
-      body: colorNames.inkBody,
+      text: colorNames.navy,
+      body: colorNames.black,
       line: colorNames.line,
-      tick: colorNames.testGreen,
-      bug: colorNames.deepFaint,
+      // The ticks: a mint disc with a navy tick.
+      tick: colorNames.mint,
+      onTick: colorNames.navy,
+      bug: colorNames.blueFaint,
     },
-    // "How I use AI", the second section, between the sand of How I test
-    // and the sand of Projects: white, with the page's ink (headings
-    // 16.1:1, body 9.8:1). The accents are the deep green, not yellow.
-    aiBand: colorNames.white,
+    // "How I use AI", the second section and the page's one strong band:
+    // the brand blue. White on it is 4.53:1, so every word on it is white
+    // at full strength; my side of each pair is a white card with the
+    // page's own ink.
+    aiBand: colorNames.blue,
     ai: {
-      text: colorNames.ink,
-      body: colorNames.inkBody,
-      line: colorNames.line,
-      tick: colorNames.testGreen,
-      accent: colorNames.deep,
-      onAccent: colorNames.cream,
+      text: colorNames.white,
+      body: colorNames.white,
+      line: colorNames.onDarkLine,
+      tick: colorNames.mint,
+      // "mine" in the big line: mint with navy words.
+      accent: colorNames.mint,
+      onAccent: colorNames.navy,
+      // My side of each pair.
+      card: colorNames.white,
+      cardText: colorNames.navy,
+      cardBody: colorNames.black,
     },
-    // "work with him" in the big quote: dark words on a yellow marker, since
-    // yellow text on white is only 1.5:1 (ink on sun: 10.6:1).
-    quoteMark: { text: colorNames.ink, background: colorNames.sun },
-    // The recommendation cards: white on the white band, with a thin border,
-    // so the whole band reads as one white block above the cream section.
-    // On the white References band: the page's sand, so each card reads as a
-    // block (1.19:1, the step between sections), as the white cards do on
-    // the sand.
-    quoteCard: colorNames.sand,
+    // "Hire me" under the pointer: the headings' navy with white words
+    // (16.6:1), as on the reference page.
+    ctaHover: { background: colorNames.navy, text: colorNames.white },
+    // The marked words of a big line: the brand blue, no marker behind
+    // them (large text: 4.53:1 on white, 4.0:1 on lavender).
+    quoteMark: { text: colorNames.blue, background: "transparent" },
+    // The recommendation cards: white on the lavender band.
+    quoteCard: colorNames.white,
     // The key phrase in each recommendation.
-    quoteHighlight: colorNames.sunMarker,
-    // The raised top bar and its menu panel: the deep green, with no edge (a
-    // cream line round the green read as a faded rim on the light page).
-    topBar: colorNames.deep,
-    topBarEdge: "transparent",
+    quoteHighlight: colorNames.mintMarker,
+    // The filled header and its menu panel: the reference's lightest tint,
+    // which is no band's colour, carried by its shadow.
+    topBar: colorNames.tint,
     headerLine: colorNames.line,
     tile: {
       border: colorNames.line,
-      borderHover: colorNames.testBorder,
-      header: colorNames.ink,
+      borderHover: colorNames.mintBorder,
+      header: colorNames.navy,
     },
     brand,
     terminal,
@@ -237,71 +284,87 @@ export const themeLight = {
 
 export const themeDark: typeof themeLight = {
   ...common,
-  boxShadow: "none",
   colors: {
-    // Links and buttons: sunny yellow (11.0:1 on cards), green text on it.
-    primary: colorNames.sun,
-    primaryHover: colorNames.sunHover,
-    onPrimary: colorNames.deep,
-    textPrimary: colorNames.paper,
-    muted: colorNames.paperMuted,
+    // Links and main buttons: soft blue (9.7:1 on the page), navy on it.
+    primary: colorNames.nightLink,
+    primaryHover: colorNames.nightLinkHover,
+    onPrimary: colorNames.navy,
+    textPrimary: colorNames.white,
+    muted: colorNames.nightMuted,
     site: {
       background: colorNames.night,
-      text: colorNames.paperBody,
+      text: colorNames.nightText,
     },
+    // The bright colours read as text on the dark page (orange 8.7:1,
+    // mint 14.7:1), so "accent", "large" and "block" are the same here.
     dev: {
-      accent: colorNames.peach,
-      soft: colorNames.peachSoft,
-      border: colorNames.peachBorder,
+      accent: colorNames.orange,
+      large: colorNames.orange,
+      soft: colorNames.orangeSoftNight,
+      border: colorNames.orangeBorderNight,
+      block: colorNames.orange,
     },
     qa: {
       accent: colorNames.mint,
-      soft: colorNames.mintSoft,
-      border: colorNames.mintBorder,
+      large: colorNames.mint,
+      soft: colorNames.mintSoftNight,
+      border: colorNames.mintBorderNight,
+      block: colorNames.mint,
+      onBlock: colorNames.navy,
     },
     boxBackground: colorNames.nightCard,
+    // The hero: one step up from the page, as the light hero is one step
+    // down from white.
+    heroBand: colorNames.nightBand,
     cardBand: colorNames.nightBand,
     secondaryHover: colorNames.nightBand,
     // One step up from the page, after Skills on it, so the bands alternate
-    // down to the near-black footer.
+    // down to the footer.
     quoteBand: colorNames.nightBand,
-    // Between the near-black hero (1.22:1) and the How I use AI band below,
-    // which is the deep green in this theme (1.25:1). Not the raised green:
-    // that is this theme's top bar, and the bar floats over this section, so
-    // the two would merge. Cream 13.9:1, muted cream 9.2:1, yellow 10.0:1.
-    storyBand: colorNames.deepShade,
+    // "How I test": the page's own colour, under the hero's band (1.21:1),
+    // as in the light theme. Not the raised top bar's colour, which floats
+    // over it.
+    storyBand: colorNames.night,
     story: {
-      text: colorNames.cream,
-      body: colorNames.brandMuted,
-      line: colorNames.brandLine,
-      tick: colorNames.sun,
-      bug: colorNames.sunFaint,
+      text: colorNames.white,
+      body: colorNames.nightText,
+      line: colorNames.nightLine,
+      tick: colorNames.mint,
+      onTick: colorNames.navy,
+      bug: colorNames.blueSoftFaint,
     },
-    // The deep brand green in the dark theme, the page's one strong colour
-    // block: cream text (11.1:1), muted cream (7.4:1), yellow (7.9:1).
-    aiBand: colorNames.deep,
+    // The dark blue in the dark theme, the page's one strong band: white
+    // text (11.0:1), with my side of each pair on the page's own dark.
+    aiBand: colorNames.blueDark,
     ai: {
-      text: colorNames.cream,
-      body: colorNames.brandMuted,
-      line: colorNames.brandLine,
-      tick: colorNames.sun,
-      accent: colorNames.sun,
-      onAccent: colorNames.deep,
+      text: colorNames.white,
+      body: colorNames.white,
+      line: colorNames.onDarkLine,
+      tick: colorNames.mint,
+      accent: colorNames.mint,
+      onAccent: colorNames.navy,
+      card: colorNames.night,
+      cardText: colorNames.white,
+      cardBody: colorNames.nightText,
     },
-    // Yellow words on the dark page (12.1:1), no marker.
-    quoteMark: { text: colorNames.sun, background: "transparent" },
+    // "Hire me" under the pointer: white with black words (21:1), the
+    // footer button's resting look. The light theme's navy would vanish on
+    // this theme's dark header and page (the user, 2026-11-30).
+    ctaHover: { background: colorNames.white, text: colorNames.black },
+    // The marked words of a big line: the soft blue (6.1:1 on the page,
+    // 5.1:1 on a band), no marker.
+    quoteMark: { text: colorNames.blueSoft, background: "transparent" },
     // The recommendation cards on the dark References band: the card colour.
     quoteCard: colorNames.nightCard,
-    quoteHighlight: colorNames.sunMarkerNight,
-    // A step lighter than the How I use AI band, the deep green here, with a
-    // thin even edge that parts it from the dark page.
-    topBar: colorNames.deepRaised,
-    topBarEdge: colorNames.creamEdge,
+    quoteHighlight: colorNames.mintMarkerNight,
+    // The card colour, with a thin even edge that parts it from the dark
+    // page. No band takes it.
+    topBar: colorNames.nightCard,
     headerLine: colorNames.nightLine,
     tile: {
       border: colorNames.nightLine,
-      borderHover: colorNames.mintBorder,
-      header: colorNames.paper,
+      borderHover: colorNames.mintBorderNight,
+      header: colorNames.white,
     },
     brand,
     terminal,

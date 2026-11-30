@@ -18,8 +18,8 @@ const [headlineStart, headlineEnd] = experienceHeadline.text.split(
 // The job, right after "How I test": only what that section doesn't
 // already say.
 export const Experience = () => (
-  // On a white band (one step up in the dark theme), after Projects on the
-  // page's colour.
+  // On a lavender band (one step up in the dark theme), after Projects on
+  // the page's colour.
   <BandSection $band="card" aria-labelledby="experience">
     <SectionLabel id="experience">Experience</SectionLabel>
     <Headline>

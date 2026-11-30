@@ -31,12 +31,13 @@ const bands = {
 } as const;
 
 // A section on a full-width band of its own colour, so each section reads as
-// its own block instead of one long cream scroll. It breaks out of the
-// content column, and its content keeps the page's edge. "card" is white (the
-// card colour in the dark theme); "quote" is the band under the hero (see
-// quoteBand); "story" is "How I test": white in the light theme, the
-// deep brand green in the dark one (see storyBand). Bands that follow one
-// another meet edge to edge, with no page colour between them.
+// its own block instead of one long scroll. It breaks out of the content
+// column, and its content keeps the page's edge. "card" is Experience and
+// "quote" References (lavender; one step up from the page in the dark
+// theme), "story" is "How I test" (the page's own colour) and "ai" "How I
+// use AI" (the brand blue; the dark blue in the dark theme): see the band
+// colours in theme.ts. Bands that follow one another meet edge to edge,
+// with no page colour between them.
 export const BandSection = styled(Section).attrs({
   className: "section-band",
 })<{
@@ -97,25 +98,29 @@ export const SectionLabel = styled.h2`
 export const bigLine = css`
   margin: 0;
   font-family: ${({ theme }) => theme.fontDisplay};
-  font-size: 44px;
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
+  /* The reference page's h2: 48px semibold, 40px on tablets. On phones
+     26px, so "Tested like production" (11.3 times the font size wide in
+     Poppins Semibold) stays on one line from 360px with room to spare. */
+  font-size: 48px;
+  font-weight: 600;
+  line-height: 1.17;
+  letter-spacing: -0.01em;
   color: ${({ theme }) => theme.colors.textPrimary};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
-    font-size: 34px;
+    font-size: 40px;
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    font-size: 28px;
+    font-size: 26px;
+    line-height: 1.25;
   }
 `;
 
-// The key words of a big line in yellow: a marker behind dark words in the
-// light theme, yellow words in the dark one. Only a marker gets side padding,
-// so plain yellow words keep normal spacing. The words never split across two
-// lines, so they land whole.
+// The key words of a big line in the brand blue (the soft blue in the dark
+// theme), as the reference page colours words in its headings. No marker
+// behind them in either theme now; a theme that sets one gets side padding
+// for it. The words never split across two lines, so they land whole.
 export const BigLineMark = styled.mark`
   white-space: nowrap;
   padding: 0
@@ -143,13 +148,14 @@ export const BigLineRow = styled.span`
 // One sentence under a section's big line.
 export const SectionIntro = styled.p`
   max-width: 720px;
-  margin: 20px 0 24px;
+  margin: 20px 0 32px;
   font-size: 18px;
-  line-height: 1.6;
+  line-height: 1.77;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    margin: 16px 0 20px;
+    margin: 16px 0 24px;
     font-size: 16px;
+    line-height: 1.6;
   }
 `;
 
@@ -167,16 +173,15 @@ export const Card = styled.div`
   }
 `;
 
-// A small rounded tag for tech stacks and facts.
+// A small rounded tag for tech stacks and facts, as on the reference page:
+// a soft fill, no border, 14px corners.
 export const Chip = styled.li`
-  padding: 4px 11px;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.5;
-  color: ${({ theme }) => theme.colors.textPrimary};
-  background: ${({ theme }) => theme.colors.site.background};
-  border: 1px solid ${({ theme }) => theme.colors.headerLine};
-  border-radius: ${({ theme }) => theme.borderRadiusSmall};
+  padding: 2px 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: ${({ theme }) => theme.colors.muted};
+  background: ${({ theme }) => theme.colors.secondaryHover};
+  border-radius: 14px;
 `;
 
 export const Chips = styled.ul`

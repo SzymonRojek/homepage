@@ -1,10 +1,10 @@
 import { test, expect } from "./fixtures";
 
 // On a slow phone the page is drawn before its fonts arrive, in the fallback
-// fonts of index.html: system fonts scaled to Geist and Bricolage Grotesque,
-// so lines break in the same places and nothing moves when the real fonts
-// swap in. With plain sans-serif the swap moved "How I test" up and down
-// (layout shift 0.056 in PageSpeed, 2026-10-17).
+// fonts of index.html: system fonts scaled to Poppins, so lines break in the
+// same places and nothing moves when the real fonts swap in. With plain
+// sans-serif the swap moved "How I test" up and down (layout shift 0.056 in
+// PageSpeed, 2026-10-17, in the fonts the page had then).
 for (const { screen, viewport } of [
   { screen: "Lighthouse's phone", viewport: { width: 412, height: 823 } },
   { screen: "a small phone", viewport: { width: 360, height: 740 } },
@@ -14,9 +14,10 @@ for (const { screen, viewport } of [
     test.use({ viewport });
 
     test("swap in without moving the page", async ({ page }) => {
-      // As on PageSpeed's slow 4G: the text font first, the headings' later.
+      // As on PageSpeed's slow 4G: the text's weight (400) first, the
+      // headings' and the bold labels' (600 and 700) later.
       await page.route("**/*.woff2", async (route) => {
-        const late = route.request().url().includes("bricolage") ? 1500 : 700;
+        const late = route.request().url().includes("-400-") ? 700 : 1500;
         await new Promise((resolve) => setTimeout(resolve, late));
         await route.continue();
       });
@@ -90,8 +91,8 @@ for (const { screen, viewport } of [
         .poll(() =>
           page.evaluate(
             () =>
-              document.fonts.check('16px "Geist"') &&
-              document.fonts.check('800 32px "Bricolage Grotesque"'),
+              document.fonts.check('16px "Poppins"') &&
+              document.fonts.check('600 32px "Poppins"'),
           ),
         )
         .toBe(true);

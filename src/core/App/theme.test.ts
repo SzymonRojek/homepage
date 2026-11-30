@@ -2,6 +2,13 @@ import { describe, expect, it } from "vitest";
 import indexHtml from "../../../index.html?raw";
 import { themeDark, themeLight } from "./theme";
 
+type Theme = typeof themeLight;
+
+const themes: [string, Theme][] = [
+  ["light", themeLight],
+  ["dark", themeDark],
+];
+
 describe("index.html first-paint theme", () => {
   const html = indexHtml.toLowerCase();
 
@@ -20,6 +27,38 @@ describe("index.html first-paint theme", () => {
       ),
     );
   });
+
+  // The browser's own toolbar continues the hero, the band right under it.
+  it.each(themes)("colours the toolbar as the %s hero", (name, theme) => {
+    expect(html).toMatch(
+      new RegExp(
+        `name="theme-color"\\s+content="${theme.colors.heroBand.toLowerCase()}"\\s+media="\\(prefers-color-scheme: ${name}\\)"`,
+      ),
+    );
+  });
+
+  // Browsers keep a site's icon long after the file changes: the "?v="
+  // number on the links makes them fetch it again, so the three icons the
+  // page offers carry one number between them, raised together.
+  it("links its tab icons with one version number", () => {
+    const versions = [
+      ...html.matchAll(/rel="icon"[^>]*href="\/[^"?]+\?v=(\d+)"/g),
+    ].map(([, version]) => version);
+
+    expect(versions).toHaveLength(3);
+    expect(new Set(versions).size).toBe(1);
+  });
+
+  // A manifest can't follow the theme, so it takes the light one's colours.
+  it("installs with the light hero's and the light page's colours", async () => {
+    const { readFileSync } = await import("node:fs");
+    const manifest: Record<string, unknown> = JSON.parse(
+      readFileSync("public/manifest.json", "utf8"),
+    );
+
+    expect(manifest.theme_color).toBe(themeLight.colors.heroBand);
+    expect(manifest.background_color).toBe(themeLight.colors.site.background);
+  });
 });
 
 describe("the How I test and How I use AI bands", () => {
@@ -27,10 +66,7 @@ describe("the How I test and How I use AI bands", () => {
   // section under the hero above all (How I test since 2026-11-27, How I use
   // AI before). Before 2026-10-19 the first band used each theme's own bar
   // colour, so the bar disappeared into it at 1.00:1.
-  it.each([
-    ["light", themeLight],
-    ["dark", themeDark],
-  ])("are never the %s theme's top bar colour", (_name, theme) => {
+  it.each(themes)("are never the %s theme's top bar colour", (_name, theme) => {
     expect(theme.colors.storyBand).not.toBe(theme.colors.topBar);
     expect(theme.colors.aiBand).not.toBe(theme.colors.topBar);
   });
@@ -45,12 +81,262 @@ describe("the How I test and How I use AI bands", () => {
     expect(themeDark.colors.aiBand).not.toBe(themeDark.colors.storyBand);
   });
 
-  it("keep the light page alternating: sand first, then white", () => {
-    // Projects, the third section, is on the page's sand, so the band
-    // before it has to be white and the first one sand.
-    expect(themeLight.colors.storyBand).toBe(themeLight.colors.site.background);
-    expect(themeLight.colors.aiBand).not.toBe(
-      themeLight.colors.site.background,
+  // Under the hero's band the page alternates: How I test on the page's own
+  // colour, How I use AI on the one strong band, then Projects on the page's
+  // colour again.
+  it.each(themes)("alternate under the %s hero", (_name, theme) => {
+    expect(theme.colors.storyBand).toBe(theme.colors.site.background);
+    expect(theme.colors.aiBand).not.toBe(theme.colors.site.background);
+  });
+});
+
+describe("the page's bands", () => {
+  const bands = [
+    "heroBand",
+    "storyBand",
+    "aiBand",
+    "cardBand",
+    "quoteBand",
+  ] as const;
+
+  // The raised top bar floats over every one of them, the hero first.
+  it.each(themes)("never take the %s top bar's colour", (_name, theme) => {
+    const { colors } = theme;
+
+    expect(bands.filter((band) => colors[band] === colors.topBar)).toEqual([]);
+  });
+
+  // The hero, Experience and References each sit next to a section on the
+  // page's colour (How I test, Projects and Skills), so each has to step off
+  // it to read as a block.
+  it.each(themes)("step off the %s page's colour", (_name, { colors }) => {
+    expect(colors.heroBand).not.toBe(colors.site.background);
+    expect(colors.cardBand).not.toBe(colors.site.background);
+    expect(colors.quoteBand).not.toBe(colors.site.background);
+  });
+
+  it.each(themes)("part the %s hero from How I test", (_name, { colors }) => {
+    expect(colors.heroBand).not.toBe(colors.storyBand);
+  });
+
+  it.each(themes)("part References from the %s footer", (_name, { colors }) => {
+    expect(colors.quoteBand).not.toBe(colors.brand.dark);
+  });
+});
+
+describe("the two themes", () => {
+  // Every key down to the last colour, as "a.b.c".
+  const keyPaths = (value: object, prefix = ""): string[] =>
+    Object.entries(value).flatMap(([key, child]) =>
+      typeof child === "object" && child !== null
+        ? keyPaths(child, `${prefix}${key}.`)
+        : [`${prefix}${key}`],
     );
+
+  it("have the same shape: no colour set in one and missing in the other", () => {
+    expect(keyPaths(themeDark).sort()).toEqual(keyPaths(themeLight).sort());
+    expect(keyPaths(themeLight)).toContain("colors.heroBand");
+    expect(keyPaths(themeLight)).toContain("colors.brand.pop");
+    expect(keyPaths(themeDark)).toContain("colors.dev.large");
+    expect(keyPaths(themeDark)).toContain("colors.qa.large");
+  });
+
+  it("share the dark blocks and the CI terminal, which never change", () => {
+    expect(themeDark.colors.brand).toEqual(themeLight.colors.brand);
+    expect(themeDark.colors.terminal).toEqual(themeLight.colors.terminal);
+  });
+
+  // The green light behind the photo went with the duotone portrait.
+  it("have no glow left", () => {
+    expect(themeLight.colors.brand).not.toHaveProperty("glow");
+  });
+
+  // The marked words of a big line are coloured, with no marker behind them.
+  it.each(themes)("mark a big line by colour alone, %s", (_name, theme) => {
+    const { quoteMark, textPrimary } = theme.colors;
+
+    expect(quoteMark.background).toBe("transparent");
+    expect(quoteMark.text).not.toBe(textPrimary);
+  });
+
+  it("are flat, with cards rounder than buttons", () => {
+    expect(themeLight.boxShadow).toBe("none");
+    expect(themeDark.boxShadow).toBe("none");
+    expect(parseFloat(themeLight.borderRadius)).toBeGreaterThan(
+      parseFloat(themeLight.borderRadiusSmall),
+    );
+  });
+});
+
+describe("the fonts", () => {
+  // The families a stack names in quotes.
+  const named = (stack: string) =>
+    [...stack.matchAll(/"([^"]+)"/g)].map(([, family]) => family);
+  // Whether index.html has an @font-face rule for the family.
+  const declared = (family: string) =>
+    indexHtml.includes(`font-family: "${family}";`);
+
+  it("set the text and the headings in one family, with its fallback", () => {
+    expect(named(themeLight.fontBody)).toEqual(["Poppins", "Poppins Fallback"]);
+    expect(themeLight.fontDisplay).toBe(themeLight.fontBody);
+    expect(themeLight.fontBody).toMatch(/, sans-serif$/);
+  });
+
+  // A stack naming a face with no @font-face would fall through to the
+  // system's sans-serif, which is much narrower: the page would move.
+  it("name only faces index.html declares", () => {
+    expect(named(themeLight.fontBody).every(declared)).toBe(true);
+  });
+
+  // The CI terminal, code and the email mark: no font file for a few lines.
+  it("leave monospace to the system", () => {
+    expect(themeLight.fontMono).toMatch(/^ui-monospace, .*, monospace$/);
+    expect(named(themeLight.fontMono).some(declared)).toBe(false);
+  });
+});
+
+// WCAG 2 contrast, worked out here from the colours themselves, so a change
+// to the palette fails in a unit test, before axe meets it in a browser (and
+// for the pairs axe never sees: a hover, the dark theme's cards).
+type Pair = [name: string, text: string, background: string];
+
+// The relative luminance of "#RRGGBB". A see-through colour has none of its
+// own (it depends on what is behind it), so it is refused, not guessed.
+const luminance = (hex: string) => {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) {
+    throw new Error(`${hex} is not a #RRGGBB colour`);
+  }
+  const [red, green, blue] = [1, 3, 5].map((start) => {
+    const channel = parseInt(hex.slice(start, start + 2), 16) / 255;
+
+    return channel <= 0.04045
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+};
+
+const contrast = (text: string, background: string) => {
+  const first = luminance(text);
+  const second = luminance(background);
+
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+};
+
+// The pairs under the minimum, each with its ratio, so a failure names them.
+const below = (minimum: number, pairs: Pair[]) =>
+  pairs
+    .filter(([, text, background]) => contrast(text, background) < minimum)
+    .map(([name, text, background]) => {
+      const ratio = contrast(text, background).toFixed(2);
+
+      return `${name}: ${text} on ${background} is ${ratio}:1`;
+    });
+
+// Text at body sizes, and what it sits on.
+const textPairs = ({ colors }: Theme): Pair[] => {
+  const { ai, brand, dev, qa, story, terminal } = colors;
+  const surfaces: [string, string][] = [
+    ["the page", colors.site.background],
+    ["the hero", colors.heroBand],
+    ["the Experience band", colors.cardBand],
+    ["the References band", colors.quoteBand],
+    ["a card", colors.boxBackground],
+    ["a recommendation card", colors.quoteCard],
+  ];
+  const onSurfaces = (name: string, text: string) =>
+    surfaces.map<Pair>(([surface, background]) => [
+      `${name} on ${surface}`,
+      text,
+      background,
+    ]);
+
+  return [
+    ...onSurfaces("headings", colors.textPrimary),
+    ...onSurfaces("body text", colors.site.text),
+    ...onSurfaces("muted text", colors.muted),
+    ...onSurfaces("a link", colors.primary),
+    ...onSurfaces("the testing colour as text", qa.accent),
+    ...onSurfaces("the code colour as text", dev.accent),
+    ["a main button", colors.onPrimary, colors.primary],
+    [
+      "“Hire me” under the pointer",
+      colors.ctaHover.text,
+      colors.ctaHover.background,
+    ],
+    ["a main button under the pointer", colors.onPrimary, colors.primaryHover],
+    ["words on a testing block", qa.onBlock, qa.block],
+    ["How I test, its title", story.text, colors.storyBand],
+    ["How I test, its text", story.body, colors.storyBand],
+    ["How I test, a tick on its disc", story.onTick, story.tick],
+    ["How I use AI, its title", ai.text, colors.aiBand],
+    ["How I use AI, its text", ai.body, colors.aiBand],
+    ["How I use AI, the marked word", ai.onAccent, ai.accent],
+    ["How I use AI, a lead on my card", ai.cardText, ai.card],
+    ["How I use AI, the text on my card", ai.cardBody, ai.card],
+    ["text on the featured card", brand.text, brand.background],
+    ["text on the footer", brand.text, brand.dark],
+    ["muted text on the featured card", brand.muted, brand.background],
+    ["muted text on the footer", brand.muted, brand.dark],
+    ["the accent as text on the featured card", brand.accent, brand.background],
+    ["the accent as text on the footer", brand.accent, brand.dark],
+    ["an accent button", brand.onAccent, brand.accent],
+    ["an accent button under the pointer", brand.onAccent, brand.accentHover],
+    ["Hire me", brand.onPop, brand.pop],
+    ["the headline's marked word", brand.onHighlight, brand.highlight],
+    ["the CI terminal's text", terminal.text, terminal.background],
+    ["the CI terminal's muted text", terminal.muted, terminal.background],
+    ["the CI terminal's passes", terminal.pass, terminal.background],
+  ];
+};
+
+// Large text only (24px, or 19px bold, and over): the marked words of the
+// big lines, and the wordmark (a drawing of letters 24px bold at the least:
+// its first name takes their colour and its surname the headings'), over the
+// hero and on the raised bar; and the two sentences of the Projects headline, each
+// in its side's "large" colour, on the page's own colour alone (in the light
+// theme those two are under 3:1 on a lavender band, so they stay off one).
+const largeTextPairs = ({ colors }: Theme): Pair[] => {
+  const mark = colors.quoteMark.text;
+
+  return [
+    ["the code sentence of Projects", colors.dev.large, colors.site.background],
+    ["the test sentence of Projects", colors.qa.large, colors.site.background],
+    ["a big line's marked words on the page", mark, colors.site.background],
+    ["a big line's marked words in Experience", mark, colors.cardBand],
+    ["a big line's marked words in References", mark, colors.quoteBand],
+    ["the wordmark's first name over the hero", mark, colors.heroBand],
+    ["the wordmark's first name on the raised bar", mark, colors.topBar],
+    [
+      "the wordmark's surname over the hero",
+      colors.textPrimary,
+      colors.heroBand,
+    ],
+    [
+      "the wordmark's surname on the raised bar",
+      colors.textPrimary,
+      colors.topBar,
+    ],
+  ];
+};
+
+describe("contrast", () => {
+  it("is worked out as WCAG does", () => {
+    expect(contrast("#000000", "#FFFFFF")).toBeCloseTo(21, 5);
+    expect(contrast("#FFFFFF", "#000000")).toBeCloseTo(21, 5);
+    expect(contrast("#4B66FE", "#4B66FE")).toBe(1);
+    // The well-known edge of AA on white: #767676 passes, #777777 does not.
+    expect(contrast("#767676", "#FFFFFF")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast("#777777", "#FFFFFF")).toBeLessThan(4.5);
+    expect(() => contrast("rgba(255, 255, 255, 0.2)", "#000000")).toThrow();
+  });
+
+  it.each(themes)("gives %s text 4.5:1 or more", (_name, theme) => {
+    expect(below(4.5, textPairs(theme))).toEqual([]);
+  });
+
+  it.each(themes)("gives %s large text 3:1 or more", (_name, theme) => {
+    expect(below(3, largeTextPairs(theme))).toEqual([]);
   });
 });

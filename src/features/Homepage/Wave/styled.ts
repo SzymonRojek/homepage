@@ -15,7 +15,7 @@ interface Place {
   // The file draws the lower block rising into the upper one. Turned half a
   // circle, the same shape is the upper block hanging into the lower one.
   // The hero's is turned, so the two ends of the page mirror each other and
-  // the near-black hangs lowest under the photo.
+  // the hero's band hangs lowest under the photo.
   turned: boolean;
   // Inside the page's column, between two sections, and so let out of it to
   // the window's edges as the bands are.
@@ -28,7 +28,7 @@ interface Place {
 // colours here if the sections change places.
 const places = {
   hero: {
-    upper: (colors) => colors.brand.dark,
+    upper: (colors) => colors.heroBand,
     lower: (colors) => colors.storyBand,
     turned: true,
     inColumn: false,

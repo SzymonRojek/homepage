@@ -35,10 +35,41 @@ test.describe("with a light OS theme", () => {
     });
   });
 
-  test("every section between the hero and the footer changes its background", async ({
+  test("the wordmark is two colours in both themes: the first name, then the y's long stroke with the surname", async ({
     page,
   }) => {
     await page.goto("./");
+    // The drawing's two shapes, in the order they are drawn: "Szymon", then
+    // the long stroke of the y with "Rojek". Shapes have no role, so their
+    // colours are read from inside the link.
+    const colours = () =>
+      page.getByRole("link", { name: /^Szymon Rojek/ }).evaluate((link) => {
+        const shapes = Array.from(link.querySelectorAll("path"));
+        return shapes.map((shape) => getComputedStyle(shape).fill);
+      });
+    // Light: the brand blue (#4B66FE), then the headings' navy (#001C4A).
+    const light = ["rgb(75, 102, 254)", "rgb(0, 28, 74)"];
+    // Dark: the soft blue (#758AFE), then white.
+    const dark = ["rgb(117, 138, 254)", "rgb(255, 255, 255)"];
+
+    await expect.poll(colours).toEqual(light);
+    await clickThemeSwitch(page);
+    await expect.poll(colours).toEqual(dark);
+  });
+
+  test("the hero and every section change their background with the theme, down to the footer, which stays navy", async ({
+    page,
+  }) => {
+    await page.goto("./");
+    // The header itself is bare: its band is the block that is coloured.
+    const heroBand = () =>
+      page
+        .getByRole("banner")
+        .evaluate(
+          (header) =>
+            getComputedStyle(header.firstElementChild!).backgroundColor,
+        );
+    const footer = page.getByRole("contentinfo");
     const backgrounds = () =>
       page.evaluate(() =>
         Array.from(
@@ -60,21 +91,44 @@ test.describe("with a light OS theme", () => {
         ).filter(({ name }) => name),
       );
 
+    // Light: the lavender hero (#EEF0FF), then white and lavender bands
+    // take turns around the one strong band, How I use AI in the brand blue
+    // (#4B66FE), down to the navy footer (#060D31).
+    await expect.poll(heroBand).toBe("rgb(238, 240, 255)");
+    await expect.poll(backgrounds).toEqual([
+      { name: "How I test", color: "rgb(255, 255, 255)" },
+      { name: "How I use AI", color: "rgb(75, 102, 254)" },
+      { name: "Projects", color: "rgb(255, 255, 255)" },
+      { name: "Experience", color: "rgb(238, 240, 255)" },
+      { name: "Skills & learning", color: "rgb(255, 255, 255)" },
+      { name: "References", color: "rgb(238, 240, 255)" },
+    ]);
     const light = await backgrounds();
+    await expect(footer).toHaveCSS("background-color", "rgb(6, 13, 49)");
+
     await clickThemeSwitch(page);
     await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "true");
     // Read once the page has finished turning dark, not mid-change.
     await expect(page.locator("body")).toHaveCSS(
       "background-color",
-      "rgb(11, 21, 19)",
+      "rgb(6, 13, 49)",
     );
+    // Dark: the page is the footer's navy, its bands one step up (#121D57),
+    // and How I use AI the dark blue (#162BA2).
+    await expect.poll(heroBand).toBe("rgb(18, 29, 87)");
+    await expect.poll(backgrounds).toEqual([
+      { name: "How I test", color: "rgb(6, 13, 49)" },
+      { name: "How I use AI", color: "rgb(22, 43, 162)" },
+      { name: "Projects", color: "rgb(6, 13, 49)" },
+      { name: "Experience", color: "rgb(18, 29, 87)" },
+      { name: "Skills & learning", color: "rgb(6, 13, 49)" },
+      { name: "References", color: "rgb(18, 29, 87)" },
+    ]);
     const dark = await backgrounds();
+    await expect(footer).toHaveCSS("background-color", "rgb(6, 13, 49)");
 
-    // How I test included: it was the deep green in both themes once.
-    expect(light.map(({ name }) => name)).toContain("How I test");
-    // The AI band too: white in the light theme, the deep green in the dark
-    // one, so all six sections alternate with their neighbours.
-    expect(light.map(({ name }) => name)).toContain("How I use AI");
+    // The user's firm rule, whatever the colours are: no section between
+    // the hero and the footer looks the same in both themes.
     light.forEach(({ name, color }, index) => {
       expect(dark[index].color, `${name}`).not.toBe(color);
     });
@@ -134,7 +188,7 @@ test.describe("with a light OS theme", () => {
     // Read once the page has finished turning dark, not mid-change.
     await expect(page.locator("body")).toHaveCSS(
       "background-color",
-      "rgb(11, 21, 19)",
+      "rgb(6, 13, 49)",
     );
     for (const [index, { wave, band, shape }] of waves.entries()) {
       await expect(band).not.toHaveCSS("background-color", lightBands[index]);

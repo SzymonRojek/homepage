@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect, themeSwitch } from "./fixtures";
 
 test.describe("How I test", () => {
   test("shows the migration testing approach before the job", async ({
@@ -28,11 +28,88 @@ test.describe("How I test", () => {
     await expect(
       section.getByRole("article", { name: "Beyond the obvious bugs" }),
     ).toContainText("walked through tricky cases with the developer");
+    // "obvious" is marked by its colour alone, the brand blue: no marker
+    // stands behind it since 2026-11-29.
+    const marked = story.getByText("obvious", { exact: true });
+    await expect(marked).toHaveCSS("color", "rgb(75, 102, 254)");
+    await expect(marked).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 
     // The first section, right under the hero, since 2026-11-27.
     await expect(
       page.getByRole("main").getByRole("heading", { level: 2 }).first(),
     ).toHaveText("How I test");
+  });
+
+  test("marks each stage with a blue arrow and each point with a mint tick, in both themes", async ({
+    page,
+  }) => {
+    await page.goto("./");
+
+    const lastStage = page
+      .getByRole("list", { name: "How I test a data migration" })
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("heading", { level: 3 }) })
+      .last();
+    // Both are drawn by CSS, so they are read from the pseudo-elements: the
+    // arrow on the divider before the stage, and the tick before its first
+    // point.
+    const marks = () =>
+      lastStage.evaluate((stage) => {
+        const arrow = getComputedStyle(stage, "::before");
+        const point = stage.querySelector("li")!;
+        const tick = getComputedStyle(point, "::before");
+        return {
+          arrow: {
+            background: arrow.backgroundColor,
+            color: arrow.color,
+            width: arrow.width,
+            height: arrow.height,
+            radius: arrow.borderTopLeftRadius,
+          },
+          // Half the disc hangs over the divider: over the left edge where
+          // the stages stand side by side, over the top one where they stack.
+          arrowOffsets: [arrow.left, arrow.top],
+          tick: {
+            background: tick.backgroundColor,
+            color: tick.color,
+            width: tick.width,
+            height: tick.height,
+            radius: tick.borderTopLeftRadius,
+          },
+          tickColumn: getComputedStyle(point).gridTemplateColumns,
+        };
+      });
+    // White on the brand blue, and navy on mint, the green of a passing
+    // test: a bare mint tick could not be read on the white band. The same
+    // in both themes.
+    const expected = {
+      arrow: {
+        background: "rgb(75, 102, 254)",
+        color: "rgb(255, 255, 255)",
+        width: "34px",
+        height: "34px",
+        radius: "50%",
+      },
+      tick: {
+        background: "rgb(101, 251, 210)",
+        color: "rgb(0, 28, 74)",
+        width: "20px",
+        height: "20px",
+        radius: "50%",
+      },
+    };
+
+    const light = await marks();
+    expect(light).toMatchObject(expected);
+    expect(light.arrowOffsets).toContain("-17px");
+    expect(light.tickColumn).toMatch(/^30px /);
+
+    await themeSwitch(page).click();
+    await expect(page.locator("body")).toHaveCSS(
+      "background-color",
+      "rgb(6, 13, 49)",
+    );
+    expect(await marks()).toMatchObject(expected);
   });
 
   test("starts the bug level with the section's first line", async ({

@@ -45,10 +45,16 @@ test.describe("the page without JavaScript", () => {
           1,
         );
       }
-      // The page's own styles (the sand page), not the browser's defaults.
+      // The page's own styles, not the browser's defaults: a white page
+      // (a bare body has no background at all) and the headline in the
+      // headings' navy (#001C4A), not the default black.
       await expect(page.locator("body")).toHaveCSS(
         "background-color",
-        "rgb(244, 234, 214)",
+        "rgb(255, 255, 255)",
+      );
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCSS(
+        "color",
+        "rgb(0, 28, 74)",
       );
 
       const photo = page.getByRole("img", { name: "Szymon Rojek" });
@@ -111,12 +117,13 @@ test.describe("the app takes over the static copy", () => {
 
     await expectAppInCharge(page);
     expect(await removedImages(page)).toEqual([]);
-    // Styled by the app's own CSS now, so its class names match the copy's.
+    // Styled by the app's own CSS now, so its class names match the copy's:
+    // the footer's button is white.
     await expect(
       page.getByRole("button", {
         name: "Copy my email address, sz.rojek@proton.me",
       }),
-    ).toHaveCSS("background-color", "rgb(255, 201, 77)");
+    ).toHaveCSS("background-color", "rgb(255, 255, 255)");
     expect(errors).toEqual([]);
   });
 
