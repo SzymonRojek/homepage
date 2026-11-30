@@ -1,89 +1,75 @@
-// "Bright blocks" design (2026-11-29, after findfusion.org.uk, the reference
-// page the user picked): a white page with lavender bands, navy headings,
-// one strong blue band (How I use AI) and a navy footer, with mint for a
-// passing test and orange for code and for the one call to action. Every
-// text pair passes WCAG AA in both themes; the comments give the ratios.
+// "Plum Noir + Wasabi" (2026-11-30, from the Pinterest Palette 2026, agreed
+// on a design canvas first): two colours and nothing else. Plum Noir is the
+// neutral base (the ink, the bands, the dark blocks) and Wasabi the one
+// accent, for every button, link, tick and highlight: the green of a passing
+// test. On a light background Wasabi cannot be read (1.15:1), so the light
+// theme takes a deep olive of it (#4D6B14); on the dark blocks of the light
+// theme (the footer, the featured card, the How I use AI band) the olive is
+// only 2.97:1, so the accent there is Wasabi itself. One accent per surface,
+// not one per theme. Every text pair passes WCAG AA in both themes; the
+// comments give the ratios, and theme.test.ts works them out again.
+// Until 2026-11-30 the design was "bright blocks" (2026-11-29, after
+// findfusion.org.uk): a white page with lavender bands, navy headings, a
+// brand-blue band, mint for testing and orange for code and the call to
+// action.
 const colorNames = {
   white: "#FFFFFF",
   black: "#000000",
-  // Headings and the top bar's links on the light page: 16.6:1 on white,
-  // 14.7:1 on lavender.
-  navy: "#001C4A",
-  // Secondary text on the light page (the reference's black at 80%):
-  // 12.6:1 on white, 11.1:1 on lavender.
-  grey: "#333333",
-  // The brand blue: the How I use AI band in the light theme, the photo's
-  // panel, and the marked words of the big lines. White on it is 4.53:1, so
-  // text on it is white at full strength and never muted; as large text on
-  // white it is 4.53:1 and on lavender 4.0:1 (large text needs 3:1).
-  blue: "#4B66FE",
-  // The marked words of the big lines in the dark theme: 6.1:1 on the page,
-  // 5.1:1 on its bands.
-  blueSoft: "#758AFE",
-  // Links and main buttons on the light page (11.0:1 on white, 9.7:1 on
-  // lavender, white on it 11.0:1), the featured project card in both
-  // themes, and the How I use AI band in the dark one.
-  blueDark: "#162BA2",
-  // A main button under the pointer: a step darker (1.3:1), white 14.4:1.
-  blueDeep: "#0E1D78",
-  // The passing test: the block behind "green" in the headline, the buttons
-  // on the dark blocks, the ticks. Navy on it is 12.9:1. Never text on a
-  // light background (1.3:1 on white).
-  mint: "#65FBD2",
-  mintHover: "#3FE0B8",
-  // Mint as text on the light page, where the bright one cannot be read:
-  // 5.4:1 on white, 4.8:1 on lavender.
-  mintInk: "#00795C",
-  // The testing colour as LARGE text on the white page (the Projects
-  // headline): brighter than the ink, 3.3:1 on white, where large text
-  // needs 3:1. Never for small text.
-  mintLarge: "#00A07A",
-  // The key phrase in each recommendation: a pale mint marker behind the
-  // body text in the light theme (black on it 18:1), a see-through one in
-  // the dark theme.
-  mintMarker: "#C2FDEE",
-  mintMarkerNight: "rgba(101, 251, 210, 0.24)",
-  mintSoft: "#E3FEF6",
-  mintBorder: "#A5F3DD",
-  mintSoftNight: "rgba(101, 251, 210, 0.1)",
-  mintBorderNight: "rgba(101, 251, 210, 0.35)",
-  // Code, and the one call to action ("Hire me"): black on it is 9.6:1, navy
-  // 7.6:1. Never text on a light background (2.2:1 on white).
-  orange: "#F99A01",
-  // Orange as text on the light page: 5.5:1 on white, 4.8:1 on lavender.
-  orangeInk: "#9A5A00",
-  // The code colour as LARGE text on the white page (the Projects
-  // headline): 3.4:1 on white. Never for small text.
-  orangeLarge: "#CC7700",
-  orangeSoft: "#FFF4E0",
-  orangeBorder: "#F6CF8F",
-  orangeSoftNight: "rgba(249, 154, 1, 0.1)",
-  orangeBorderNight: "rgba(249, 154, 1, 0.35)",
-  // The light bands (the hero, Experience, References): 1.13:1 against the
-  // white page. The reference's lighter tint (#F6F7FF) is only 1.07:1, too
-  // faint to read as a block, so it is kept for the filled header.
-  lavender: "#EEF0FF",
-  tint: "#F6F7FF",
-  line: "#D3D8F6",
-  // The footer in both themes and the dark theme's page: white on it
-  // 19.0:1, muted 10.7:1, mint 14.7:1, orange 8.7:1.
-  night: "#060D31",
-  // The dark theme's bands (the hero, Experience, References): 1.21:1
-  // against the page.
-  nightBand: "#121D57",
-  // Its cards and its raised top bar: 1.19:1 against a band, 1.44:1 against
-  // the page. Muted text on it 7.4:1.
-  nightCard: "#1B2970",
-  nightLine: "#2C3A85",
-  nightText: "#E6E9FB",
-  nightMuted: "#B9C0EE",
-  // Links and main buttons in the dark theme: 9.7:1 on the page, 8.0:1 on
-  // a band, 6.8:1 on a card; navy on it 8.6:1.
-  nightLink: "#A9B6FF",
-  nightLinkHover: "#C6CEFF",
-  // The bug behind How I test.
-  blueFaint: "rgba(75, 102, 254, 0.08)",
-  blueSoftFaint: "rgba(117, 138, 254, 0.14)",
+  // The light page: an off-white with the faintest plum in it.
+  page: "#FAF9FA",
+  // The light bands (the hero, Experience, References) and the soft fills:
+  // 1.10:1 against the page.
+  surface: "#F1EDF0",
+  // Plum Noir: headings and body text on the light page (17.3:1 on it,
+  // 15.7:1 on a band), and the light theme's dark blocks (the How I use AI
+  // band, the featured card, the footer): white on it 18.2:1, Wasabi 13.1:1.
+  ink: "#1E1218",
+  // Secondary text on the light page: 8.2:1 on it, 7.4:1 on a band, 8.6:1
+  // on a white card. Also the photo's panel and the menu button in the
+  // light theme (white on it 8.6:1).
+  inkMuted: "#574850",
+  // Thin lines on the light page.
+  line: "#DDD3D9",
+  // The accent on the light page: links, main buttons, ticks, the marked
+  // words: 5.8:1 on the page, 5.3:1 on a band, 6.1:1 on white; white on it
+  // 6.1:1. Never on Plum Noir (2.97:1): Wasabi takes its place there.
+  olive: "#4D6B14",
+  // A main button under the pointer: a step darker, white on it 8.4:1.
+  oliveHover: "#3D5510",
+  // The pale marker behind the key phrase of each recommendation: Plum Noir
+  // on it 15.8:1.
+  oliveMarker: "#EEF3C9",
+  oliveSoft: "#F2F5E8",
+  oliveBorder: "#C9D59E",
+  // Wasabi: the accent in the dark theme and on every dark block: 13.7:1 on
+  // the dark page, 12.5:1 on its bands, 11.2:1 on its cards, with the dark
+  // page's colour on it (13.7:1).
+  wasabi: "#D9E436",
+  wasabiHover: "#E6EE6A",
+  wasabiMarkerNight: "rgba(217, 228, 54, 0.22)",
+  wasabiSoftNight: "rgba(217, 228, 54, 0.1)",
+  wasabiBorderNight: "rgba(217, 228, 54, 0.35)",
+  wasabiFaint: "rgba(77, 107, 20, 0.1)",
+  wasabiFaintNight: "rgba(217, 228, 54, 0.1)",
+  // The dark page: the deepest Plum Noir. Its text 17.5:1, muted 8.6:1.
+  night: "#140E12",
+  // The dark theme's bands (the hero, Experience, References): 1.10:1
+  // against the page. Muted text on them 7.8:1.
+  nightBand: "#22171E",
+  // Its cards, its raised top bar and the featured card: 1.23:1 against the
+  // page. Muted text on them 7.0:1.
+  nightCard: "#2E2029",
+  // Lines, and the photo's panel and the menu button (white on it 13.3:1).
+  nightLine: "#3A2B34",
+  // The How I use AI band in the dark theme: 1.18:1 against the page, white
+  // on it 16.2:1.
+  nightAi: "#2B1C25",
+  // The dark theme's footer: a step under the page, so the References band
+  // above it (1.14:1) still shows its wave. Muted text on it 8.9:1.
+  nightFooter: "#0D080B",
+  nightText: "#F7F4F6",
+  nightMuted: "#B8AAB2",
+  nightCode: "rgba(247, 244, 246, 0.06)",
   // On the dark blocks (the footer, the featured card): lines, the outline
   // buttons and the small quiet squares.
   onDarkLine: "rgba(255, 255, 255, 0.2)",
@@ -133,51 +119,72 @@ const common = {
   // face, so no font file is fetched for a few lines.
   fontMono:
     'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
-  // A person's own words, quoted: the lead quote in References, in italic.
-  // A book face against the page's sans, as magazines set a pull quote,
-  // so it reads as someone speaking rather than as the site's voice. The
-  // system's own (Iowan Old Style on Apple devices, Palatino on Windows,
-  // Georgia elsewhere), so no font file is fetched and nothing moves.
-  fontQuote:
-    '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif',
 };
 
-// The dark blocks, the same in both themes: the navy footer and the
-// dark-blue featured project card, with white text, mint buttons and an
-// orange call to action.
-const brand = {
-  // The featured project card: white 11.0:1, muted 6.2:1, mint 8.6:1.
-  background: colorNames.blueDark,
-  // The footer: white 19.0:1, muted 10.7:1, mint 14.7:1.
-  dark: colorNames.night,
-  // "green" in the hero's headline: the green of a passing test, a tilted
-  // block with navy letters (12.9:1), on the light hero and the dark one.
-  highlight: colorNames.mint,
-  onHighlight: colorNames.navy,
-  // The panel the hero's photo stands on, and the circles around it.
-  photo: colorNames.blue,
+// What the dark blocks and the accent share in both themes: white words,
+// Wasabi buttons and numbers, and the quiet controls of the footer.
+const brandCommon = {
   text: colorNames.white,
   muted: colorNames.nightMuted,
   line: colorNames.onDarkLine,
-  // Buttons, numbers and focus rings on the dark blocks: mint, navy on it.
-  accent: colorNames.mint,
-  accentHover: colorNames.mintHover,
-  onAccent: colorNames.navy,
-  // The one call to action ("Hire me" in the top bar), the "Next" tag, the
-  // dots in Experience and the decorative circles: orange, black on it.
-  pop: colorNames.orange,
-  onPop: colorNames.black,
+  // Words on a white button or label (the footer's copy button, the
+  // website card's tag and Code link): Plum Noir, 18.2:1 on white. Its own
+  // token since 2026-11-30, when those used onPop (black until then) and
+  // went white on white with the new accent.
+  onLight: colorNames.ink,
+  // Buttons, numbers and focus rings on the dark blocks: Wasabi, with the
+  // dark page's colour on it, in both themes.
+  accent: colorNames.wasabi,
+  accentHover: colorNames.wasabiHover,
+  onAccent: colorNames.night,
   control: colorNames.onDarkControl,
   controlBorder: colorNames.onDarkControlBorder,
   quiet: colorNames.onDarkQuiet,
   quietBorder: colorNames.onDarkQuietBorder,
-  // Under the filled header and its menu panel: a soft blue shadow (the
-  // reference page's own) that lifts them off whatever passes beneath.
-  barShadow: "0 6px 16px rgba(75, 102, 254, 0.2)",
-  // Under the back-to-top button: a close shadow and a far, blue-tinted
-  // one, so it reads as floating over the page.
+  // Under the filled header and its menu panel: a soft plum shadow that
+  // lifts them off whatever passes beneath.
+  barShadow: "0 6px 16px rgba(30, 18, 24, 0.12)",
+  // Under the back-to-top button: a close shadow and a far one, so it
+  // reads as floating over the page.
   pillShadow:
-    "0 2px 6px rgba(0, 28, 74, 0.1), 0 12px 32px rgba(75, 102, 254, 0.22)",
+    "0 2px 6px rgba(30, 18, 24, 0.1), 0 12px 32px rgba(30, 18, 24, 0.18)",
+};
+
+// The light theme's dark blocks are Plum Noir (the featured card and the
+// footer), and its accent is the olive.
+const brandLight = {
+  ...brandCommon,
+  // The featured project card: white 18.2:1, muted 8.2:1, Wasabi 13.1:1.
+  background: colorNames.ink,
+  // The footer: the same Plum Noir.
+  dark: colorNames.ink,
+  // "green" in the hero's headline: the accent as a tilted block with
+  // white letters (6.1:1).
+  highlight: colorNames.olive,
+  onHighlight: colorNames.white,
+  // The panel the hero's photo stands on, the menu button and the arrows
+  // in How I test: the muted plum, white on it 8.6:1.
+  photo: colorNames.inkMuted,
+  // The one call to action ("Hire me" in the top bar), the "Next" tag, the
+  // dots in Experience and the decorative circles: the accent, white on it.
+  pop: colorNames.olive,
+  onPop: colorNames.white,
+};
+
+// The dark theme's dark blocks step off its dark page, and its accent is
+// Wasabi everywhere.
+const brandDark: typeof brandLight = {
+  ...brandCommon,
+  // The featured project card: the card colour (1.23:1 against the page),
+  // white 14.9:1, muted 7.0:1, Wasabi 11.2:1.
+  background: colorNames.nightCard,
+  // The footer: a step under the page, so the References band's wave shows.
+  dark: colorNames.nightFooter,
+  highlight: colorNames.wasabi,
+  onHighlight: colorNames.night,
+  photo: colorNames.nightLine,
+  pop: colorNames.wasabi,
+  onPop: colorNames.night,
 };
 
 // The CI terminal is dark in both themes.
@@ -192,99 +199,102 @@ const terminal = {
 export const themeLight = {
   ...common,
   colors: {
-    // Links and main buttons on the light page: dark blue (11.0:1 on white).
-    primary: colorNames.blueDark,
-    primaryHover: colorNames.blueDeep,
+    // Links and main buttons on the light page: the olive (5.8:1 on the
+    // page), white on it 6.1:1.
+    primary: colorNames.olive,
+    primaryHover: colorNames.oliveHover,
     onPrimary: colorNames.white,
-    // Headings 16.6:1, body 21:1, secondary 12.6:1 on white.
-    textPrimary: colorNames.navy,
-    muted: colorNames.grey,
+    // Headings and body text 17.3:1, secondary 8.2:1 on the page.
+    textPrimary: colorNames.ink,
+    muted: colorNames.inkMuted,
     site: {
-      background: colorNames.white,
-      text: colorNames.black,
+      background: colorNames.page,
+      text: colorNames.ink,
     },
-    // Code: orange. Test: mint. "accent" is the colour as text (the bright
-    // ones cannot be read on a light page), "large" the colour as large
-    // text on the page (the Projects headline), "block" the bright colour as
-    // a block (the Skills list's square; the mint card, with navy words on
-    // it, "onBlock").
+    // Code and test. There is one accent now, so testing is the accent and
+    // code is the ink: "accent" is the colour as text, "large" as large text
+    // (the Projects headline), "block" as a block (the Skills list's square;
+    // the website's project card, with "onBlock" words on it).
     dev: {
-      accent: colorNames.orangeInk,
-      large: colorNames.orangeLarge,
-      soft: colorNames.orangeSoft,
-      border: colorNames.orangeBorder,
-      block: colorNames.orange,
+      accent: colorNames.ink,
+      large: colorNames.ink,
+      soft: colorNames.surface,
+      border: colorNames.line,
+      block: colorNames.ink,
     },
     qa: {
-      accent: colorNames.mintInk,
-      large: colorNames.mintLarge,
-      soft: colorNames.mintSoft,
-      border: colorNames.mintBorder,
-      block: colorNames.mint,
-      onBlock: colorNames.navy,
+      accent: colorNames.olive,
+      large: colorNames.olive,
+      soft: colorNames.oliveSoft,
+      border: colorNames.oliveBorder,
+      block: colorNames.olive,
+      onBlock: colorNames.white,
+      // The half circle in the corner of the website's card (the testing
+      // block): a deeper olive on the olive, tone on tone (Wasabi for a
+      // moment on 2026-11-30, until the user asked for a darker one).
+      // Decoration, never behind words.
+      mark: colorNames.oliveHover,
     },
     boxBackground: colorNames.white,
-    // The hero: lavender, the first of the light bands.
-    heroBand: colorNames.lavender,
-    // The lavender bands between the white sections (Experience).
-    cardBand: colorNames.lavender,
-    // A secondary button under the pointer: lavender behind its text.
-    secondaryHover: colorNames.lavender,
-    // References, the last section: lavender, after Skills on white, so the
-    // bands alternate down to the navy footer.
-    quoteBand: colorNames.lavender,
-    // "How I test", the first section, right under the lavender hero: the
-    // page's own white, so the light page alternates (lavender, white,
-    // blue, white, lavender, white, lavender). It also clears the raised
-    // top bar, which is the tint here.
-    storyBand: colorNames.white,
+    // The hero: the surface, the first of the light bands.
+    heroBand: colorNames.surface,
+    // The bands between the sections on the page's colour (Experience).
+    cardBand: colorNames.surface,
+    // A secondary button under the pointer: the surface behind its text.
+    secondaryHover: colorNames.surface,
+    // References, the last section: a band, after Skills on the page, so
+    // the bands alternate down to the Plum Noir footer.
+    quoteBand: colorNames.surface,
+    // "How I test", the first section, right under the hero: the page's own
+    // colour, so the light page alternates (band, page, Plum Noir, page,
+    // band, page, band). It also clears the raised top bar, which is white.
+    storyBand: colorNames.page,
     story: {
-      text: colorNames.navy,
-      body: colorNames.black,
+      text: colorNames.ink,
+      body: colorNames.ink,
       line: colorNames.line,
-      // The ticks: a mint disc with a navy tick.
-      tick: colorNames.mint,
-      onTick: colorNames.navy,
-      bug: colorNames.blueFaint,
+      // The ticks: an olive disc with a white tick (6.1:1).
+      tick: colorNames.olive,
+      onTick: colorNames.white,
+      bug: colorNames.wasabiFaint,
     },
     // "How I use AI", the second section and the page's one strong band:
-    // the brand blue. White on it is 4.53:1, so every word on it is white
-    // at full strength; my side of each pair is a white card with the
-    // page's own ink.
-    aiBand: colorNames.blue,
+    // Plum Noir. White on it 18.2:1; the marked word is Wasabi, since the
+    // olive is only 2.97:1 here. My side of each pair is a card of the
+    // page's colour with its own ink.
+    aiBand: colorNames.ink,
     ai: {
       text: colorNames.white,
       body: colorNames.white,
       line: colorNames.onDarkLine,
-      tick: colorNames.mint,
-      // "mine" in the big line: mint with navy words.
-      accent: colorNames.mint,
-      onAccent: colorNames.navy,
+      tick: colorNames.wasabi,
+      // "mine" in the big line: Wasabi with the dark page's colour on it.
+      accent: colorNames.wasabi,
+      onAccent: colorNames.night,
       // My side of each pair.
-      card: colorNames.white,
-      cardText: colorNames.navy,
-      cardBody: colorNames.black,
+      card: colorNames.page,
+      cardText: colorNames.ink,
+      cardBody: colorNames.ink,
     },
-    // "Hire me" under the pointer: the headings' navy with white words
-    // (16.6:1), as on the reference page.
-    ctaHover: { background: colorNames.navy, text: colorNames.white },
-    // The marked words of a big line: the brand blue, no marker behind
-    // them (large text: 4.53:1 on white, 4.0:1 on lavender).
-    quoteMark: { text: colorNames.blue, background: "transparent" },
-    // The recommendation cards: white on the lavender band.
+    // "Hire me" under the pointer: Plum Noir with white words (18.2:1).
+    ctaHover: { background: colorNames.ink, text: colorNames.white },
+    // The marked words of a big line: the olive, no marker behind them
+    // (5.8:1 on the page, 5.3:1 on a band).
+    quoteMark: { text: colorNames.olive, background: "transparent" },
+    // The recommendation cards: white on the band.
     quoteCard: colorNames.white,
-    // The key phrase in each recommendation.
-    quoteHighlight: colorNames.mintMarker,
-    // The filled header and its menu panel: the reference's lightest tint,
-    // which is no band's colour, carried by its shadow.
-    topBar: colorNames.tint,
+    // The key phrase in each recommendation: a pale Wasabi marker.
+    quoteHighlight: colorNames.oliveMarker,
+    // The filled header and its menu panel: white, which is no band's
+    // colour, carried by its shadow.
+    topBar: colorNames.white,
     headerLine: colorNames.line,
     tile: {
       border: colorNames.line,
-      borderHover: colorNames.mintBorder,
-      header: colorNames.navy,
+      borderHover: colorNames.oliveBorder,
+      header: colorNames.ink,
     },
-    brand,
+    brand: brandLight,
     terminal,
   },
 };
@@ -292,88 +302,91 @@ export const themeLight = {
 export const themeDark: typeof themeLight = {
   ...common,
   colors: {
-    // Links and main buttons: soft blue (9.7:1 on the page), navy on it.
-    primary: colorNames.nightLink,
-    primaryHover: colorNames.nightLinkHover,
-    onPrimary: colorNames.navy,
-    textPrimary: colorNames.white,
+    // Links and main buttons: Wasabi (13.7:1 on the page), the dark page's
+    // colour on it.
+    primary: colorNames.wasabi,
+    primaryHover: colorNames.wasabiHover,
+    onPrimary: colorNames.night,
+    textPrimary: colorNames.nightText,
     muted: colorNames.nightMuted,
     site: {
       background: colorNames.night,
       text: colorNames.nightText,
     },
-    // The bright colours read as text on the dark page (orange 8.7:1,
-    // mint 14.7:1), so "accent", "large" and "block" are the same here.
+    // Code is the text colour and testing is Wasabi, which reads as text
+    // here, so "accent", "large" and "block" are the same.
     dev: {
-      accent: colorNames.orange,
-      large: colorNames.orange,
-      soft: colorNames.orangeSoftNight,
-      border: colorNames.orangeBorderNight,
-      block: colorNames.orange,
+      accent: colorNames.nightText,
+      large: colorNames.nightText,
+      soft: colorNames.nightCode,
+      border: colorNames.nightLine,
+      block: colorNames.nightText,
     },
     qa: {
-      accent: colorNames.mint,
-      large: colorNames.mint,
-      soft: colorNames.mintSoftNight,
-      border: colorNames.mintBorderNight,
-      block: colorNames.mint,
-      onBlock: colorNames.navy,
+      accent: colorNames.wasabi,
+      large: colorNames.wasabi,
+      soft: colorNames.wasabiSoftNight,
+      border: colorNames.wasabiBorderNight,
+      block: colorNames.wasabi,
+      onBlock: colorNames.night,
+      // The olive on the Wasabi card.
+      mark: colorNames.olive,
     },
     boxBackground: colorNames.nightCard,
     // The hero: one step up from the page, as the light hero is one step
-    // down from white.
+    // down from it.
     heroBand: colorNames.nightBand,
     cardBand: colorNames.nightBand,
     secondaryHover: colorNames.nightBand,
     // One step up from the page, after Skills on it, so the bands alternate
     // down to the footer.
     quoteBand: colorNames.nightBand,
-    // "How I test": the page's own colour, under the hero's band (1.21:1),
+    // "How I test": the page's own colour, under the hero's band (1.10:1),
     // as in the light theme. Not the raised top bar's colour, which floats
     // over it.
     storyBand: colorNames.night,
     story: {
-      text: colorNames.white,
+      text: colorNames.nightText,
       body: colorNames.nightText,
       line: colorNames.nightLine,
-      tick: colorNames.mint,
-      onTick: colorNames.navy,
-      bug: colorNames.blueSoftFaint,
+      tick: colorNames.wasabi,
+      onTick: colorNames.night,
+      bug: colorNames.wasabiFaintNight,
     },
-    // The dark blue in the dark theme, the page's one strong band: white
-    // text (11.0:1), with my side of each pair on the page's own dark.
-    aiBand: colorNames.blueDark,
+    // The page's one strong band: a Plum Noir a step up from the page,
+    // white text (16.2:1), with my side of each pair on the page's own dark.
+    aiBand: colorNames.nightAi,
     ai: {
       text: colorNames.white,
       body: colorNames.white,
       line: colorNames.onDarkLine,
-      tick: colorNames.mint,
-      accent: colorNames.mint,
-      onAccent: colorNames.navy,
+      tick: colorNames.wasabi,
+      accent: colorNames.wasabi,
+      onAccent: colorNames.night,
       card: colorNames.night,
-      cardText: colorNames.white,
+      cardText: colorNames.nightText,
       cardBody: colorNames.nightText,
     },
     // "Hire me" under the pointer: white with black words (21:1), the
-    // footer button's resting look. The light theme's navy would vanish on
-    // this theme's dark header and page (the user, 2026-11-30).
+    // footer button's resting look. Plum Noir would vanish on this theme's
+    // dark header and page.
     ctaHover: { background: colorNames.white, text: colorNames.black },
-    // The marked words of a big line: the soft blue (6.1:1 on the page,
-    // 5.1:1 on a band), no marker.
-    quoteMark: { text: colorNames.blueSoft, background: "transparent" },
+    // The marked words of a big line: Wasabi (13.7:1 on the page, 12.5:1 on
+    // a band), no marker.
+    quoteMark: { text: colorNames.wasabi, background: "transparent" },
     // The recommendation cards on the dark References band: the card colour.
     quoteCard: colorNames.nightCard,
-    quoteHighlight: colorNames.mintMarkerNight,
+    quoteHighlight: colorNames.wasabiMarkerNight,
     // The card colour, with a thin even edge that parts it from the dark
     // page. No band takes it.
     topBar: colorNames.nightCard,
     headerLine: colorNames.nightLine,
     tile: {
       border: colorNames.nightLine,
-      borderHover: colorNames.mintBorderNight,
-      header: colorNames.white,
+      borderHover: colorNames.wasabiBorderNight,
+      header: colorNames.nightText,
     },
-    brand,
+    brand: brandDark,
     terminal,
   },
 };

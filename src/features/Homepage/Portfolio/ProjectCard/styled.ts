@@ -9,12 +9,24 @@ interface Featured {
   $featured: boolean;
 }
 
-// The two cards are the reference page's two large coloured cards, the same
-// in both themes: the featured one dark blue, with white text, mint buttons
-// and a filled orange circle in its top-right corner; the other mint, the
-// green of a passing test, with navy text and a dark-blue button. An open
-// card's border turns to its accent: mint on the blue card, dark blue on
-// the mint one.
+// The two cards are the reference page's two large coloured cards: the
+// featured one Plum Noir, with white text, Wasabi buttons and a Wasabi half
+// circle in its top-right corner; the other the testing block (the olive,
+// Wasabi in the dark theme), with a half circle of the other shade in its
+// bottom-right corner (both 2026-11-30). An open card's border turns to its
+// accent: Wasabi on the plum card, Plum Noir on the other.
+//
+// Each circle is part of the card's background, not a layer of its own,
+// so it runs right to the card's rounded outer edge: as a pseudo-element it
+// was clipped inside the 2px border, and a strip of the card's colour showed
+// between the circle and the edge (the user saw it on 2026-11-30). For the
+// same reason a closed card's border is transparent: its background shows
+// through it, circle included.
+const circle = (colour: string, radius: number, x: string, y: string) =>
+  `radial-gradient(circle ${radius}px at ${x} ${y}, ${colour} ${
+    radius - 0.5
+  }px, transparent ${radius}px)`;
+
 export const Card = styled.li<{ $expanded: boolean } & Featured>`
   /* The buttons below lay out by the card's own width, not the screen's. */
   container-type: inline-size;
@@ -24,15 +36,34 @@ export const Card = styled.li<{ $expanded: boolean } & Featured>`
   padding: 40px;
   overflow: hidden;
   color: ${({ theme }) => theme.colors.qa.onBlock};
-  background: ${({ theme }) => theme.colors.qa.block};
+  background-color: ${({ theme }) => theme.colors.qa.block};
+  background-image: ${({ theme }) =>
+    circle(theme.colors.qa.mark, 90, "calc(100% - 40px)", "calc(100% - 20px)")};
+  background-origin: border-box;
+  background-repeat: no-repeat;
   border: 2px solid
     ${({ theme, $expanded }) =>
-      $expanded ? theme.colors.brand.background : theme.colors.qa.block};
+      $expanded ? theme.colors.brand.background : "transparent"};
   border-radius: ${({ theme }) => theme.borderRadius};
   transition: border-color 0.2s;
 
-  /* The page's ring is the soft blue in the dark theme, which is lost on
-     the mint. */
+  /* Smaller on phones, clear of the buttons. */
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    background-image: ${({ theme }) =>
+      circle(
+        theme.colors.qa.mark,
+        60,
+        "calc(100% - 18px)",
+        "calc(100% - 6px)",
+      )};
+  }
+
+  /* Forced colours would paint the circles as discs of the text colour. */
+  @media (forced-colors: active) {
+    background-image: none;
+  }
+
+  /* The page's focus ring is lost on the testing block. */
   *:focus-visible {
     outline-color: ${({ theme }) => theme.colors.qa.onBlock};
   }
@@ -41,44 +72,27 @@ export const Card = styled.li<{ $expanded: boolean } & Featured>`
     $featured &&
     css`
       color: ${theme.colors.brand.text};
-      background: ${theme.colors.brand.background};
-      border-color: ${
-        $expanded ? theme.colors.brand.accent : theme.colors.brand.background
-      };
-
-      &::after {
-        content: "";
-        position: absolute;
-        top: -90px;
-        right: -70px;
-        width: 220px;
-        height: 220px;
-        background: ${theme.colors.brand.pop};
-        border-radius: 50%;
-        pointer-events: none;
-      }
+      background-color: ${theme.colors.brand.background};
+      background-image: ${circle(
+        theme.colors.brand.accent,
+        110,
+        "calc(100% - 40px)",
+        "20px",
+      )};
+      border-color: ${$expanded ? theme.colors.brand.accent : "transparent"};
 
       /* Smaller on phones, clear of the project's name. */
       @media (max-width: ${theme.breakpoints.mobileMax}px) {
-        &::after {
-          top: -64px;
-          right: -52px;
-          width: 140px;
-          height: 140px;
-        }
+        background-image: ${circle(
+          theme.colors.brand.accent,
+          70,
+          "calc(100% - 18px)",
+          "6px",
+        )};
       }
 
-      /* Forced colours would paint it as a disc of the text colour. */
       @media (forced-colors: active) {
-        &::after {
-          display: none;
-        }
-      }
-
-      /* The content above the circle. */
-      & > * {
-        position: relative;
-        z-index: 1;
+        background-image: none;
       }
 
       *:focus-visible {
@@ -101,7 +115,7 @@ export const Tag = styled.p<Featured>`
   font-size: 14px;
   line-height: 1.75;
   color: ${({ theme, $featured }) =>
-    $featured ? theme.colors.brand.text : theme.colors.qa.onBlock};
+    $featured ? theme.colors.brand.text : theme.colors.brand.onLight};
   background: ${({ theme, $featured }) =>
     $featured ? theme.colors.brand.control : theme.colors.brand.text};
   border-radius: 12px;
@@ -199,29 +213,38 @@ export const Actions = styled.div`
   }
 `;
 
-// The cards keep their colours in both themes, so their buttons do too. On
-// the blue card the main button is mint with navy words and the links are
-// outlined in white; on the mint card the main button is dark blue with
-// white words and the links are white with a black edge.
+// Each card's buttons take its own colours. On the plum card the main
+// button is Wasabi with dark words and the links are outlined in white; on
+// the testing card the main button is the plum card's colour with white
+// words and the link is white with a Plum Noir edge.
 export const ToggleButton = styled(Button)<Featured>`
+  transition:
+    background-color 0.2s ease-in,
+    color 0.2s ease-in;
+
   ${({ theme, $featured }) =>
     $featured
       ? css`
           color: ${theme.colors.brand.onAccent};
           background: ${theme.colors.brand.accent};
-
-          &:hover {
-            background: ${theme.colors.brand.accentHover};
-          }
         `
       : css`
           color: ${theme.colors.brand.text};
           background: ${theme.colors.brand.background};
-
-          &:hover {
-            background: ${theme.colors.brand.dark};
-          }
         `}
+
+  /* Under the pointer both turn white with Plum Noir words (18.2:1), a
+     clear change on the plum card, the olive and Wasabi alike (the user,
+     2026-11-30: until then the plum button kept its colour in the light
+     theme and Wasabi only lightened a shade). */
+  &:hover {
+    color: ${({ theme }) => theme.colors.brand.onLight};
+    background: ${({ theme }) => theme.colors.brand.text};
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 `;
 
 export const SmallLink = styled(SecondaryButtonLink)<Featured>`
@@ -238,13 +261,13 @@ export const SmallLink = styled(SecondaryButtonLink)<Featured>`
           }
         `
       : css`
-          color: ${theme.colors.brand.onPop};
+          color: ${theme.colors.brand.onLight};
           background: ${theme.colors.brand.text};
-          border-color: ${theme.colors.brand.onPop};
+          border-color: ${theme.colors.brand.onLight};
 
           &:hover {
             background: ${a(theme.colors.brand.text, 0.7)};
-            border-color: ${theme.colors.brand.onPop};
+            border-color: ${theme.colors.brand.onLight};
           }
         `}
 `;

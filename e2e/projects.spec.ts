@@ -8,13 +8,15 @@ const HOMEPAGE_CARD = "Nothing ships unless every gate passes.";
 const cardHeading = (name: string) =>
   name === HOMEPAGE ? HOMEPAGE_CARD : name;
 
-// The colours the two cards keep in both themes (src/core/App/theme.ts), as
-// the browser reports them.
-const NAVY = "rgb(0, 28, 74)";
+// The colours of the two cards (src/core/App/theme.ts), as the browser
+// reports them. Each theme has its own since 2026-11-30: Plum Noir and the
+// olive in the light theme, the card colour and Wasabi in the dark one.
 const WHITE = "rgb(255, 255, 255)";
-const MINT = "rgb(101, 251, 210)";
-const ORANGE = "rgb(249, 154, 1)";
-const DARK_BLUE = "rgb(22, 43, 162)";
+const PLUM_NOIR = "rgb(30, 18, 24)";
+const OLIVE = "rgb(77, 107, 20)";
+const WASABI = "rgb(217, 228, 54)";
+const NIGHT = "rgb(20, 14, 18)";
+const NIGHT_CARD = "rgb(46, 32, 41)";
 
 // Experience and story cards are articles too, so case studies are looked for
 // inside the Projects section only.
@@ -48,13 +50,12 @@ test.describe("Projects", () => {
     expect((await second.boundingBox())!.y).toBeGreaterThan(
       (await first.boundingBox())!.y,
     );
-    // Each sentence whole in its side's colour, orange for code and green
-    // for testing, with no word picked out and nothing behind it (the user,
-    // 2026-11-30). The bright orange and mint cannot be read on a white
-    // page, so the light theme takes a deeper shade of each, made for large
-    // text (3.4:1 and 3.3:1 on white, where large text needs 3:1).
-    await expect(first).toHaveCSS("color", "rgb(204, 119, 0)");
-    await expect(second).toHaveCSS("color", "rgb(0, 160, 122)");
+    // Each sentence whole in its side's colour, the ink for code and the
+    // accent for testing, with no word picked out and nothing behind it (the
+    // user, 2026-11-30). Wasabi cannot be read on a light page, so the light
+    // theme takes the olive.
+    await expect(first).toHaveCSS("color", PLUM_NOIR);
+    await expect(second).toHaveCSS("color", OLIVE);
     await expect(first).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await expect(second).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     // No element inside a sentence, so no word can wear a look of its own.
@@ -64,15 +65,16 @@ test.describe("Projects", () => {
       "Each has two sides: how I built it, and how I proved it works.",
     );
 
-    // Dark: the bright orange and mint themselves, which read on the navy.
+    // Dark: the theme's near-white ink and Wasabi itself, which reads on the
+    // plum black.
     await themeSwitch(page).click();
-    await expect(first).toHaveCSS("color", ORANGE);
-    await expect(second).toHaveCSS("color", MINT);
+    await expect(first).toHaveCSS("color", "rgb(247, 244, 246)");
+    await expect(second).toHaveCSS("color", WASABI);
     await expect(first).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await expect(second).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   });
 
-  test("features Talent Outreach large on the dark blue, the site on mint beside it", async ({
+  test("features Talent Outreach large on Plum Noir, the site on the olive beside it", async ({
     page,
   }) => {
     const cards = page
@@ -83,47 +85,45 @@ test.describe("Projects", () => {
     const site = cards.filter({ hasText: HOMEPAGE_CARD });
 
     await expect(cards.first()).toContainText("Full-stack app");
-    await expect(featured).toHaveCSS("background-color", DARK_BLUE);
+    await expect(featured).toHaveCSS("background-color", PLUM_NOIR);
     await expect(featured.getByRole("heading", { level: 3 })).toHaveCSS(
       "color",
       WHITE,
     );
     await expect(site).toContainText("The site you're on");
-    await expect(site).toHaveCSS("background-color", MINT);
+    await expect(site).toHaveCSS("background-color", OLIVE);
     await expect(site.getByRole("heading", { level: 3 })).toHaveCSS(
       "color",
-      NAVY,
+      WHITE,
     );
-    // Its tag is a small white label, no longer capitals.
+    // Its tag is a small white label, no longer capitals, with Plum Noir
+    // words (brand.onLight: white on white until 2026-11-30, when the
+    // palette changed and the tag still took qa.onBlock).
     const tag = site.getByText("The site you're on", { exact: true });
     await expect(tag).toHaveCSS("background-color", WHITE);
-    await expect(tag).toHaveCSS("color", NAVY);
+    await expect(tag).toHaveCSS("color", PLUM_NOIR);
     await expect(tag).toHaveCSS("text-transform", "none");
-    // A filled orange circle in the featured card's top-right corner, cut
-    // by the card's edges (a faint ring stood bottom-right until
-    // 2026-11-29). Drawn by CSS, so it is read from the pseudo-element.
-    const circle = await featured.evaluate((card) => {
-      const style = getComputedStyle(card, "::after");
-      return {
-        background: style.backgroundColor,
-        border: style.borderTopWidth,
-        opacity: style.opacity,
-        radius: style.borderTopLeftRadius,
-        top: parseFloat(style.top),
-        right: parseFloat(style.right),
-        width: style.width,
-        height: style.height,
-      };
-    });
-    expect(circle).toMatchObject({
-      background: ORANGE,
-      border: "0px",
-      opacity: "1",
-      radius: "50%",
-    });
-    expect(circle.top).toBeLessThan(0);
-    expect(circle.right).toBeLessThan(0);
-    expect(circle.width).toBe(circle.height);
+    // A Wasabi half circle in the featured card's top-right corner, and one
+    // of a deeper olive (#3D5510) in the site card's
+    // bottom-right corner (2026-11-30). Both are drawn in the card's own
+    // background, from its border box, so they run to the card's rounded
+    // outer edge: as a pseudo-element the circle was clipped inside the
+    // 2px border, and a strip of the card's colour showed round it as a
+    // line. A closed card's border is transparent for the same reason.
+    // 110px and 90px circles, 70px and 60px on phones.
+    const TRANSPARENT = "rgba(0, 0, 0, 0)";
+    for (const card of [featured, site]) {
+      await expect(card).toHaveCSS("background-origin", "border-box");
+      await expect(card).toHaveCSS("border-top-color", TRANSPARENT);
+    }
+    await expect(featured).toHaveCSS(
+      "background-image",
+      /^radial-gradient\(.*rgb\(217, 228, 54\) (109|69)\.5px, rgba\(0, 0, 0, 0\) (110|70)px\)$/,
+    );
+    await expect(site).toHaveCSS(
+      "background-image",
+      /^radial-gradient\(.*rgb\(61, 85, 16\) (89|59)\.5px, rgba\(0, 0, 0, 0\) (90|60)px\)$/,
+    );
     // Numbers on the featured card, the CI gates on the site's.
     await expect(
       featured.getByRole("list", { name: /in numbers$/ }).getByRole("listitem"),
@@ -136,7 +136,43 @@ test.describe("Projects", () => {
     });
   });
 
-  test("gives each card buttons in its own colours, the same in both themes", async ({
+  // Both "Case study" buttons turn white with Plum Noir words under the
+  // pointer, in both themes: a clear change on every card (the user,
+  // 2026-11-30; until then the site card's button did not change at all in
+  // the light theme, and Wasabi only lightened a shade).
+  test("the Case study buttons turn white under the pointer @desktop", async ({
+    page,
+  }) => {
+    const cards = page
+      .getByRole("list", { name: "Case studies" })
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("heading", { level: 3 }) });
+    const toggles = [
+      cards
+        .filter({ hasText: "Talent Outreach" })
+        .getByRole("button", { name: "Case study" }),
+      cards
+        .filter({ hasText: HOMEPAGE_CARD })
+        .getByRole("button", { name: "Case study" }),
+    ];
+
+    const turnWhite = async () => {
+      for (const toggle of toggles) {
+        await expect(toggle).not.toHaveCSS("background-color", WHITE);
+        await toggle.hover();
+        await expect(toggle).toHaveCSS("background-color", WHITE);
+        await expect(toggle).toHaveCSS("color", PLUM_NOIR);
+        await page.mouse.move(0, 0);
+      }
+    };
+
+    await turnWhite();
+    await themeSwitch(page).click();
+    await expect(page.locator("body")).toHaveCSS("background-color", NIGHT);
+    await turnWhite();
+  });
+
+  test("gives each card buttons in its own colours, in both themes", async ({
     page,
   }) => {
     const cards = page
@@ -146,14 +182,17 @@ test.describe("Projects", () => {
     const featured = cards.filter({ hasText: "Talent Outreach" });
     const site = cards.filter({ hasText: HOMEPAGE_CARD });
 
-    const look = async () => {
-      // On the blue card: mint with navy words, and the links outlined in
-      // white on the card itself.
+    // Each theme has its own dark block and ink since 2026-11-30: the
+    // featured card's colour, which the site card's button takes, and the
+    // words on the white "Code" link.
+    const look = async (block: string, ink: string) => {
+      // On the plum card: Wasabi with plum-black words, and the links
+      // outlined in white on the card itself.
       const featuredToggle = featured.getByRole("button", {
         name: "Case study",
       });
-      await expect(featuredToggle).toHaveCSS("background-color", MINT);
-      await expect(featuredToggle).toHaveCSS("color", NAVY);
+      await expect(featuredToggle).toHaveCSS("background-color", WASABI);
+      await expect(featuredToggle).toHaveCSS("color", NIGHT);
       const demo = featured.getByRole("link", { name: "Demo" });
       await expect(demo).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
       await expect(demo).toHaveCSS("color", WHITE);
@@ -161,26 +200,23 @@ test.describe("Projects", () => {
         "border-top-color",
         "rgba(255, 255, 255, 0.6)",
       );
-      // On the mint card: dark blue with white words, and the link white
-      // with a black edge.
+      // On the accent card: the plum card's colour with white words, and
+      // the link white with Plum Noir words and edge (brand.onLight).
       const siteToggle = site.getByRole("button", { name: "Case study" });
-      await expect(siteToggle).toHaveCSS("background-color", DARK_BLUE);
+      await expect(siteToggle).toHaveCSS("background-color", block);
       await expect(siteToggle).toHaveCSS("color", WHITE);
       const code = site.getByRole("link", { name: "Code" });
       await expect(code).toHaveCSS("background-color", WHITE);
-      await expect(code).toHaveCSS("color", "rgb(0, 0, 0)");
-      await expect(code).toHaveCSS("border-top-color", "rgb(0, 0, 0)");
+      await expect(code).toHaveCSS("color", ink);
+      await expect(code).toHaveCSS("border-top-color", ink);
     };
 
-    await look();
+    await look(PLUM_NOIR, PLUM_NOIR);
     await themeSwitch(page).click();
-    await expect(page.locator("body")).toHaveCSS(
-      "background-color",
-      "rgb(6, 13, 49)",
-    );
-    await expect(featured).toHaveCSS("background-color", DARK_BLUE);
-    await expect(site).toHaveCSS("background-color", MINT);
-    await look();
+    await expect(page.locator("body")).toHaveCSS("background-color", NIGHT);
+    await expect(featured).toHaveCSS("background-color", NIGHT_CARD);
+    await expect(site).toHaveCSS("background-color", WASABI);
+    await look(NIGHT_CARD, PLUM_NOIR);
   });
 
   test("an open card wears its accent as a border, and only that card", async ({
@@ -193,20 +229,22 @@ test.describe("Projects", () => {
     const featured = cards.filter({ hasText: "Talent Outreach" });
     const site = cards.filter({ hasText: HOMEPAGE_CARD });
 
-    // Closed, a card's border is its own colour, so it shows no edge. Open,
-    // it is mint on the blue card and dark blue on the mint one.
+    // Closed, a card's border is transparent, so it shows no edge and its
+    // corner circle runs to the rim. Open, it is Wasabi on the plum card
+    // and Plum Noir on the olive one.
+    const none = "rgba(0, 0, 0, 0)";
     await expect(featured).toHaveCSS("border-top-width", "2px");
-    await expect(featured).toHaveCSS("border-top-color", DARK_BLUE);
-    await expect(site).toHaveCSS("border-top-color", MINT);
+    await expect(featured).toHaveCSS("border-top-color", none);
+    await expect(site).toHaveCSS("border-top-color", none);
 
     await featured.getByRole("button", { name: "Case study" }).click();
-    await expect(featured).toHaveCSS("border-top-color", MINT);
-    await expect(site).toHaveCSS("border-top-color", MINT);
+    await expect(featured).toHaveCSS("border-top-color", WASABI);
+    await expect(site).toHaveCSS("border-top-color", none);
 
     // Only one is open at a time, so the first card's border goes back.
     await site.getByRole("button", { name: "Case study" }).click();
-    await expect(site).toHaveCSS("border-top-color", DARK_BLUE);
-    await expect(featured).toHaveCSS("border-top-color", DARK_BLUE);
+    await expect(site).toHaveCSS("border-top-color", PLUM_NOIR);
+    await expect(featured).toHaveCSS("border-top-color", none);
   });
 
   test("shows two case-study cards, all closed", async ({ page }) => {
@@ -320,6 +358,11 @@ test.describe("Projects", () => {
       "Value",
     ]);
     await expect(story).toContainText("keeps its candidates in a spreadsheet");
+    // The brief stands in a soft box with no stripe down its left side (a
+    // 4px accent border until 2026-11-30, removed at the user's word).
+    await expect(
+      story.getByText(/keeps its candidates in a spreadsheet/),
+    ).toHaveCSS("border-left-width", "0px");
     const research = story.getByRole("table");
     await expect(research.getByRole("columnheader")).toHaveText([
       "Spreadsheet and Gmail",
@@ -486,18 +529,18 @@ test.describe("Projects", () => {
 
     await expect(gates.locator("..")).not.toHaveAttribute("data-state");
     await expect(firstNumber).not.toHaveAttribute("data-shown");
-    // All passed, in the mint card's own colours: navy words, each tick
-    // mint on a navy disc, and the deploy line navy too.
-    await expect(gates).toHaveCSS("color", NAVY);
+    // All passed, in the olive card's own colours: white words, each tick
+    // olive on a white disc, and the deploy line white too.
+    await expect(gates).toHaveCSS("color", WHITE);
     const tick = gates.getByRole("listitem").first().getByText("✓");
-    await expect(tick).toHaveCSS("background-color", NAVY);
-    await expect(tick).toHaveCSS("color", MINT);
+    await expect(tick).toHaveCSS("background-color", WHITE);
+    await expect(tick).toHaveCSS("color", OLIVE);
     await expect(tick).toHaveCSS("border-top-left-radius", "50%");
     await expect(
       gates.locator("..").getByText("Deploy to GitHub Pages"),
-    ).toHaveCSS("color", NAVY);
-    // The numbers on the blue card are mint.
-    await expect(firstNumber).toHaveCSS("color", MINT);
+    ).toHaveCSS("color", WHITE);
+    // The numbers on the plum card are Wasabi.
+    await expect(firstNumber).toHaveCSS("color", WASABI);
   });
 
   test("renders without loading or error states", async ({ page }) => {

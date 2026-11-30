@@ -47,17 +47,17 @@ test.describe("with a light OS theme", () => {
         const shapes = Array.from(link.querySelectorAll("path"));
         return shapes.map((shape) => getComputedStyle(shape).fill);
       });
-    // Light: the brand blue (#4B66FE), then the headings' navy (#001C4A).
-    const light = ["rgb(75, 102, 254)", "rgb(0, 28, 74)"];
-    // Dark: the soft blue (#758AFE), then white.
-    const dark = ["rgb(117, 138, 254)", "rgb(255, 255, 255)"];
+    // Light: the olive (#4D6B14), then the headings' Plum Noir (#1E1218).
+    const light = ["rgb(77, 107, 20)", "rgb(30, 18, 24)"];
+    // Dark: Wasabi (#D9E436), then the theme's near-white (#F7F4F6).
+    const dark = ["rgb(217, 228, 54)", "rgb(247, 244, 246)"];
 
     await expect.poll(colours).toEqual(light);
     await clickThemeSwitch(page);
     await expect.poll(colours).toEqual(dark);
   });
 
-  test("the hero and every section change their background with the theme, down to the footer, which stays navy", async ({
+  test("the hero and every section change their background with the theme, down to the footer", async ({
     page,
   }) => {
     await page.goto("./");
@@ -91,41 +91,43 @@ test.describe("with a light OS theme", () => {
         ).filter(({ name }) => name),
       );
 
-    // Light: the lavender hero (#EEF0FF), then white and lavender bands
-    // take turns around the one strong band, How I use AI in the brand blue
-    // (#4B66FE), down to the navy footer (#060D31).
-    await expect.poll(heroBand).toBe("rgb(238, 240, 255)");
+    // Light: the plum-tinted hero (#F1EDF0), then the off-white page
+    // (#FAF9FA) and the bands take turns around the one strong band, How I
+    // use AI in Plum Noir (#1E1218), down to the Plum Noir footer.
+    await expect.poll(heroBand).toBe("rgb(241, 237, 240)");
     await expect.poll(backgrounds).toEqual([
-      { name: "How I test", color: "rgb(255, 255, 255)" },
-      { name: "How I use AI", color: "rgb(75, 102, 254)" },
-      { name: "Projects", color: "rgb(255, 255, 255)" },
-      { name: "Experience", color: "rgb(238, 240, 255)" },
-      { name: "Skills & learning", color: "rgb(255, 255, 255)" },
-      { name: "References", color: "rgb(238, 240, 255)" },
+      { name: "How I test", color: "rgb(250, 249, 250)" },
+      { name: "How I use AI", color: "rgb(30, 18, 24)" },
+      { name: "Projects", color: "rgb(250, 249, 250)" },
+      { name: "Experience", color: "rgb(241, 237, 240)" },
+      { name: "Skills & learning", color: "rgb(250, 249, 250)" },
+      { name: "References", color: "rgb(241, 237, 240)" },
     ]);
     const light = await backgrounds();
-    await expect(footer).toHaveCSS("background-color", "rgb(6, 13, 49)");
+    await expect(footer).toHaveCSS("background-color", "rgb(30, 18, 24)");
 
     await clickThemeSwitch(page);
     await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "true");
     // Read once the page has finished turning dark, not mid-change.
     await expect(page.locator("body")).toHaveCSS(
       "background-color",
-      "rgb(6, 13, 49)",
+      "rgb(20, 14, 18)",
     );
-    // Dark: the page is the footer's navy, its bands one step up (#121D57),
-    // and How I use AI the dark blue (#162BA2).
-    await expect.poll(heroBand).toBe("rgb(18, 29, 87)");
+    // Dark: the page is plum black (#140E12), its bands one step up
+    // (#22171E), How I use AI a plum of its own (#2B1C25), and the footer a
+    // step under the page (#0D080B): since 2026-11-30 it is no longer the
+    // same in both themes.
+    await expect.poll(heroBand).toBe("rgb(34, 23, 30)");
     await expect.poll(backgrounds).toEqual([
-      { name: "How I test", color: "rgb(6, 13, 49)" },
-      { name: "How I use AI", color: "rgb(22, 43, 162)" },
-      { name: "Projects", color: "rgb(6, 13, 49)" },
-      { name: "Experience", color: "rgb(18, 29, 87)" },
-      { name: "Skills & learning", color: "rgb(6, 13, 49)" },
-      { name: "References", color: "rgb(18, 29, 87)" },
+      { name: "How I test", color: "rgb(20, 14, 18)" },
+      { name: "How I use AI", color: "rgb(43, 28, 37)" },
+      { name: "Projects", color: "rgb(20, 14, 18)" },
+      { name: "Experience", color: "rgb(34, 23, 30)" },
+      { name: "Skills & learning", color: "rgb(20, 14, 18)" },
+      { name: "References", color: "rgb(34, 23, 30)" },
     ]);
     const dark = await backgrounds();
-    await expect(footer).toHaveCSS("background-color", "rgb(6, 13, 49)");
+    await expect(footer).toHaveCSS("background-color", "rgb(13, 8, 11)");
 
     // The user's firm rule, whatever the colours are: no section between
     // the hero and the footer looks the same in both themes.
@@ -188,7 +190,7 @@ test.describe("with a light OS theme", () => {
     // Read once the page has finished turning dark, not mid-change.
     await expect(page.locator("body")).toHaveCSS(
       "background-color",
-      "rgb(6, 13, 49)",
+      "rgb(20, 14, 18)",
     );
     for (const [index, { wave, band, shape }] of waves.entries()) {
       await expect(band).not.toHaveCSS("background-color", lightBands[index]);

@@ -141,9 +141,33 @@ describe("the two themes", () => {
     expect(keyPaths(themeDark)).toContain("colors.qa.large");
   });
 
-  it("share the dark blocks and the CI terminal, which never change", () => {
-    expect(themeDark.colors.brand).toEqual(themeLight.colors.brand);
+  it("share the CI terminal, which never changes", () => {
     expect(themeDark.colors.terminal).toEqual(themeLight.colors.terminal);
+  });
+
+  // Plum Noir + Wasabi (2026-11-30): on a dark block the accent is Wasabi
+  // in both themes, since the light theme's olive is only 2.97:1 on Plum
+  // Noir; on the page, the accent is each theme's own.
+  it("put Wasabi on the dark blocks of both themes", () => {
+    expect(themeLight.colors.brand.accent).toBe(themeDark.colors.brand.accent);
+    expect(themeLight.colors.ai.accent).toBe(themeDark.colors.ai.accent);
+    expect(themeLight.colors.brand.accent).not.toBe(themeLight.colors.primary);
+    expect(themeDark.colors.brand.accent).toBe(themeDark.colors.primary);
+  });
+
+  // One accent per theme on the page: the links, the main buttons, the
+  // call to action, the ticks and the marked words are all the same colour.
+  it.each(themes)("use one accent on the %s page", (_name, { colors }) => {
+    expect(
+      new Set([
+        colors.primary,
+        colors.brand.pop,
+        colors.brand.highlight,
+        colors.story.tick,
+        colors.quoteMark.text,
+        colors.qa.accent,
+      ]).size,
+    ).toBe(1);
   });
 
   // The green light behind the photo went with the duotone portrait.
@@ -282,6 +306,7 @@ const textPairs = ({ colors }: Theme): Pair[] => {
     ["the accent as text on the featured card", brand.accent, brand.background],
     ["the accent as text on the footer", brand.accent, brand.dark],
     ["an accent button", brand.onAccent, brand.accent],
+    ["words on a white button or label", brand.onLight, brand.text],
     ["an accent button under the pointer", brand.onAccent, brand.accentHover],
     ["Hire me", brand.onPop, brand.pop],
     ["the headline's marked word", brand.onHighlight, brand.highlight],

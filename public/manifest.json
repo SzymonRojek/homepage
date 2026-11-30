@@ -15,6 +15,6 @@
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#EEF0FF",
-  "background_color": "#FFFFFF"
+  "theme_color": "#F1EDF0",
+  "background_color": "#FAF9FA"
 }

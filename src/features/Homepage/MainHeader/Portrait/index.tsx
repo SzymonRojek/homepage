@@ -9,8 +9,9 @@ interface PortraitProps {
 }
 
 // One photo, its background cut out, in its own colours, standing on a
-// rounded panel of the brand blue, with two filled circles behind the panel
-// (orange and mint), as the reference page frames its pictures. It replaced
+// rounded panel of muted plum, the top of the head rising above the panel's
+// top edge (since 2026-11-30, after the Pinterest Palette 2026 page), with
+// two filled circles in the accent behind the panel. It replaced
 // the duotone photo that melted into the dark hero on 2026-11-29, with the
 // redesign: the hero is a light band now, and a photo fading into it would
 // only look washed out. It stays still.

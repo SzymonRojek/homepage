@@ -138,7 +138,7 @@ test.describe("Header and footer", () => {
     );
   });
 
-  test("the photo is one still image in its own colours on a rounded blue panel, two circles behind it, with no slider or captions", async ({
+  test("the photo is one still image in its own colours on a rounded plum panel, its head above the panel, two circles behind it, with no slider or captions", async ({
     page,
   }) => {
     const photo = page.getByRole("banner").getByRole("img", {
@@ -148,17 +148,47 @@ test.describe("Header and footer", () => {
     // In its own colours: the duotone filter went with the dark hero on
     // 2026-11-29.
     await expect(photo).toHaveCSS("filter", "none");
-    // The panel is the photo's parent: the brand blue (#4B66FE) in both
-    // themes, with the cards' 24px corners, which cut the photo too.
+    // The photo's parent is its frame. The panel is drawn behind the photo
+    // (::before), the muted plum (#574850) with the cards' 24px corners,
+    // from 22% of the frame down; the frame clips the photo to the panel's
+    // sides and its rounded bottom corners and leaves the top open, so the
+    // head rises above the panel, as on the Pinterest Palette 2026 page
+    // (2026-11-30).
     const panel = photo.locator("..");
-    await expect(panel).toHaveCSS("background-color", "rgb(75, 102, 254)");
-    await expect(panel).toHaveCSS("border-top-left-radius", "24px");
-    await expect(panel).toHaveCSS("overflow-x", "hidden");
-    // Behind the panel, in the same frame, two filled circles: a large
-    // orange one (#F99A01) over its top-right corner and a small mint one
-    // (#65FBD2) at its left edge. Decoration, so hidden from screen readers;
+    await expect(panel).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(panel).toHaveCSS(
+      "clip-path",
+      "inset(0px round 0px 0px 24px 24px)",
+    );
+    const drawnPanel = () =>
+      panel.evaluate((frame) => {
+        const before = getComputedStyle(frame, "::before");
+        const box = frame.getBoundingClientRect();
+        return {
+          colour: before.backgroundColor,
+          corners: before.borderTopLeftRadius,
+          // Where the panel starts, as a share of the frame's height.
+          startsAt: Math.round((parseFloat(before.top) / box.height) * 100),
+          reachesTheBottom: parseFloat(before.bottom) === 0,
+          // The photo fills the frame from its top, so the head stands
+          // above the panel's top edge.
+          photoFromTheTop: Math.round(
+            frame.querySelector("img")!.getBoundingClientRect().top - box.top,
+          ),
+        };
+      });
+    await expect.poll(drawnPanel).toEqual({
+      colour: "rgb(87, 72, 80)",
+      corners: "24px",
+      startsAt: 22,
+      reachesTheBottom: true,
+      photoFromTheTop: 0,
+    });
+    // Behind the panel, in the same frame, two filled circles in the accent
+    // (#4D6B14): a large one over the panel's top-right corner and a small
+    // one at its left edge. Decoration, so hidden from screen readers;
     // each hangs out past the panel's edge. The panel stands in from the
-    // photo's column, whose right edge is the content's, so the orange one
+    // photo's column, whose right edge is the content's, so the large one
     // ends inside the content and never runs into the window's edge (the
     // user saw it cut there on 2026-11-30).
     const circles = () =>
@@ -188,7 +218,7 @@ test.describe("Header and footer", () => {
     await expect.poll(circles).toEqual([
       {
         hidden: "true",
-        colour: "rgb(249, 154, 1)",
+        colour: "rgb(77, 107, 20)",
         corners: "50%",
         round: true,
         behind: "-1",
@@ -198,7 +228,7 @@ test.describe("Header and footer", () => {
       },
       {
         hidden: "true",
-        colour: "rgb(101, 251, 210)",
+        colour: "rgb(77, 107, 20)",
         corners: "50%",
         round: true,
         behind: "-1",
@@ -213,9 +243,9 @@ test.describe("Header and footer", () => {
 
   // A box of the right size can still show nothing: the cut-out has to
   // arrive and be drawn for the face to appear. So this reads the pixels on
-  // screen: an empty panel is its own blue from edge to edge, all but its
-  // rounded corners (under 2% of it), and the photo covers far more than
-  // that.
+  // screen: an empty frame shows only the panel's plum and, above the panel
+  // and in its rounded corners, the hero's band, and the photo covers far
+  // more than the rest.
   test("the photo is drawn on screen, not only laid out", async ({ page }) => {
     const photo = page.getByRole("banner").getByRole("img", {
       name: "Szymon Rojek",
@@ -226,14 +256,25 @@ test.describe("Header and footer", () => {
         photo.evaluate((image) => (image as HTMLImageElement).complete),
       )
       .toBe(true);
-    // The colour an empty panel would show, read from the page.
-    const panelColour = await photo
-      .locator("..")
-      .evaluate((panel) => getComputedStyle(panel).backgroundColor);
+    // The two colours an empty frame would show, read from the page: the
+    // panel's, drawn behind the photo, and the hero band's, above the panel.
+    const emptyColours = await photo.locator("..").evaluate((frame) => {
+      let band: Element | null = frame;
+      while (
+        band &&
+        getComputedStyle(band).backgroundColor === "rgba(0, 0, 0, 0)"
+      ) {
+        band = band.parentElement;
+      }
+      return [
+        getComputedStyle(frame, "::before").backgroundColor,
+        getComputedStyle(band!).backgroundColor,
+      ];
+    });
 
     const png = (await photo.screenshot()).toString("base64");
     const photoShare = await page.evaluate(
-      async ([data, panel]) => {
+      async ({ data, empty }) => {
         // Decoded from the bytes themselves, never from a data: address:
         // the built page allows no data: images (the policy in
         // prerender.ts), and a test must not be the reason to widen it.
@@ -254,22 +295,24 @@ test.describe("Header and footer", () => {
           image.width,
           image.height,
         ).data;
-        // A pixel of the photo is one far from the panel's own colour, in
-        // any channel: skin, hair and the jacket all are, by 48 of 255 or
-        // more.
-        const panelChannels = (panel.match(/\d+/g) ?? []).map(Number);
+        // A pixel of the photo is one far from both empty colours, in any
+        // channel: skin, hair and the jacket all are, by 48 of 255 or more.
+        const channels = empty.map((colour) =>
+          (colour.match(/\d+/g) ?? []).map(Number),
+        );
+        const farFrom = (index: number, colour: number[]) =>
+          Math.max(
+            Math.abs(pixels[index] - colour[0]),
+            Math.abs(pixels[index + 1] - colour[1]),
+            Math.abs(pixels[index + 2] - colour[2]),
+          ) > 48;
         let drawn = 0;
         for (let index = 0; index < pixels.length; index += 4) {
-          const furthest = Math.max(
-            Math.abs(pixels[index] - panelChannels[0]),
-            Math.abs(pixels[index + 1] - panelChannels[1]),
-            Math.abs(pixels[index + 2] - panelChannels[2]),
-          );
-          if (furthest > 48) drawn++;
+          if (channels.every((colour) => farFrom(index, colour))) drawn++;
         }
         return drawn / (pixels.length / 4);
       },
-      [png, panelColour],
+      { data: png, empty: emptyColours },
     );
 
     expect(photoShare, "share of the panel the photo covers").toBeGreaterThan(
@@ -326,10 +369,10 @@ test.describe("Header and footer", () => {
   });
 
   // The footer's button is the reference page's footer button: white with
-  // black words, the brand blue with white words under the pointer. The
-  // squares beside the © line take the same blue as an edge, with a white
-  // icon. All of it fades over 0.3 s (2026-11-30).
-  test("the footer's button and squares take the brand blue under the pointer @desktop", async ({
+  // black words, the muted plum (#574850) with white words under the
+  // pointer. The squares beside the © line take the same plum as an edge,
+  // with a white icon. All of it fades over 0.3 s (2026-11-30).
+  test("the footer's button and squares take the muted plum under the pointer @desktop", async ({
     page,
   }) => {
     const footer = page.getByRole("contentinfo");
@@ -343,25 +386,24 @@ test.describe("Header and footer", () => {
     ];
 
     await expect(copy).toHaveCSS("background-color", "rgb(255, 255, 255)");
-    await expect(copy).toHaveCSS("color", "rgb(0, 0, 0)");
+    // Plum Noir words on white (brand.onLight): they were white on white
+    // for a moment on 2026-11-30, when the palette changed.
+    await expect(copy).toHaveCSS("color", "rgb(30, 18, 24)");
     await copy.hover();
-    await expect(copy).toHaveCSS("background-color", "rgb(75, 102, 254)");
-    await expect(copy).toHaveCSS("border-top-color", "rgb(75, 102, 254)");
+    await expect(copy).toHaveCSS("background-color", "rgb(87, 72, 80)");
+    await expect(copy).toHaveCSS("border-top-color", "rgb(87, 72, 80)");
     await expect(copy).toHaveCSS("color", "rgb(255, 255, 255)");
 
     for (const square of squares) {
-      await expect(square).not.toHaveCSS(
-        "border-top-color",
-        "rgb(75, 102, 254)",
-      );
+      await expect(square).not.toHaveCSS("border-top-color", "rgb(87, 72, 80)");
       await square.hover();
-      await expect(square).toHaveCSS("border-top-color", "rgb(75, 102, 254)");
+      await expect(square).toHaveCSS("border-top-color", "rgb(87, 72, 80)");
       await expect(square).toHaveCSS("color", "rgb(255, 255, 255)");
     }
   });
 
   // Chromium only: WebKit cannot be granted clipboard-read, and reading the
-  // clipboard back is the whole point. Both the mint pill and the live region
+  // clipboard back is the whole point. Both the olive pill and the live region
   // can announce a copy that never happened, which is the bug this catches.
   test("the footer's button really copies the address @chromium", async ({
     page,

@@ -28,10 +28,10 @@ test.describe("How I test", () => {
     await expect(
       section.getByRole("article", { name: "Beyond the obvious bugs" }),
     ).toContainText("walked through tricky cases with the developer");
-    // "obvious" is marked by its colour alone, the brand blue: no marker
+    // "obvious" is marked by its colour alone, the olive accent: no marker
     // stands behind it since 2026-11-29.
     const marked = story.getByText("obvious", { exact: true });
-    await expect(marked).toHaveCSS("color", "rgb(75, 102, 254)");
+    await expect(marked).toHaveCSS("color", "rgb(77, 107, 20)");
     await expect(marked).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 
     // The first section, right under the hero, since 2026-11-27.
@@ -40,7 +40,7 @@ test.describe("How I test", () => {
     ).toHaveText("How I test");
   });
 
-  test("marks each stage with a blue arrow and each point with a mint tick, in both themes", async ({
+  test("marks each stage with a plum arrow and each point with an accent tick, in both themes", async ({
     page,
   }) => {
     await page.goto("./");
@@ -79,20 +79,37 @@ test.describe("How I test", () => {
           tickColumn: getComputedStyle(point).gridTemplateColumns,
         };
       });
-    // White on the brand blue, and navy on mint, the green of a passing
-    // test: a bare mint tick could not be read on the white band. The same
-    // in both themes.
+    // White on the muted plum, and the accent's tick, the green of a passing
+    // test: white on the olive in the light theme, plum black on Wasabi in
+    // the dark, where the arrow's plum steps down to the dark lines'. Each
+    // theme has its own since 2026-11-30.
     const expected = {
       arrow: {
-        background: "rgb(75, 102, 254)",
+        background: "rgb(87, 72, 80)",
         color: "rgb(255, 255, 255)",
         width: "34px",
         height: "34px",
         radius: "50%",
       },
       tick: {
-        background: "rgb(101, 251, 210)",
-        color: "rgb(0, 28, 74)",
+        background: "rgb(77, 107, 20)",
+        color: "rgb(255, 255, 255)",
+        width: "20px",
+        height: "20px",
+        radius: "50%",
+      },
+    };
+    const expectedDark = {
+      arrow: {
+        background: "rgb(58, 43, 52)",
+        color: "rgb(255, 255, 255)",
+        width: "34px",
+        height: "34px",
+        radius: "50%",
+      },
+      tick: {
+        background: "rgb(217, 228, 54)",
+        color: "rgb(20, 14, 18)",
         width: "20px",
         height: "20px",
         radius: "50%",
@@ -107,9 +124,9 @@ test.describe("How I test", () => {
     await themeSwitch(page).click();
     await expect(page.locator("body")).toHaveCSS(
       "background-color",
-      "rgb(6, 13, 49)",
+      "rgb(20, 14, 18)",
     );
-    expect(await marks()).toMatchObject(expected);
+    expect(await marks()).toMatchObject(expectedDark);
   });
 
   test("starts the bug level with the section's first line", async ({

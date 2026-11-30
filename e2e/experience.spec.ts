@@ -31,20 +31,20 @@ test.describe("Experience", () => {
       .locator("mark")
       .filter({ hasText: "data migration" });
     await expect(marked).toBeVisible();
-    // Marked by their colour alone, the brand blue: no marker stands behind
-    // the words since 2026-11-29.
-    await expect(marked).toHaveCSS("color", "rgb(75, 102, 254)");
+    // Marked by their colour alone, the olive accent: no marker stands
+    // behind the words since 2026-11-29.
+    await expect(marked).toHaveCSS("color", "rgb(77, 107, 20)");
     await expect(marked).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   });
 
-  test("sets the job on the lavender band, the period as a label and the points on orange dots", async ({
+  test("sets the job on the plum-tinted band, the period as a label and the points on olive dots", async ({
     page,
   }) => {
     const experience = page.getByRole("region", { name: "Experience" });
 
     await expect(experience).toHaveCSS(
       "background-color",
-      "rgb(238, 240, 255)",
+      "rgb(241, 237, 240)",
     );
     // The period is a small rounded label in the card colour, no longer
     // bold.
@@ -67,7 +67,7 @@ test.describe("Experience", () => {
         return { backgroundColor, borderTopLeftRadius, height, width };
       });
     expect(dot).toEqual({
-      backgroundColor: "rgb(249, 154, 1)",
+      backgroundColor: "rgb(77, 107, 20)",
       borderTopLeftRadius: "50%",
       height: "10px",
       width: "10px",

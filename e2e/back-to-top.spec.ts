@@ -185,10 +185,10 @@ test.describe("Back to top", () => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("./");
     await scrollTo(page, 0.5);
-    // Light: the dark blue (#162BA2) with a white arrow and ring.
+    // Light: the olive (#4D6B14) with a white arrow and ring.
     await expect(backToTop(page)).toHaveCSS(
       "background-color",
-      "rgb(22, 43, 162)",
+      "rgb(77, 107, 20)",
     );
     await expect(backToTop(page)).toHaveCSS("color", "rgb(255, 255, 255)");
 
@@ -197,11 +197,11 @@ test.describe("Back to top", () => {
     await themeSwitch(page).click();
     await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "true");
     await scrollTo(page, 0.5);
-    // Dark: the soft blue (#A9B6FF) with a navy arrow and ring.
+    // Dark: Wasabi (#D9E436) with a plum-black arrow and ring.
     await expect(backToTop(page)).toHaveCSS(
       "background-color",
-      "rgb(169, 182, 255)",
+      "rgb(217, 228, 54)",
     );
-    await expect(backToTop(page)).toHaveCSS("color", "rgb(0, 28, 74)");
+    await expect(backToTop(page)).toHaveCSS("color", "rgb(20, 14, 18)");
   });
 });
