@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect, themeSwitch } from "./fixtures";
 
 test.describe("How I use AI", () => {
   test("is the second section, under How I test", async ({ page }) => {
@@ -52,32 +52,89 @@ test.describe("How I use AI", () => {
     );
   });
 
-  test("steps down from the hero instead of jumping, in both themes", async ({
+  test("is the page's one strong band, under How I test on the page's own colour, in both themes", async ({
     page,
   }) => {
     await page.goto("./");
 
-    const bandOf = (name: string) =>
-      page
-        .getByRole("region", { name })
-        .evaluate((section) => getComputedStyle(section).backgroundColor);
+    const band = (name: string) => page.getByRole("region", { name });
 
-    // Light: the first band is the page's own sand, so a light theme looks
-    // light and the bands alternate perfectly from there down (sand, white,
-    // sand, white, sand, white), every inner seam 1.19:1. The two sections
-    // swapped places on 2026-11-27 and their bands with them.
-    expect(await bandOf("How I test")).toBe("rgb(244, 234, 214)");
-    expect(await bandOf("How I use AI")).toBe("rgb(255, 255, 255)");
+    // Light: How I test is the page's own white, right under the lavender
+    // hero, and this section is the brand blue, the one strong band on the
+    // page (the redesign of 2026-11-29; until then sand over white).
+    await expect(band("How I test")).toHaveCSS(
+      "background-color",
+      "rgb(255, 255, 255)",
+    );
+    await expect(band("How I use AI")).toHaveCSS(
+      "background-color",
+      "rgb(75, 102, 254)",
+    );
 
-    await page.getByRole("button", { name: "Dark mode" }).click();
+    await themeSwitch(page).click();
     await expect(page.locator("body")).toHaveCSS(
       "background-color",
-      "rgb(11, 21, 19)",
+      "rgb(6, 13, 49)",
     );
-    // Dark: the first band is a shade between the hero above and How I use
-    // AI below, which is the deep green in this theme.
-    expect(await bandOf("How I test")).toBe("rgb(14, 42, 38)");
-    expect(await bandOf("How I use AI")).toBe("rgb(18, 60, 55)");
+    // Dark: How I test is the page's own navy, and this band the dark blue.
+    await expect(band("How I test")).toHaveCSS(
+      "background-color",
+      "rgb(6, 13, 49)",
+    );
+    await expect(band("How I use AI")).toHaveCSS(
+      "background-color",
+      "rgb(22, 43, 162)",
+    );
+  });
+
+  test("sets the agent's side straight on the band and mine on a card", async ({
+    page,
+  }) => {
+    await page.goto("./");
+
+    const section = page.getByRole("region", { name: "How I use AI" });
+    const table = section.getByRole("table");
+    const firstPair = table
+      .getByRole("row")
+      .filter({ hasText: "I built this one" });
+    const agent = firstPair.getByRole("cell").first();
+    // The card is the element that holds my answer, inside my cell.
+    const card = firstPair.getByText("so I built it: the agent instructions");
+    const lead = firstPair.getByRole("strong");
+    const marked = section.getByText("mine", { exact: true });
+    const columnName = table.getByRole("columnheader", { name: "The agent" });
+
+    // Every word on the band is white at full strength: on the light
+    // theme's blue it is 4.53:1, so nothing there may be muted.
+    await expect(agent).toHaveCSS("color", "rgb(255, 255, 255)");
+    // The column names are small and semibold in the page's own face, no
+    // longer monospace capitals.
+    await expect(columnName).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(columnName).toHaveCSS("font-size", "14px");
+    await expect(columnName).toHaveCSS("font-weight", "600");
+    await expect(columnName).toHaveCSS("text-transform", "none");
+    await expect(columnName).toHaveCSS("font-family", /Poppins/);
+    await expect(columnName).not.toHaveCSS("font-family", /mono/i);
+    // "mine" in the big line stands on a block of mint, with navy letters.
+    await expect(marked).toHaveCSS("display", "inline-block");
+    await expect(marked).toHaveCSS("background-color", "rgb(101, 251, 210)");
+    await expect(marked).toHaveCSS("color", "rgb(0, 28, 74)");
+    // My side: a white card with the page's own ink, rounded like every
+    // card, and no rule down its left edge any more.
+    await expect(card).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(card).toHaveCSS("color", "rgb(0, 0, 0)");
+    await expect(card).toHaveCSS("border-top-left-radius", "24px");
+    await expect(card).toHaveCSS("border-left-width", "0px");
+    await expect(lead).toHaveCSS("color", "rgb(0, 28, 74)");
+
+    await themeSwitch(page).click();
+    // Dark: the card takes the page's own navy, on the dark-blue band.
+    await expect(card).toHaveCSS("background-color", "rgb(6, 13, 49)");
+    await expect(card).toHaveCSS("color", "rgb(230, 233, 251)");
+    await expect(lead).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(agent).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(marked).toHaveCSS("background-color", "rgb(101, 251, 210)");
+    await expect(marked).toHaveCSS("color", "rgb(0, 28, 74)");
   });
 
   test("@mobile stacks each pair, with its column name above it", async ({
@@ -97,5 +154,20 @@ test.describe("How I use AI", () => {
     // The headings are off screen when stacked, so each cell carries its own.
     await expect(agent).toHaveAttribute("data-column", "The agent");
     await expect(me).toHaveAttribute("data-column", "Me");
+    // The label is small and semibold in the band's white and the page's
+    // own face: no monospace capitals since 2026-11-29.
+    const label = await agent.evaluate((cell) => {
+      const { color, fontFamily, fontSize, fontWeight, textTransform } =
+        getComputedStyle(cell, "::before");
+      return { color, fontFamily, fontSize, fontWeight, textTransform };
+    });
+    expect(label).toMatchObject({
+      color: "rgb(255, 255, 255)",
+      fontSize: "14px",
+      fontWeight: "600",
+      textTransform: "none",
+    });
+    expect(label.fontFamily).toContain("Poppins");
+    expect(label.fontFamily).not.toMatch(/mono/i);
   });
 });

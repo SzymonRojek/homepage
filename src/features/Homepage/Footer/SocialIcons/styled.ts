@@ -12,7 +12,10 @@ export const List = styled.ul`
 export const Item = styled.li``;
 
 // Small squares like the theme switch beside them, with the icon in the
-// muted cream of the © line beside them, so they stay quiet until hovered.
+// muted colour of the © line beside them, so they stay quiet until hovered.
+// Under the pointer they take the copy button's edge, the brand blue (3.6:1
+// against the footer), and a white icon, fading over 0.3 s as it does (the
+// user, 2026-11-30; mint until then).
 export const Link = styled.a`
   display: grid;
   place-items: center;
@@ -23,12 +26,16 @@ export const Link = styled.a`
   border: 1px solid ${({ theme }) => theme.colors.brand.quietBorder};
   border-radius: ${({ theme }) => theme.borderRadiusSmall};
   transition:
-    color 0.2s,
-    border-color 0.2s;
+    color 0.3s ease-in,
+    border-color 0.3s ease-in;
 
   &:hover {
-    color: ${({ theme }) => theme.colors.brand.accent};
-    border-color: ${({ theme }) => theme.colors.brand.accent};
+    color: ${({ theme }) => theme.colors.brand.text};
+    border-color: ${({ theme }) => theme.colors.brand.photo};
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 `;
 

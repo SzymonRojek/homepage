@@ -1,22 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { footerId, footerLinksId } from "../Footer/ids";
-import {
-  floorHeight,
-  restsAboveFooter,
-  scrollProgress,
-  showAfter,
-} from "./progress";
+import { footerId } from "../Footer/ids";
+import { footerInView, scrollProgress, showAfter } from "./progress";
 import { Link, Ring, Track, Progress, Arrow, ringLength } from "./styled";
 
 // A round link back to the top, fixed on the right once the page has moved.
 // Its edge is a ring that fills as the page scrolls, so a visitor sees how
-// far down they are. At the end of the page it rests above the footer (or,
-// in a short window, above the footer's last line), so it never covers the
-// GitHub and LinkedIn icons or the theme switch.
+// far down they are. It goes again as soon as the footer comes into the
+// window, and returns when the page has scrolled back up past it, so it
+// never covers the GitHub and LinkedIn icons or the theme switch.
 // The build renders it hidden and empty; the browser fills it in an effect,
-// so the static copy and the first render agree. The ring and the place are
-// written straight to the elements, not through state: they change on every
-// frame of a scroll, and only "shown" needs React.
+// so the static copy and the first render agree. The ring is written
+// straight to the element, not through state: it changes on every frame of
+// a scroll, and only "shown" needs React.
 export const BackToTop = () => {
   const linkRef = useRef<HTMLAnchorElement>(null);
   const progressRef = useRef<SVGCircleElement>(null);
@@ -42,21 +37,10 @@ export const BackToTop = () => {
       ring.style.strokeDashoffset = String(ringLength * (1 - progress));
 
       const footer = document.getElementById(footerId);
-      const floor =
-        footer &&
-        restsAboveFooter(
-          footer.offsetHeight,
-          link.offsetHeight,
-          window.innerHeight,
-        )
-          ? footer
-          : document.getElementById(footerLinksId);
-      const under = floor
-        ? floorHeight(floor.getBoundingClientRect().top, window.innerHeight)
-        : 0;
-      link.style.setProperty("--floor", `${under}px`);
-
-      setShown(window.scrollY > showAfter);
+      const overFooter =
+        footer !== null &&
+        footerInView(footer.getBoundingClientRect().top, window.innerHeight);
+      setShown(window.scrollY > showAfter && !overFooter);
     };
 
     // One update a frame, however many scroll events arrive in it.

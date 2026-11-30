@@ -17,7 +17,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       const scan = async () => {
         // Text still fading in (the site's CI gates tick in one by one as they
         // come into view) reads as too faint mid-way; axe checks it once in
-        // place. Endless ones, such as the top bar's pulsing dot, are left.
+        // place. An endless one would never finish, so it is left out (the
+        // page has none since the top bar's pulsing dot went, 2026-11-29).
         await page.evaluate(() =>
           Promise.all(
             document
@@ -32,7 +33,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         );
         const { violations } = await new AxeBuilder({ page })
           // Label in Name (WCAG 2.5.3): a control's accessible name has to
-          // contain the words on it, so a visitor who says "Contact" reaches
+          // contain the words on it, so a visitor who says "Hire me" reaches
           // the right one. axe calls the rule experimental and leaves it off
           // unless asked for, and it is the rule that would have caught the
           // footer button named "Email me" over an address.

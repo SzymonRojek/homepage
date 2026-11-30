@@ -14,18 +14,17 @@ export const howITest = {
   // before the method. No systems, no figures.
   story: {
     title: "Beyond the obvious bugs",
-    // The word in the title set in yellow.
+    // The word in the title set in the brand blue.
     highlight: "obvious",
     // Shortened on 2026-10-17 from two paragraphs, keeping all three points:
     // bugs in the stored procedures, reading them against the requirements
     // and mapping documents, and going through cases with the developers.
-    // The case now leads it (2026-10-23): the hero promises "I don't stop at
-    // green", and one report that ran and was still wrong proves it better
-    // than the approach does. It moved up from the last point of the third
-    // stage, so each fact still lives in one place. No client, no system, no
-    // figures.
+    // A case led it from 2026-10-23 ("A report that ran and produced its
+    // numbers was still missing accounts: one misspelt word in a WHERE
+    // clause.") until 2026-11-30, when the user had that sentence removed:
+    // don't put it back unless he asks. No client, no system, no figures.
     paragraphs: [
-      "A report that ran and produced its numbers was still missing accounts: one misspelt word in a WHERE clause. I've found bugs not only in the migrated data but in the stored procedures that move it. When there was no data to test yet, I read them against the requirements and mapping documents, questioned the solution designers, and walked through tricky cases with the developer who wrote them.",
+      "I've found bugs not only in the migrated data but in the stored procedures that move it. When there was no data to test yet, I read them against the requirements and mapping documents, questioned the solution designers, and walked through tricky cases with the developer who wrote them.",
     ],
   },
   // Shortened on 2026-10-17 from a paragraph each into a line and a few

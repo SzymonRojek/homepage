@@ -24,21 +24,21 @@ export const programmingSkills = [
   "REST APIs",
 ];
 
-// The kinds of testing I do, as one line under the four groups: the terms a
-// recruiter and their filter search for, which the groups above never named.
-// Data first since 2026-11-27, with the four a data tester is searched by.
+// The kinds of testing I have done, as tags under the four groups: the
+// terms a recruiter and their filter search for. Only these six since
+// 2026-11-30, in the user's own order and words: the data ones that led the
+// list from 2026-11-27 (ETL, Data migration, Database, Data quality, BI
+// report) are named where they belong instead, ETL, migration and database
+// testing in the Testing list above, data quality in How I test and the
+// Power BI reports in Experience. "End-to-end (E2E)": recruiters search for
+// both spellings.
 export const testTypes = [
-  "ETL",
-  "Data migration",
-  "Database",
-  "Data quality",
-  "BI report",
   "Functional",
   "Regression",
-  "System integration",
-  "API",
-  "End-to-end",
+  "Integration",
   "Accessibility",
+  "End-to-end (E2E)",
+  "API",
 ];
 
 export const tools = [

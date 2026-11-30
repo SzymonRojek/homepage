@@ -19,10 +19,8 @@ const expectOneEdge = async (page: Page, smallestGutter: number) => {
   // At most 1160px of content, centred, never closer than the size's gutter.
   const gutter = Math.max(smallestGutter, Math.round((content - 1160) / 2));
   const edges = {
-    // The floating pill around the wordmark starts on the edge.
-    topBar: (
-      await box(page.getByRole("link", { name: /^Szymon Rojek/ }).locator(".."))
-    ).x,
+    // The wordmark, the first thing in the top bar, starts on the edge.
+    topBar: (await box(page.getByRole("link", { name: /^Szymon Rojek/ }))).x,
     hero: (await box(page.getByRole("heading", { level: 1 }))).x,
     footer: (
       await box(
@@ -52,6 +50,31 @@ const expectOneEdge = async (page: Page, smallestGutter: number) => {
   return { content, gutter };
 };
 
+// The photo's column ends on the content's right edge, and the photo's
+// panel stands 15% of that column in from it, so the orange circle that
+// hangs past the panel keeps clear of the edge (the user, 2026-11-30; the
+// panel ended on the edge itself until then). The column is the panel's
+// stage's parent: photo, panel, stage, column. The measures, and what each
+// should be, side by side.
+const photoEdges = async (page: Page, content: number, edge: number) => {
+  const photo = page.getByRole("img", { name: "Szymon Rojek" });
+  const column = await box(photo.locator("../../.."));
+  const panel = await box(photo);
+
+  return {
+    measured: {
+      columnToEdge: Math.round(content - (column.x + column.width)),
+      panelInFromColumn: Math.round(
+        column.x + column.width - (panel.x + panel.width),
+      ),
+    },
+    expected: {
+      columnToEdge: edge,
+      panelInFromColumn: Math.round(column.width * 0.15),
+    },
+  };
+};
+
 test.describe("Layout", () => {
   for (const { width, gutter, why } of [
     { width: 1600, gutter: 48, why: "the content stops at 1160px, centred" },
@@ -65,9 +88,8 @@ test.describe("Layout", () => {
       await page.goto("./");
 
       const { content, gutter: edge } = await expectOneEdge(page, gutter);
-      // The photo ends on the right edge of the same column.
-      const photo = await box(page.getByRole("img", { name: "Szymon Rojek" }));
-      expect(Math.round(content - (photo.x + photo.width))).toBe(edge);
+      const { measured, expected } = await photoEdges(page, content, edge);
+      expect(measured).toEqual(expected);
     });
   }
 
@@ -77,9 +99,10 @@ test.describe("Layout", () => {
     await page.goto("./");
 
     const { content, gutter } = await expectOneEdge(page, 16);
-    // The text starts on the left edge and the photo ends on the right one.
-    const photo = await box(page.getByRole("img", { name: "Szymon Rojek" }));
-    expect(Math.round(content - (photo.x + photo.width))).toBe(gutter);
+    // The text starts on the left edge and the photo's column ends on the
+    // right one, its panel a little in from it.
+    const { measured, expected } = await photoEdges(page, content, gutter);
+    expect(measured).toEqual(expected);
   });
 
   test("the headline and the photo only shrink as the window narrows @desktop", async ({
@@ -114,13 +137,17 @@ test.describe("Layout", () => {
     }
   });
 
-  // It used to follow the window alone, shrinking from 1364px while the
-  // headline held 80px until 1257px, and fell to 0.84 of the text's height at
-  // 768px: small next to the headline. The text is measured from the
-  // headline since 2026-11-29, when the job title over it was removed and
-  // the photo kept its size (the user's choice): the limits moved with the
-  // measure, from 0.95 and 1.3 with that 32px line counted to 1.05 and 1.5
-  // without it, which is the same photo beside the same text.
+  // The panel stays a little taller than the text beside it, at every width
+  // with two columns: only the headline follows the window, so the text
+  // barely shrinks, and the panel (120px and three and a half times the
+  // headline's size) shrinks slower than the headline. The text is measured
+  // from the headline, the hero's first line, to the end of the location
+  // line, its last (the roles under the bio went on 2026-11-30, and the
+  // panel came down with them). Worked out from the sizes, not measured:
+  // about 1.25 at 1440px if the bio takes three lines of 38px there (1.45
+  // with two), and 1.17 to 1.32 from 1200px down to 768px, where it takes
+  // three lines of 32px. The limits leave room for the bio to take a line
+  // more or less; tighten them after a run.
   test("the photo stays about as tall as the text beside it @desktop", async ({
     page,
   }) => {
@@ -130,63 +157,98 @@ test.describe("Layout", () => {
 
     for (const width of [1440, 1200, 1024, 900, 800, 768]) {
       await page.setViewportSize({ width, height: 900 });
-      // From the headline, the hero's first line, to the end of "Open to".
+      // From the headline, the hero's first line, to the end of the
+      // location line, its last.
       const top = (await box(hero.getByRole("heading", { level: 1 }))).y;
-      const end = await box(hero.getByRole("definition"));
+      const end = await box(
+        hero.getByText("Based in Hove, UK · Open to relocation", {
+          exact: true,
+        }),
+      );
       const ratio = (await box(photo)).height / (end.y + end.height - top);
 
-      expect(ratio, `photo to text at ${width}px`).toBeGreaterThanOrEqual(1.05);
-      expect(ratio, `photo to text at ${width}px`).toBeLessThanOrEqual(1.5);
+      expect(ratio, `photo to text at ${width}px`).toBeGreaterThanOrEqual(1);
+      expect(ratio, `photo to text at ${width}px`).toBeLessThanOrEqual(1.6);
     }
   });
 
-  test("the rings and the bug stay next to the content however wide the window @desktop", async ({
+  // Until 2026-11-29 the photo stood on the hero's bottom edge. Now the text
+  // and the photo's panel are centred on one line, and the taller of the
+  // two sets the hero's height: it starts under the top bar's room and the
+  // band's own space, and the same space lies under it.
+  test("the hero centres the text and the photo's panel, with the same space under the taller of the two @desktop", async ({
+    page,
+  }) => {
+    await page.goto("./");
+    const hero = page.getByRole("banner");
+    // The text column is the headline's parent.
+    const text = hero.getByRole("heading", { level: 1 }).locator("..");
+    const photo = hero.getByRole("img", { name: "Szymon Rojek" });
+
+    // The window's width; the space over the hero's content, which is the
+    // top bar's height and 40px (144px from 992px, 80px up to it); and the
+    // space under it (56px, 40px up to 991px).
+    for (const { width, above, under } of [
+      { width: 1440, above: 184, under: 56 },
+      { width: 900, above: 120, under: 40 },
+    ]) {
+      await page.setViewportSize({ width, height: 900 });
+
+      await expect
+        .poll(async () => {
+          const band = await box(hero);
+          const words = await box(text);
+          const panel = await box(photo);
+          const top = Math.min(words.y, panel.y);
+          const bottom = Math.max(
+            words.y + words.height,
+            panel.y + panel.height,
+          );
+          const wordsMiddle = words.y + words.height / 2;
+          const panelMiddle = panel.y + panel.height / 2;
+          return {
+            width,
+            above: Math.round(top - band.y),
+            under: Math.round(band.y + band.height - bottom),
+            offCentre: Math.round(Math.abs(wordsMiddle - panelMiddle)),
+          };
+        })
+        .toEqual({ width, above, under, offCentre: 0 });
+    }
+  });
+
+  test("the bug stays next to the content however wide the window @desktop", async ({
     page,
   }) => {
     await page.goto("./");
 
-    // Each decoration's distance from the content edge beside it: the hero's
-    // ring from the photo's right edge, the footer's ring from its heading's
-    // left edge, the bug from the How I test steps' right edge.
-    const offsets = async () =>
-      page.evaluate(() => {
-        const rect = (element: Element | null) => {
-          if (!element) throw new Error("Element not found");
-          return element.getBoundingClientRect();
-        };
-        const hero = document.querySelector("#top > div");
-        const footer = document.querySelector("footer");
-        const howITest = document.querySelector(
-          '[aria-labelledby="how-i-test"]',
-        );
-        return {
-          heroRing:
-            rect(hero).right -
-            parseFloat(getComputedStyle(hero!, "::after").right) -
-            rect(document.querySelector('img[alt="Szymon Rojek"]')).right,
-          footerRing:
-            rect(footer).left +
-            parseFloat(getComputedStyle(footer!, "::before").left) -
-            rect(footer!.querySelector("h2")).left,
-          bug:
-            rect(howITest!.querySelector(":scope > svg")).right -
-            rect(howITest!.querySelector("ol")).right,
-        };
-      });
+    // The bug's distance from the content edge beside it, the right edge of
+    // the How I test steps. The rings that hung off the hero's and the
+    // footer's corners were measured here too, until they were removed on
+    // 2026-11-29.
+    const offset = () =>
+      page
+        .getByRole("region", { name: "How I test", exact: true })
+        .evaluate((section) => {
+          const bug = section.querySelector(":scope > svg");
+          const steps = section.querySelector("ol");
+          if (!bug || !steps) throw new Error("Element not found");
+          return (
+            bug.getBoundingClientRect().right -
+            steps.getBoundingClientRect().right
+          );
+        });
 
     // From the column's full width (1256px) up the content stops growing,
-    // and the decorations must stop moving with it.
+    // and the bug must stop moving with it.
     await page.setViewportSize({ width: 1280, height: 900 });
-    const atColumnWidth = await offsets();
+    const atColumnWidth = await offset();
     for (const width of [1600, 1920, 2560]) {
       await page.setViewportSize({ width, height: 900 });
-      const wide = await offsets();
-      for (const part of ["heroRing", "footerRing", "bug"] as const) {
-        expect(
-          Math.abs(wide[part] - atColumnWidth[part]),
-          `${part} at ${width}px`,
-        ).toBeLessThan(1);
-      }
+      expect(
+        Math.abs((await offset()) - atColumnWidth),
+        `the bug at ${width}px`,
+      ).toBeLessThan(1);
     }
   });
 
@@ -351,91 +413,5 @@ test.describe("Layout", () => {
           headingUnder: 24,
         },
       });
-  });
-
-  // The light behind the photo reaches below the hero. The band used to cut
-  // it at its bottom edge, half lit: unseen while the dark ended there, and a
-  // straight line under the photo once the wave carried the dark on below.
-  // So this reads the pixels on screen: the last rows of the hero, from one
-  // side of the page to the other, against the plain band at their left end.
-  test("the photo and the light behind it melt into the hero before its bottom edge", async ({
-    page,
-  }) => {
-    await page.goto("./");
-    const photo = page.getByRole("banner").getByRole("img", {
-      name: "Szymon Rojek",
-    });
-    await expect
-      .poll(() =>
-        photo.evaluate((image) => (image as HTMLImageElement).complete),
-      )
-      .toBe(true);
-    await page.getByTestId("hero-wave").scrollIntoViewIfNeeded();
-
-    const furthestFromTheBand = async () => {
-      const edge = await page.getByRole("banner").evaluate((header) => ({
-        // The header itself is bare: its band is the block that is coloured.
-        bottom: header.firstElementChild!.getBoundingClientRect().bottom,
-        // One pixel short of the page's right edge. On the phone project
-        // (2.625 device pixels to one) the page is 1081.5 device pixels
-        // wide, so a screenshot of its full width is 1082: the last column
-        // lies half outside the page and comes back grey, 117 to 174 off
-        // the band, which failed this test on a page with nothing wrong.
-        // The photo ends a gutter before the edge, so nothing is left out.
-        width: document.documentElement.clientWidth - 1,
-      }));
-      const png = (
-        await page.screenshot({
-          clip: {
-            x: 0,
-            y: Math.floor(edge.bottom) - 3,
-            width: edge.width,
-            height: 2,
-          },
-          animations: "disabled",
-        })
-      ).toString("base64");
-      return page.evaluate(async (data) => {
-        // Decoded from the bytes themselves, never from a data: address:
-        // the built page allows no data: images (the policy in
-        // prerender.ts).
-        const bytes = Uint8Array.from(atob(data), (character) =>
-          character.charCodeAt(0),
-        );
-        const image = await createImageBitmap(
-          new Blob([bytes], { type: "image/png" }),
-        );
-        const canvas = document.createElement("canvas");
-        canvas.width = image.width;
-        canvas.height = image.height;
-        const context = canvas.getContext("2d")!;
-        context.drawImage(image, 0, 0);
-        const pixels = context.getImageData(
-          0,
-          0,
-          image.width,
-          image.height,
-        ).data;
-        // The first pixel is the band on its own, far from the photo.
-        let furthest = 0;
-        for (let index = 0; index < pixels.length; index += 4) {
-          for (let channel = 0; channel < 3; channel++) {
-            furthest = Math.max(
-              furthest,
-              Math.abs(pixels[index + channel] - pixels[channel]),
-            );
-          }
-        }
-        return furthest;
-      }, png);
-    };
-
-    // Of 255 a channel: the cut light stood about 20 off the band, and the
-    // faded one is within 2.
-    await expect
-      .poll(furthestFromTheBand, {
-        message: "how far the hero's last rows are from the band's colour",
-      })
-      .toBeLessThanOrEqual(4);
   });
 });

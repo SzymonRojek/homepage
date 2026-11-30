@@ -17,8 +17,21 @@ test.describe("Header and footer", () => {
     );
     const brand = page.getByRole("link", { name: /^Szymon Rojek/ });
     await expect(brand).toBeVisible();
-    // Only the name, with no job title.
-    await expect(brand).toHaveText("Szymon Rojek");
+    // Only the name, with no job title, and the link itself carries it: on
+    // screen the wordmark is a drawing, "Szymon" over "Rojek" with the long
+    // stroke of the y running down into the R, so the link holds no words
+    // for a screen reader to read a second time.
+    await expect(brand).toHaveAccessibleName("Szymon Rojek");
+    await expect(brand).toHaveText("");
+    // Two lines, not one, and neither stretched nor squeezed: the drawing
+    // is 3964 by 1898 in its file, about 2.1 times as wide as it is tall, and
+    // the link is exactly its size.
+    await expect
+      .poll(async () => {
+        const { width, height } = (await brand.boundingBox())!;
+        return Math.round((width / height) * 10) / 10;
+      })
+      .toBe(2.1);
     await expect(headline).toBeVisible();
     // No line with the title over the headline (removed on 2026-11-29): it
     // is only in the hidden start of the h1.
@@ -27,26 +40,29 @@ test.describe("Header and footer", () => {
     ).toHaveCount(0);
   });
 
-  test("tells recruiters at a glance which roles I'm open to", async ({
+  test("tells recruiters at a glance where I am, with no roles line", async ({
     page,
   }) => {
     const header = page.getByRole("banner");
 
-    await expect(header.getByRole("term")).toHaveText("Open to");
-    await expect(header.getByRole("definition")).toHaveText(
-      "Data QA and Test Automation roles",
-    );
+    // "Open to" over "Data QA and Test Automation roles" stood under the bio
+    // until 2026-11-30, when the user had the block taken off the hero.
+    await expect(header.getByRole("term")).toHaveCount(0);
+    await expect(header.getByRole("definition")).toHaveCount(0);
+    await expect(header.getByText(/Test Automation roles/)).toHaveCount(0);
     // Where I am and that I would move, back in the hero on 2026-11-10 after
     // a review found the page said it nowhere a reader could see.
     await expect(
-      header.getByText(
-        "Based in Hove, UK · Open to relocation · Available from 2 January 2027",
-      ),
+      header.getByText("Based in Hove, UK · Open to relocation", {
+        exact: true,
+      }),
     ).toBeVisible();
-    // Trimmed to those two facts: no right-to-work claim on the page.
+    // Those two facts and no more: no right-to-work claim on the page, and
+    // no day I can start (it closed the line until 2026-11-30).
     await expect(header.getByText(/right to work/i)).toHaveCount(0);
+    await expect(header.getByText(/available from/i)).toHaveCount(0);
     await expect(
-      header.getByText(/^4 years testing financial data/),
+      header.getByText(/^Four years testing financial data/),
     ).toBeVisible();
     await expect(header.getByRole("list", { name: "Key skills" })).toHaveCount(
       0,
@@ -54,15 +70,13 @@ test.describe("Header and footer", () => {
   });
 
   test("has contact links in the top bar and the footer", async ({ page }) => {
-    // The hero has no contact link: that lives in the top bar and the
-    // footer. Its one link goes down to the recommendations (2026-11-21).
-    const heroLinks = page.getByRole("banner").getByRole("link");
-    await expect(heroLinks).toHaveCount(1);
-    await expect(heroLinks).toHaveAccessibleName(
-      /^\d+ references from people I’ve worked with$/,
-    );
-    await expect(heroLinks).toHaveAttribute("href", "#recommendations");
-    // Up to 991px (phones, an upright tablet) "Contact" sits in the menu.
+    // The hero has no link and no button at all: contact lives in the top
+    // bar and the footer, and the link down to the recommendations that
+    // stood under the location line was removed on 2026-11-30.
+    const hero = page.getByRole("banner");
+    await expect(hero.getByRole("link")).toHaveCount(0);
+    await expect(hero.getByRole("button")).toHaveCount(0);
+    // Up to 991px (phones, an upright tablet) "Hire me" sits in the menu.
     // eslint-disable-next-line playwright/no-conditional-in-test -- one test covers both projects: up to tabletVerticalMax the link is behind the menu button
     if (page.viewportSize()!.width <= 991) {
       await page.getByRole("button", { name: "Menu" }).click();
@@ -70,7 +84,7 @@ test.describe("Header and footer", () => {
     // The bar's button is a way to the contact card, not the contact
     // itself; the footer holds the address.
     await expect(
-      page.getByRole("link", { name: "Contact", exact: true }),
+      page.getByRole("link", { name: "Hire me", exact: true }),
     ).toHaveAttribute("href", "#contact");
     await expect(
       page.getByRole("contentinfo").getByRole("button", {
@@ -124,22 +138,84 @@ test.describe("Header and footer", () => {
     );
   });
 
-  test("the photo is one still duotone image, with no slider or captions", async ({
+  test("the photo is one still image in its own colours on a rounded blue panel, two circles behind it, with no slider or captions", async ({
     page,
   }) => {
     const photo = page.getByRole("banner").getByRole("img", {
       name: "Szymon Rojek",
     });
     await expect(photo).toBeVisible();
-    await expect(photo).toHaveCSS("filter", /portrait-duotone/);
+    // In its own colours: the duotone filter went with the dark hero on
+    // 2026-11-29.
+    await expect(photo).toHaveCSS("filter", "none");
+    // The panel is the photo's parent: the brand blue (#4B66FE) in both
+    // themes, with the cards' 24px corners, which cut the photo too.
+    const panel = photo.locator("..");
+    await expect(panel).toHaveCSS("background-color", "rgb(75, 102, 254)");
+    await expect(panel).toHaveCSS("border-top-left-radius", "24px");
+    await expect(panel).toHaveCSS("overflow-x", "hidden");
+    // Behind the panel, in the same frame, two filled circles: a large
+    // orange one (#F99A01) over its top-right corner and a small mint one
+    // (#65FBD2) at its left edge. Decoration, so hidden from screen readers;
+    // each hangs out past the panel's edge. The panel stands in from the
+    // photo's column, whose right edge is the content's, so the orange one
+    // ends inside the content and never runs into the window's edge (the
+    // user saw it cut there on 2026-11-30).
+    const circles = () =>
+      panel.locator("..").evaluate((stage) => {
+        // The panel is the child that holds the photo; the rest are circles.
+        const photoPanel = stage.querySelector("img")!.parentElement!;
+        const edges = photoPanel.getBoundingClientRect();
+        // The photo's column, the stage's parent.
+        const column = stage.parentElement!.getBoundingClientRect();
+        return Array.from(stage.children)
+          .filter((child) => child !== photoPanel)
+          .map((circle) => {
+            const style = getComputedStyle(circle);
+            const box = circle.getBoundingClientRect();
+            return {
+              hidden: circle.getAttribute("aria-hidden"),
+              colour: style.backgroundColor,
+              corners: style.borderTopLeftRadius,
+              round: Math.round(box.width) === Math.round(box.height),
+              behind: style.zIndex,
+              pastTheRight: box.right > edges.right,
+              pastTheLeft: box.left < edges.left,
+              insideTheColumn: box.right <= column.right,
+            };
+          });
+      });
+    await expect.poll(circles).toEqual([
+      {
+        hidden: "true",
+        colour: "rgb(249, 154, 1)",
+        corners: "50%",
+        round: true,
+        behind: "-1",
+        pastTheRight: true,
+        pastTheLeft: false,
+        insideTheColumn: true,
+      },
+      {
+        hidden: "true",
+        colour: "rgb(101, 251, 210)",
+        corners: "50%",
+        round: true,
+        behind: "-1",
+        pastTheRight: false,
+        pastTheLeft: true,
+        insideTheColumn: true,
+      },
+    ]);
     await expect(page.getByRole("slider")).toHaveCount(0);
     await expect(page.getByText(/100% tester|who also codes/)).toHaveCount(0);
   });
 
-  // A box of the right size can still show nothing: the duotone filter, the
-  // mask and the cut-out all have to work in the browser for the face to
-  // appear. So this reads the pixels on screen: the lit face and hair are
-  // about 15% of the photo; a missing photo leaves only the dark band.
+  // A box of the right size can still show nothing: the cut-out has to
+  // arrive and be drawn for the face to appear. So this reads the pixels on
+  // screen: an empty panel is its own blue from edge to edge, all but its
+  // rounded corners (under 2% of it), and the photo covers far more than
+  // that.
   test("the photo is drawn on screen, not only laid out", async ({ page }) => {
     const photo = page.getByRole("banner").getByRole("img", {
       name: "Szymon Rojek",
@@ -150,37 +226,54 @@ test.describe("Header and footer", () => {
         photo.evaluate((image) => (image as HTMLImageElement).complete),
       )
       .toBe(true);
+    // The colour an empty panel would show, read from the page.
+    const panelColour = await photo
+      .locator("..")
+      .evaluate((panel) => getComputedStyle(panel).backgroundColor);
 
     const png = (await photo.screenshot()).toString("base64");
-    const litShare = await page.evaluate(async (data) => {
-      // Decoded from the bytes themselves, never from a data: address: the
-      // built page allows no data: images (the policy in prerender.ts), and
-      // a test must not be the reason to widen it.
-      const bytes = Uint8Array.from(atob(data), (character) =>
-        character.charCodeAt(0),
-      );
-      const image = await createImageBitmap(
-        new Blob([bytes], { type: "image/png" }),
-      );
-      const canvas = document.createElement("canvas");
-      canvas.width = image.width;
-      canvas.height = image.height;
-      const context = canvas.getContext("2d")!;
-      context.drawImage(image, 0, 0);
-      const pixels = context.getImageData(0, 0, image.width, image.height).data;
-      let lit = 0;
-      for (let index = 0; index < pixels.length; index += 4) {
-        const luminance =
-          0.2126 * pixels[index] +
-          0.7152 * pixels[index + 1] +
-          0.0722 * pixels[index + 2];
-        if (luminance > 90) lit++;
-      }
-      return lit / (pixels.length / 4);
-    }, png);
+    const photoShare = await page.evaluate(
+      async ([data, panel]) => {
+        // Decoded from the bytes themselves, never from a data: address:
+        // the built page allows no data: images (the policy in
+        // prerender.ts), and a test must not be the reason to widen it.
+        const bytes = Uint8Array.from(atob(data), (character) =>
+          character.charCodeAt(0),
+        );
+        const image = await createImageBitmap(
+          new Blob([bytes], { type: "image/png" }),
+        );
+        const canvas = document.createElement("canvas");
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const context = canvas.getContext("2d")!;
+        context.drawImage(image, 0, 0);
+        const pixels = context.getImageData(
+          0,
+          0,
+          image.width,
+          image.height,
+        ).data;
+        // A pixel of the photo is one far from the panel's own colour, in
+        // any channel: skin, hair and the jacket all are, by 48 of 255 or
+        // more.
+        const panelChannels = (panel.match(/\d+/g) ?? []).map(Number);
+        let drawn = 0;
+        for (let index = 0; index < pixels.length; index += 4) {
+          const furthest = Math.max(
+            Math.abs(pixels[index] - panelChannels[0]),
+            Math.abs(pixels[index + 1] - panelChannels[1]),
+            Math.abs(pixels[index + 2] - panelChannels[2]),
+          );
+          if (furthest > 48) drawn++;
+        }
+        return drawn / (pixels.length / 4);
+      },
+      [png, panelColour],
+    );
 
-    expect(litShare, "share of light pixels in the photo").toBeGreaterThan(
-      0.05,
+    expect(photoShare, "share of the panel the photo covers").toBeGreaterThan(
+      0.2,
     );
   });
 
@@ -230,6 +323,41 @@ test.describe("Header and footer", () => {
         name: "Let’s ship something that doesn’t break",
       }),
     ).toBeVisible();
+  });
+
+  // The footer's button is the reference page's footer button: white with
+  // black words, the brand blue with white words under the pointer. The
+  // squares beside the © line take the same blue as an edge, with a white
+  // icon. All of it fades over 0.3 s (2026-11-30).
+  test("the footer's button and squares take the brand blue under the pointer @desktop", async ({
+    page,
+  }) => {
+    const footer = page.getByRole("contentinfo");
+    const copy = footer.getByRole("button", {
+      name: `Copy my email address, ${address}`,
+    });
+    const squares = [
+      footer.getByRole("link", { name: "GitHub (opens in a new tab)" }),
+      footer.getByRole("link", { name: "LinkedIn (opens in a new tab)" }),
+      footer.getByRole("button", { name: "Dark mode" }),
+    ];
+
+    await expect(copy).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(copy).toHaveCSS("color", "rgb(0, 0, 0)");
+    await copy.hover();
+    await expect(copy).toHaveCSS("background-color", "rgb(75, 102, 254)");
+    await expect(copy).toHaveCSS("border-top-color", "rgb(75, 102, 254)");
+    await expect(copy).toHaveCSS("color", "rgb(255, 255, 255)");
+
+    for (const square of squares) {
+      await expect(square).not.toHaveCSS(
+        "border-top-color",
+        "rgb(75, 102, 254)",
+      );
+      await square.hover();
+      await expect(square).toHaveCSS("border-top-color", "rgb(75, 102, 254)");
+      await expect(square).toHaveCSS("color", "rgb(255, 255, 255)");
+    }
   });
 
   // Chromium only: WebKit cannot be granted clipboard-read, and reading the

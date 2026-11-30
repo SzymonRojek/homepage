@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect, themeSwitch } from "./fixtures";
 
 test.describe("Recommendations", () => {
   test("quotes nine colleagues in the last section, before the footer", async ({
@@ -58,5 +58,50 @@ test.describe("Recommendations", () => {
     expect((await karthikeyan.boundingBox())!.y).toBeLessThan(
       (await quotes.filter({ hasText: "Jim Grinsfelder" }).boundingBox())!.y,
     );
+  });
+
+  test("sets the cards apart from the band by their colour alone, in both themes", async ({
+    page,
+  }) => {
+    await page.goto("./");
+
+    const references = page.getByRole("region", { name: "References" });
+    const card = references
+      .getByRole("listitem")
+      .filter({ hasText: "Sushant Gupta" });
+    const name = card.getByText("Sushant Gupta", { exact: true });
+    const phrase = card.locator("mark");
+    const marked = references.getByText("worked with", { exact: true });
+
+    // Light: white cards on the lavender band, rounded, with no border.
+    await expect(references).toHaveCSS(
+      "background-color",
+      "rgb(238, 240, 255)",
+    );
+    await expect(card).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(card).toHaveCSS("border-top-left-radius", "24px");
+    await expect(card).toHaveCSS("border-top-width", "0px");
+    // Who wrote it, in the headings' navy: it is not a link, and no longer
+    // wears a link's colour.
+    await expect(name).toHaveCSS("color", "rgb(0, 28, 74)");
+    // The key phrase on a pale mint marker; the big line's marked words in
+    // the brand blue, with no marker behind them.
+    await expect(phrase).toHaveCSS("background-color", "rgb(194, 253, 238)");
+    await expect(marked).toHaveCSS("color", "rgb(75, 102, 254)");
+    await expect(marked).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+
+    await themeSwitch(page).click();
+    // Dark: the card colour on a band one step up from the page, a
+    // see-through mint marker, and the soft blue for the marked words.
+    await expect(references).toHaveCSS("background-color", "rgb(18, 29, 87)");
+    await expect(card).toHaveCSS("background-color", "rgb(27, 41, 112)");
+    await expect(card).toHaveCSS("border-top-width", "0px");
+    await expect(name).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(phrase).toHaveCSS(
+      "background-color",
+      "rgba(101, 251, 210, 0.24)",
+    );
+    await expect(marked).toHaveCSS("color", "rgb(117, 138, 254)");
+    await expect(marked).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   });
 });

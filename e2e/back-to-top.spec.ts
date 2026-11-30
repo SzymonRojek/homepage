@@ -46,11 +46,12 @@ test.describe("Back to top", () => {
     await expect(backToTop(page)).toHaveAttribute("href", "#top");
   });
 
-  test("sizes itself for the screen, on the right of the window @desktop", async ({
+  test("sizes itself for the screen, in the window's bottom-right corner @desktop", async ({
     page,
   }) => {
-    // Width of the window, then the button's size and its gap to the edge:
-    // a desktop, a tablet and a phone. Never under 44px, a finger's width.
+    // Width of the window, then the button's size and its gap to the
+    // window's right and bottom edges: a desktop, a tablet and a phone.
+    // Never under 44px, a finger's width.
     for (const [width, size, gap] of [
       [1440, 56, 24],
       [1000, 48, 24],
@@ -68,6 +69,9 @@ test.describe("Back to top", () => {
           () => document.documentElement.clientWidth,
         );
         expect(windowWidth - (box.x + box.width)).toBe(gap);
+        // It keeps that place for as long as it shows: nothing lifts it.
+        const windowHeight = await page.evaluate(() => window.innerHeight);
+        expect(windowHeight - (box.y + box.height)).toBe(gap);
       });
     }
   });
@@ -91,70 +95,113 @@ test.describe("Back to top", () => {
     await expect(backToTop(page)).toBeHidden();
   });
 
-  test("rests above the footer at the end of the page", async ({ page }) => {
-    await scrollTo(page, 1);
-    await expect(backToTop(page)).toBeVisible();
-
-    const footer = page.getByRole("contentinfo");
-    await expect
-      .poll(async () => {
-        const button = (await backToTop(page).boundingBox())!;
-        const footerBox = (await footer.boundingBox())!;
-        // The gap between the button's bottom edge and the footer's top.
-        return Math.round(footerBox.y - (button.y + button.height));
-      })
-      .toBe(12);
-  });
-
-  test("in a short window rests above the footer's last line, never on the icons @desktop", async ({
+  // Until 2026-11-30 it stayed in sight at the end of the page, resting
+  // above the footer. Now it goes as soon as any of the footer is in the
+  // window, the wave the footer opens on included.
+  test("goes when the footer comes into the window, and returns once it has left", async ({
     page,
   }) => {
-    // Too short to show the whole footer with the button over it.
+    const footer = page.getByRole("contentinfo");
+    // By its label: hidden, the button has no role to find it by.
+    const button = page.getByLabel("Back to top", { exact: true });
+
+    await test.step("part way down, the footer far below: in sight", async () => {
+      await scrollTo(page, 0.5);
+      await expect(footer).not.toBeInViewport();
+      await expect(backToTop(page)).toBeVisible();
+    });
+
+    await test.step("at the very end of the page: hidden, and out of the tab order", async () => {
+      await scrollTo(page, 1);
+      await expect(footer).toBeInViewport();
+      await expect(backToTop(page)).toBeHidden();
+      // Not only unseen: away from the keyboard and from screen readers.
+      await expect(button).toHaveCSS("visibility", "hidden");
+      await expect(button).toHaveAttribute("aria-hidden", "true");
+      await expect(button).toHaveAttribute("tabindex", "-1");
+      // So it can never cover the footer's icons or the theme switch (the
+      // user's rule), which are in view here.
+      for (const name of [
+        "GitHub (opens in a new tab)",
+        "LinkedIn (opens in a new tab)",
+      ]) {
+        await expect(
+          footer.getByRole("link", { name, exact: true }),
+        ).toBeInViewport();
+      }
+      await expect(themeSwitch(page)).toBeInViewport();
+    });
+
+    await test.step("back up, the footer's top edge just under the window: in sight again", async () => {
+      await footer.evaluate((element) => {
+        const top = element.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo({
+          top: top - window.innerHeight - 8,
+          behavior: "instant",
+        });
+      });
+      await expect(footer).not.toBeInViewport();
+      await expect(backToTop(page)).toBeVisible();
+      await expect(button).not.toHaveAttribute("aria-hidden");
+      await expect(button).not.toHaveAttribute("tabindex");
+    });
+
+    await test.step("a few pixels down, the footer's top edge in the window: gone again", async () => {
+      await page.evaluate(() =>
+        window.scrollBy({ top: 16, behavior: "instant" }),
+      );
+      await expect(footer).toBeInViewport();
+      await expect(backToTop(page)).toBeHidden();
+      await expect(button).toHaveCSS("visibility", "hidden");
+    });
+  });
+
+  test("in a short window stays hidden while the footer's last line is in view @desktop", async ({
+    page,
+  }) => {
+    // Too short to show the whole footer: only its end fits, the line with
+    // the icons and the theme switch, where the button used to find a place
+    // of its own.
     await page.setViewportSize({ width: 1280, height: 400 });
     await scrollTo(page, 1);
-    await expect(backToTop(page)).toBeVisible();
 
     const footer = page.getByRole("contentinfo");
-    await expect
-      .poll(async () => {
-        const button = (await backToTop(page).boundingBox())!;
-        const switchBox = (await themeSwitch(page).boundingBox())!;
-        return switchBox.y - (button.y + button.height);
-      })
-      .toBeGreaterThan(0);
-    // Inside the footer now, not above it: over the note, under its top.
-    const button = (await backToTop(page).boundingBox())!;
-    const footerBox = (await footer.boundingBox())!;
-    expect(button.y).toBeGreaterThan(footerBox.y);
     for (const name of [
       "GitHub (opens in a new tab)",
       "LinkedIn (opens in a new tab)",
     ]) {
-      const icon = (await footer
-        .getByRole("link", { name, exact: true })
-        .boundingBox())!;
-      expect(icon.y).toBeGreaterThanOrEqual(button.y + button.height);
+      await expect(
+        footer.getByRole("link", { name, exact: true }),
+      ).toBeInViewport();
     }
+    await expect(themeSwitch(page)).toBeInViewport();
+    await expect(backToTop(page)).toBeHidden();
+    // By its label: hidden, the button has no role to find it by.
+    const button = page.getByLabel("Back to top", { exact: true });
+    await expect(button).toHaveCSS("visibility", "hidden");
   });
 
   test("takes the button colours of each theme", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("./");
     await scrollTo(page, 0.5);
-    // Light: the deep green with a cream arrow and ring.
+    // Light: the dark blue (#162BA2) with a white arrow and ring.
     await expect(backToTop(page)).toHaveCSS(
       "background-color",
-      "rgb(18, 60, 55)",
+      "rgb(22, 43, 162)",
     );
-    await expect(backToTop(page)).toHaveCSS("color", "rgb(251, 244, 230)");
+    await expect(backToTop(page)).toHaveCSS("color", "rgb(255, 255, 255)");
 
-    await scrollTo(page, 1);
+    // The theme switch is in the footer, where the button is hidden, so
+    // back up the page for another look at it.
     await themeSwitch(page).click();
-    // Dark: the yellow with a deep-green arrow and ring.
+    await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "true");
+    await scrollTo(page, 0.5);
+    // Dark: the soft blue (#A9B6FF) with a navy arrow and ring.
     await expect(backToTop(page)).toHaveCSS(
       "background-color",
-      "rgb(255, 201, 77)",
+      "rgb(169, 182, 255)",
     );
-    await expect(backToTop(page)).toHaveCSS("color", "rgb(18, 60, 55)");
+    await expect(backToTop(page)).toHaveCSS("color", "rgb(0, 28, 74)");
   });
 });

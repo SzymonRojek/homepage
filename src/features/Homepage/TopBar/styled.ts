@@ -1,42 +1,61 @@
-import styled, { css, keyframes } from "styled-components";
+import styled, { css } from "styled-components";
 import a from "color-alpha";
-import { ButtonLink } from "../ButtonLink";
+import { ButtonLink, popButton } from "../ButtonLink";
 import { contentColumn } from "../../../core/App/contentColumn";
 import type { BarState } from "./useBarState";
+import WordmarkSvg from "./wordmark.svg?react";
 
-// The gap between the top of the window and the floating pill.
-const pillGap = { desktop: 12, mobile: 8 };
+// The bar's fill once it is raised: the theme's bar colour (the lightest
+// tint in the light theme, the card colour in the dark one), a little
+// see-through, with the page blurred under it and a soft blue shadow, so it
+// reads as a layer over whatever passes beneath.
+const raised = css`
+  background: ${({ theme }) => a(theme.colors.topBar, 0.94)};
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: ${({ theme }) => theme.colors.brand.barShadow};
+`;
 
-// A floating pill on the content column, 12px under the top of the window
-// (8px on phones). At the top of the page it shows nothing of itself over
-// the hero: no fill, no edge, no shadow, only its contents (the user asked
-// for the outline to go on 2026-10-23). Once the page scrolls it fills with
-// the deep green (a little
-// see-through, the page blurred under it) and lifts off with a layered
-// shadow; past the hero it slides away while the page scrolls down and comes
-// back when it scrolls up (useBarState), or when a key moves focus into it.
-// The hero starts under it (a negative margin of its height and gap). Only
-// the pill takes clicks; the strip around it lets them through to the page.
-// Focus rings are yellow here, as on the hero, because the page's green ring
-// would vanish on green.
-export const Bar = styled.div<{ $state: BarState }>`
-  ${contentColumn}
+// The header, after the reference page's (findfusion.org.uk): a strip
+// across the whole window, stuck to its top. At the top of the page it
+// shows nothing of itself over the hero, only its contents. Scrolling down
+// slides it out of sight, all of it; scrolling back up brings it back with
+// the same contents on a filled strip (useBarState), and so does a key that
+// moves focus into it. The hero starts under it: its negative margin is its
+// own height. Up to tablets it is one row and always filled, as the
+// reference's phone header is. Bare, only its contents take clicks; filled,
+// the whole strip does.
+export const Bar = styled.div<{
+  $state: BarState;
+  $smooth: boolean;
+  $filled: boolean;
+}>`
   position: sticky;
-  top: ${pillGap.desktop}px;
+  top: 0;
   z-index: 10;
-  margin-top: ${pillGap.desktop}px;
+  height: ${({ theme }) => theme.layout.topBar.desktop}px;
   margin-bottom: -${({ theme }) => theme.layout.topBar.desktop}px;
-  pointer-events: none;
+  color: ${({ theme }) => theme.colors.textPrimary};
+  background: transparent;
+  pointer-events: ${({ $filled }) => ($filled ? "auto" : "none")};
+  /* Its whole height and the reach of its shadow, so nothing of it is left
+     in the window. */
   transform: ${({ $state }) =>
-    $state === "hidden"
-      ? `translateY(calc(-100% - ${pillGap.desktop}px))`
-      : "none"};
-  transition: transform 0.3s ease;
+    $state === "hidden" ? "translateY(calc(-100% - 32px))" : "none"};
+  /* It fills smoothly while it is over the hero ($smooth), and at once
+     after a jump, which lands further down the page. Back to bare it always
+     fades, over the hero. */
+  transition: ${({ $state, $smooth }) =>
+    $state === "top" || $smooth
+      ? "transform 0.3s ease, background-color 0.25s, box-shadow 0.25s"
+      : "transform 0.3s ease"};
+
+  ${({ $filled }) => $filled && raised}
 
   /* Hidden from the first paint while a reload goes back to its place
      (useBarState), before React has drawn the hidden state. */
   html[data-restoring-scroll] & {
-    transform: translateY(calc(-100% - ${pillGap.desktop}px));
+    transform: translateY(calc(-100% - 32px));
     transition: none;
   }
 
@@ -44,143 +63,109 @@ export const Bar = styled.div<{ $state: BarState }>`
     transform: none;
   }
 
-  *:focus-visible {
-    outline-color: ${({ theme }) => theme.colors.brand.accent};
-  }
-
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    top: ${pillGap.mobile}px;
-    margin-top: ${pillGap.mobile}px;
+  /* One row, and filled from the start: on a narrow screen the wordmark
+     and the menu button would sit on the hero's own text otherwise. The
+     shadow still comes only once the page has moved. */
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
+    height: ${({ theme }) => theme.layout.topBar.mobile}px;
     margin-bottom: -${({ theme }) => theme.layout.topBar.mobile}px;
+    background: ${({ theme }) => theme.colors.topBar};
+    pointer-events: auto;
   }
 `;
 
-// The raised look: deep green (a step lighter in the dark theme, where How I
-// test is the deep green), a little see-through, with the page blurred under
-// it, and the layered shadow. No edge of its own: the fill and the shadow
-// carry it (the user, 2026-10-23).
-const raised = css`
-  background: ${({ theme }) => a(theme.colors.topBar, 0.94)};
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: ${({ theme }) => theme.colors.brand.pillShadow};
-`;
-
-export const Inner = styled.div<{
-  $state: BarState;
-  $smooth: boolean;
-  $filled: boolean;
-}>`
-  position: relative;
+// The bar's contents, on the page's content column: the wordmark on the
+// left; on the right, on wide screens, "Hire me" over the section links, as
+// the reference page sets its button over its menu.
+export const Inner = styled.div`
+  ${contentColumn}
   display: flex;
   align-items: center;
-  gap: 20px;
-  height: ${({ theme }) => theme.layout.topBar.desktop - pillGap.desktop}px;
-  padding: 0 8px 0 20px;
-  color: ${({ theme }) => theme.colors.brand.text};
-  background: transparent;
-  border-radius: 999px;
-  pointer-events: auto;
-  /* It fills smoothly while it is over the dark hero ($smooth), and at once
-     after a jump: a jump lands over the light sections, where a fading bar
-     would leave its cream links unreadable for a moment (axe caught it
-     mid-fade). Back to bare it always fades, over the hero. */
-  transition: ${({ $state, $smooth }) =>
-    $state === "top" || $smooth
-      ? "background-color 0.25s, box-shadow 0.25s"
-      : "none"};
-
-  ${({ $filled }) => $filled && raised}
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
-    gap: 12px;
-    /* The menu button is the pill's right end itself (MenuButton). */
-    padding-right: 0;
-  }
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    height: ${({ theme }) => theme.layout.topBar.mobile - pillGap.mobile}px;
-    padding-left: 18px;
-  }
+  justify-content: space-between;
+  gap: 24px;
+  height: 100%;
 `;
 
-// My name as the wordmark (the job title is not shown beside it), after
-// a small pulsing yellow dot; the browser icon keeps "SR".
+// My name as the wordmark, which goes back to the top. Its colour is the
+// heading colour, which the drawing's second part takes (currentColor). The
+// browser icon keeps "SR".
 export const Brand = styled.a`
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   min-width: 0;
-  margin-right: auto;
-  color: ${({ theme }) => theme.colors.brand.text};
+  /* The bare strip lets clicks through to the hero; its contents take
+     them. */
+  pointer-events: auto;
+  color: ${({ theme }) => theme.colors.textPrimary};
   text-decoration: none;
   border-radius: ${({ theme }) => theme.borderRadiusSmall};
 `;
 
-// A ring grows out of the dot and fades, every two seconds.
-const pulse = keyframes`
-  from {
-    box-shadow: 0 0 0 0 var(--ring);
-  }
-
-  to {
-    box-shadow: 0 0 0 9px transparent;
-  }
-`;
-
-// Decorative. Still, with a soft ring, with reduced motion.
-export const Dot = styled.span`
-  --ring: ${({ theme }) => a(theme.colors.brand.accent, 0.55)};
+// The wordmark, after the reference page's logo, where one stem is a letter
+// of both lines: "Szymon" over "Rojek", and the long stroke of the y runs
+// down, turns on the R's top-left corner and falls on as the R's stem. A
+// drawing, not text: the letters are Poppins Bold's own outlines (wordmark.svg,
+// 1000 units to the em), so it needs no font and never moves when one
+// arrives. Two colours (the user, 2026-11-30): "Szymon" in the brand blue,
+// but for that stroke, which is the heading colour with "Rojek", so the
+// surname starts inside the first name. Sized as the 40px text it replaced
+// (24px up to tablets): 1898 units tall, the j's tail included. The width
+// follows from the file's own width and height.
+export const Wordmark = styled(WordmarkSvg)`
+  display: block;
   flex: none;
-  width: 10px;
-  height: 10px;
-  background: ${({ theme }) => theme.colors.brand.accent};
-  border-radius: 50%;
-  animation: ${pulse} 2s ease-out infinite;
+  width: auto;
+  height: 76px;
 
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-    box-shadow: 0 0 0 4px ${({ theme }) => a(theme.colors.brand.accent, 0.2)};
+  .first-name {
+    fill: ${({ theme }) => theme.colors.quoteMark.text};
+  }
+
+  /* Forced colours leave a fill as the author wrote it, and the blue could
+     land on a background it cannot be read on: the whole name takes the
+     link's own colour there, which the system sets. */
+  @media (forced-colors: active) {
+    .first-name {
+      fill: currentColor;
+    }
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
+    height: 46px;
   }
 `;
 
-export const BrandName = styled.span`
-  font-family: ${({ theme }) => theme.fontDisplay};
-  font-size: 18px;
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    font-size: 18px;
-  }
-`;
-
-// In the pill on wide screens; on phones and tablets a rounded green panel
-// under it, shown by the menu button.
+// On wide screens: "Hire me" over the links, both ending on the page's
+// right edge. On phones and tablets a panel across the window under the
+// bar, shown by the menu button: the links, then "Hire me".
 export const Nav = styled.nav<{ $open: boolean }>`
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  gap: 24px;
+  pointer-events: auto;
 
   /* It fades in and slides down a little; closed, it is hidden from the
      keyboard and screen readers too (visibility flips after the fade).
-     Solid green: a blur inside the blurred pill would only see the pill, so
-     the page under the panel would show through. */
+     Solid, so the page under it never shows through. As tall as the window
+     allows at the most, and it scrolls inside if the links don't fit. */
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
     display: block;
-    color: ${({ theme }) => theme.colors.brand.text};
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    max-height: calc(100vh - ${({ theme }) => theme.layout.topBar.mobile}px);
+    overflow-y: auto;
+    padding: 8px ${({ theme }) => theme.layout.gutter.tablet}px 24px;
+    color: ${({ theme }) => theme.colors.textPrimary};
     background: ${({ theme }) => theme.colors.topBar};
-    border: 1px solid ${({ theme }) => theme.colors.topBarEdge};
-    box-shadow: ${({ theme }) => theme.colors.brand.pillShadow};
+    border-top: 1px solid ${({ theme }) => theme.colors.headerLine};
+    box-shadow: ${({ theme }) => theme.colors.brand.barShadow};
     visibility: ${({ $open }) => ($open ? "visible" : "hidden")};
     opacity: ${({ $open }) => ($open ? 1 : 0)};
     transform: translateY(${({ $open }) => ($open ? "0" : "-8px")});
@@ -188,12 +173,10 @@ export const Nav = styled.nav<{ $open: boolean }>`
       $open
         ? "opacity 0.2s ease-out, transform 0.2s ease-out"
         : "opacity 0.2s ease-out, transform 0.2s ease-out, visibility 0s linear 0.2s"};
-    position: absolute;
-    top: calc(100% + 8px);
-    right: 0;
-    left: 0;
-    padding: 8px 8px 14px;
-    border-radius: 24px;
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    padding-inline: ${({ theme }) => theme.layout.gutter.mobile}px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -203,72 +186,77 @@ export const Nav = styled.nav<{ $open: boolean }>`
 
 export const NavList = styled.ul`
   display: flex;
-  gap: 2px;
+  gap: 40px;
   margin: 0;
   padding: 0;
   list-style: none;
 
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletHorizontalMax}px) {
+    gap: 28px;
+  }
+
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
     flex-direction: column;
+    gap: 0;
   }
 `;
 
-// Cream words that turn yellow under the pointer, nothing more. They were
-// muted cream brightening to cream until 2026-11-18, which read as faint on
-// the green (6.3:1 against the raised bar, where cream is 9.5:1), so cream
-// became the resting colour and the hover moved to the accent's yellow
-// (6.8:1). A soft pill behind each link read as a highlight inside the pill
-// bar, and a yellow line under the word looked wrong (both dropped on
-// 2026-10-17).
+// Semibold words in the page's heading colour (navy, white in the dark
+// theme), 18px as the reference page's menu, that turn to the link colour
+// under the pointer, nothing more: no pill behind a link and no line under
+// it.
 export const NavLink = styled.a`
   display: block;
-  padding: 8px 12px;
-  font-size: 14.5px;
+  padding: 2px 0;
+  font-size: 18px;
   font-weight: 600;
+  line-height: 1.2;
   white-space: nowrap;
-  color: ${({ theme }) => theme.colors.brand.text};
+  color: ${({ theme }) => theme.colors.textPrimary};
   text-decoration: none;
   transition: color 0.2s;
 
   &:hover {
-    color: ${({ theme }) => theme.colors.brand.accent};
+    color: ${({ theme }) => theme.colors.primary};
   }
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
 
-  /* Large tap targets in the menu panel. */
+  /* Large tap targets in the menu panel, a rule between them. */
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
-    padding: 12px 14px;
-    font-size: 17px;
+    padding: 16px 0;
+    border-bottom: 1px solid ${({ theme }) => theme.colors.headerLine};
   }
 `;
 
-// Contact: at the pill's end on wide screens; on phones and tablets under
-// the menu links, its words on theirs.
+// "Hire me": over the links on wide screens; on phones and tablets under the
+// menu links.
 export const MenuFooter = styled.div`
   display: flex;
   align-items: center;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
-    margin: 10px 0 0 4px;
+    margin-top: 20px;
   }
 `;
 
-// A yellow pill with an arrow, the pill bar's one call to action.
+// An orange button with an arrow, 50px tall as on the reference page: the
+// header's one call to action. Under the pointer it turns navy with white
+// words, as the reference's does (popButton).
 export const ContactLink = styled(ButtonLink)`
-  padding: 10px 18px;
-  font-size: 14.5px;
+  padding: 11px 22px;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
   white-space: nowrap;
-  color: ${({ theme }) => theme.colors.brand.onAccent};
-  background: ${({ theme }) => theme.colors.brand.accent};
-  border-radius: 999px;
+  ${popButton}
 
   /* The arrow nudges forward under the pointer or keyboard focus, pointing
      on to the contact; still with reduced motion. */
   &::after {
-    /* Decorative: the link's name stays "Contact". */
+    /* Decorative: the link's name stays "Hire me". */
     content: "→";
     content: "→" / "";
     display: inline-block;
@@ -276,13 +264,14 @@ export const ContactLink = styled(ButtonLink)`
     transition: transform 0.2s ease-out;
   }
 
-  &:hover {
-    background: ${({ theme }) => theme.colors.brand.accentHover};
-  }
-
   &:hover::after,
   &:focus-visible::after {
     transform: translateX(4px);
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    padding: 11px 22px;
+    font-size: 18px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -297,11 +286,9 @@ export const ContactLink = styled(ButtonLink)`
   }
 `;
 
-// On phones and tablets the menu button is the three lines alone, no circle
-// behind them (dropped on 2026-10-17), at the pill's right end with a tap
-// area as tall as the pill. Cream that turns yellow under the pointer, like
-// the section links (both were muted cream until 2026-11-18; a resting
-// yellow was dropped on 2026-10-17); its focus ring stays inside the pill.
+// On phones and tablets the menu button is a blue square with three white
+// lines, as on the reference page: 48px, with 8px corners. It darkens under
+// the pointer.
 export const MenuButton = styled.button`
   display: none;
 
@@ -312,40 +299,35 @@ export const MenuButton = styled.button`
     align-items: center;
     justify-content: center;
     flex: none;
-    align-self: stretch;
-    aspect-ratio: 1;
+    width: 48px;
+    height: 48px;
     padding: 0;
+    pointer-events: auto;
     color: ${({ theme }) => theme.colors.brand.text};
-    background: none;
+    background: ${({ theme }) => theme.colors.brand.photo};
     border: 0;
-    border-radius: 50%;
+    border-radius: ${({ theme }) => theme.borderRadiusSmall};
     cursor: pointer;
-    transition: color 0.2s;
+    transition: background-color 0.2s;
 
     &:hover {
-      color: ${({ theme }) => theme.colors.brand.accent};
-    }
-
-    &:focus-visible {
-      outline-offset: -4px;
+      background: ${({ theme }) => theme.colors.brand.background};
     }
 
     /* Forced colours: the button states both of its own colours, as a pair
        from the system palette, instead of trusting the engine to repaint it.
        Chromium replaces the author's colours with the palette, so the lines
        came out right on their own; WebKit matches the media query and keeps
-       them, which left ButtonText lines on the page's own near-black hero at
-       about 1.1:1, the empty button the rule in MenuIcon was written to
-       prevent, arriving by another route (the Safari workflow, 2026-11-01).
-       ButtonFace under ButtonText holds in either engine, since the palette
-       defines them as a pair. Hover is pinned for the same reason: it is a
-       plain author colour otherwise, and only there would it win. */
+       them (the Safari workflow, 2026-11-01). ButtonFace under ButtonText
+       holds in either engine, since the palette defines them as a pair.
+       Hover is pinned for the same reason. */
     @media (forced-colors: active) {
       color: ButtonText;
       background: ButtonFace;
 
       &:hover {
         color: ButtonText;
+        background: ButtonFace;
       }
     }
   }
@@ -358,14 +340,14 @@ export const MenuButton = styled.button`
 // Three lines that turn into a cross while the menu is open.
 export const MenuIcon = styled.span<{ $open: boolean }>`
   display: grid;
-  gap: 4px;
-  width: 18px;
+  gap: 5px;
+  width: 20px;
 
   span {
     display: block;
-    height: 2px;
+    height: 3px;
     background: currentColor;
-    border-radius: 1px;
+    border-radius: 1.5px;
     transition:
       transform 0.2s,
       opacity 0.2s;
@@ -374,7 +356,7 @@ export const MenuIcon = styled.span<{ $open: boolean }>`
   /* Windows high contrast, and any other forced-colours mode, replaces the
      page's colours with the system palette: a background of currentColor is
      overridden with the colour behind it, which left the three lines the
-     colour of the pill and the button looking empty. A system colour is
+     colour of the bar and the button looking empty. A system colour is
      honoured there, so the lines take the one the button's own text uses,
      which MenuButton sets to that same keyword rather than leaving it to
      the engine. */
@@ -388,7 +370,7 @@ export const MenuIcon = styled.span<{ $open: boolean }>`
     $open &&
     css`
       span:nth-child(1) {
-        transform: translateY(6px) rotate(45deg);
+        transform: translateY(8px) rotate(45deg);
       }
 
       span:nth-child(2) {
@@ -396,7 +378,7 @@ export const MenuIcon = styled.span<{ $open: boolean }>`
       }
 
       span:nth-child(3) {
-        transform: translateY(-6px) rotate(-45deg);
+        transform: translateY(-8px) rotate(-45deg);
       }
     `}
 

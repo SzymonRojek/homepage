@@ -5,14 +5,70 @@ test.describe("Skills & learning", () => {
     await page.goto("./");
   });
 
-  test("groups skills as testing, automation, programming and learning", async ({
+  test("groups skills as testing, automation, programming and learning, over three rows of tags", async ({
     page,
   }) => {
+    // The four lists, then the three rows under them, each named by a
+    // heading of its own since 2026-11-29.
     await expect(
       page
         .getByRole("region", { name: "Skills & learning" })
         .getByRole("heading", { level: 3 }),
-    ).toHaveText(["Testing", "Automation", "Programming", "Learning"]);
+    ).toHaveText([
+      "Testing",
+      "Automation",
+      "Programming",
+      "Learning",
+      "Test types",
+      "Tools",
+      "Languages",
+    ]);
+  });
+
+  test("names each list in the headings' colour, after a square of its own", async ({
+    page,
+  }) => {
+    const skills = page.getByRole("region", { name: "Skills & learning" });
+    const title = (name: string) =>
+      skills.getByRole("heading", { name, exact: true });
+    // The square is drawn by CSS, so it is read from the pseudo-element.
+    const square = (name: string) =>
+      title(name).evaluate((heading) => {
+        const { backgroundColor, backgroundImage } = getComputedStyle(
+          heading,
+          "::before",
+        );
+        return { backgroundColor, backgroundImage };
+      });
+
+    // A heading in the headings' navy, no longer small coloured capitals:
+    // mint and orange cannot be read as words on a light page.
+    await expect(title("Testing")).toHaveCSS("color", "rgb(0, 28, 74)");
+    await expect(title("Testing")).toHaveCSS("font-size", "22px");
+    await expect(title("Testing")).toHaveCSS("text-transform", "none");
+    // Mint for testing, orange for code, half of each for automation, which
+    // is both, and the brand blue for learning.
+    expect(await square("Testing")).toMatchObject({
+      backgroundColor: "rgb(101, 251, 210)",
+    });
+    expect(await square("Programming")).toMatchObject({
+      backgroundColor: "rgb(249, 154, 1)",
+    });
+    expect(await square("Learning")).toMatchObject({
+      backgroundColor: "rgb(75, 102, 254)",
+    });
+    const halves = (await square("Automation")).backgroundImage;
+    expect(halves).toContain("rgb(101, 251, 210) 50%");
+    expect(halves).toContain("rgb(249, 154, 1) 50%");
+
+    // Learning stands apart on a soft card with a thin border: lavender on
+    // the white page.
+    const learning = skills
+      .getByRole("list", { name: "Courses and certifications" })
+      .locator("..");
+    await expect(learning).toHaveCSS("background-color", "rgb(238, 240, 255)");
+    await expect(learning).toHaveCSS("border-top-width", "1px");
+    await expect(learning).toHaveCSS("border-top-left-radius", "24px");
   });
 
   test("comes right after Experience, with ISTQB next and the courses newest first", async ({
@@ -35,6 +91,10 @@ test.describe("Skills & learning", () => {
       "ISTQB Certified Tester, Foundation Level",
     );
     await expect(courses.nth(0)).toContainText("Next");
+    // The course I'm preparing for is tagged in orange, with black words.
+    const next = courses.nth(0).getByText("Next", { exact: true });
+    await expect(next).toHaveCSS("background-color", "rgb(249, 154, 1)");
+    await expect(next).toHaveCSS("color", "rgb(0, 0, 0)");
     await expect(courses.nth(1)).toContainText("2026");
     await expect(courses.nth(2)).toContainText("2025");
     await expect(courses.nth(3)).toContainText("2023 – now");
@@ -88,21 +148,59 @@ test.describe("Skills & learning", () => {
     );
   });
 
-  test("lists the languages under the tools", async ({ page }) => {
-    await expect(
-      page
-        .getByRole("region", { name: "Skills & learning" })
-        .getByText(/^Languages: Polish/),
-    ).toHaveText(
-      "Languages: Polish (native) · English (professional working proficiency)",
-    );
+  test("lists the test types as tags, the six I have done", async ({
+    page,
+  }) => {
+    const types = page
+      .getByRole("region", { name: "Skills & learning" })
+      .getByRole("list", { name: "Test types", exact: true })
+      .getByRole("listitem");
+
+    // The words a recruiter searches for, one tag each, in the user's own
+    // order: only the types of testing he has done, since 2026-11-30. ETL
+    // and data migration are in the Testing list instead.
+    await expect(types).toHaveText([
+      "Functional",
+      "Regression",
+      "Integration",
+      "Accessibility",
+      "End-to-end (E2E)",
+      "API",
+    ]);
   });
 
-  test("lists the tools", async ({ page }) => {
-    await expect(
-      page
-        .getByRole("region", { name: "Skills & learning" })
-        .getByText(/^Tools:.*Azure DevOps.*· Claude$/),
-    ).toBeVisible();
+  test("lists the tools as tags", async ({ page }) => {
+    const tools = page
+      .getByRole("region", { name: "Skills & learning" })
+      .getByRole("list", { name: "Tools", exact: true })
+      .getByRole("listitem");
+
+    await expect(tools.first()).toBeVisible();
+    await expect(tools.filter({ hasText: "Azure DevOps" })).toHaveCount(1);
+    await expect(tools.last()).toHaveText("Claude");
+    // A tag: quiet words on a soft fill of its own, with round corners.
+    await expect(tools.last()).toHaveCSS(
+      "background-color",
+      "rgb(238, 240, 255)",
+    );
+    await expect(tools.last()).toHaveCSS("color", "rgb(51, 51, 51)");
+    await expect(tools.last()).toHaveCSS("border-top-left-radius", "14px");
+  });
+
+  test("lists the languages as tags, under the tools", async ({ page }) => {
+    const skills = page.getByRole("region", { name: "Skills & learning" });
+    const tools = skills.getByRole("list", { name: "Tools", exact: true });
+    const languages = skills.getByRole("list", {
+      name: "Languages",
+      exact: true,
+    });
+
+    await expect(languages.getByRole("listitem")).toHaveText([
+      "Polish (native)",
+      "English (professional working proficiency)",
+    ]);
+    expect((await languages.boundingBox())!.y).toBeGreaterThan(
+      (await tools.boundingBox())!.y,
+    );
   });
 });

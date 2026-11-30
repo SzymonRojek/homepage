@@ -30,7 +30,7 @@ export const howIUseAI = {
   // four rows, the first one included, where "The questions are mine."
   // only really covered the second (the user's call, 2026-10-20).
   heading: "The judgement is mine",
-  // The word in the line on the yellow marker.
+  // The word in the line on the mint block.
   headingHighlight: "mine",
   // The two column headings, above the rows.
   columns: { agent: "The agent", me: "Me" },

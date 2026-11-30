@@ -1,4 +1,5 @@
 import styled, { keyframes } from "styled-components";
+import a from "color-alpha";
 
 // The time between two gates, and how long one takes to tick.
 const gap = 0.5;
@@ -24,10 +25,12 @@ const pass = keyframes`
   }
 `;
 
+// The list stands on the mint project card in both themes, so its colours
+// are the card's own: navy words (12.9:1), a navy disc with a mint tick.
 export const Ring = styled.span`
-  width: 12px;
-  height: 12px;
-  border: 1.5px solid ${({ theme }) => theme.colors.headerLine};
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid ${({ theme }) => a(theme.colors.qa.onBlock, 0.45)};
   border-radius: 50%;
   opacity: 0;
 
@@ -37,15 +40,24 @@ export const Ring = styled.span`
 `;
 
 export const Tick = styled.span`
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  font-size: 11px;
   font-weight: 700;
-  color: ${({ theme }) => theme.colors.qa.accent};
+  line-height: 1;
+  color: ${({ theme }) => theme.colors.qa.block};
+  background: ${({ theme }) => theme.colors.qa.onBlock};
+  border-radius: 50%;
 `;
 
 // Until the list comes into view ("waiting") each gate shows an empty ring
 // and muted words; then ("running") each one ticks in turn. With no state,
 // all have passed.
 export const Wrapper = styled.div`
-  --waiting: ${({ theme }) => theme.colors.muted};
+  /* Navy at 70% over the mint card: 5.5:1. */
+  --waiting: ${({ theme }) => a(theme.colors.qa.onBlock, 0.7)};
   margin-top: 22px;
 
   &[data-state="waiting"] li {
@@ -85,14 +97,14 @@ export const List = styled.ul`
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 15px;
-  color: ${({ theme }) => theme.colors.textPrimary};
+  font-size: 16px;
+  color: ${({ theme }) => theme.colors.qa.onBlock};
 `;
 
 export const Item = styled.li`
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 10px;
 `;
 
 // The ring and the tick in one place, so the words never move.
@@ -100,7 +112,7 @@ export const Mark = styled.span`
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 14px;
+  width: 18px;
   align-self: center;
 
   & > * {
@@ -110,10 +122,10 @@ export const Mark = styled.span`
 
 // What follows when every gate passes.
 export const Result = styled.p`
-  margin: 12px 0 0;
-  font-size: 15px;
-  font-weight: 700;
-  color: ${({ theme }) => theme.colors.qa.accent};
+  margin: 14px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.qa.onBlock};
 
   &::before {
     content: "→";

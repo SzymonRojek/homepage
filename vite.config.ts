@@ -24,7 +24,10 @@ const headFromProfile = (): Plugin => ({
         "%PAGE_TITLE%": `${profile.name} | ${profile.title} — ${profile.specialism}`,
         "%SITE_NAME%": profile.name,
         "%PAGE_DESCRIPTION%": description,
-        "%OG_IMAGE_ALT%": `${profile.name}, ${profile.title}, beside a photo of ${profile.name.split(" ")[0]}`,
+        // What the card shows: the name and the tagline, as in the hero,
+        // which carries no job title (the card lost its "Test Engineer"
+        // label with it, on 2026-11-30).
+        "%OG_IMAGE_ALT%": `${profile.name}: “${profile.tagline}”, beside a photo of ${profile.name.split(" ")[0]}`,
       };
       return Object.entries(values).reduce(
         (out, [token, value]) => out.replaceAll(token, value),

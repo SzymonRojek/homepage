@@ -101,7 +101,7 @@ export interface Project {
   stats?: Stat[];
   // A short line over the name: what kind of project it is.
   tag?: string;
-  // The one project shown large, on the deep green; the others sit beside it
+  // The one project shown large, on the dark blue; the others sit beside it
   // as white cards.
   featured?: boolean;
   caseStudy?: CaseStudy;
@@ -208,9 +208,9 @@ const homepageCaseStudy: CaseStudy = {
         "Commit on dev",
         "Dependency audit",
         "Lint and type check",
-        "Unit tests with 90% coverage gate",
+        "300+ unit tests with a 90% coverage gate",
         "Production build",
-        "Playwright and axe on desktop and mobile",
+        "130+ Playwright tests and axe on desktop and mobile",
         "Lighthouse budgets",
         "Pull request to main, merged by me",
         "Deploy to GitHub Pages",
@@ -229,7 +229,7 @@ const homepageCaseStudy: CaseStudy = {
         "Test pyramid: Vitest for logic and components, Playwright for real-browser behaviour, axe for accessibility",
       why: "Fast feedback on logic, and real confidence in what visitors see.",
       tradeOff:
-        "End-to-end tests take about a minute, so they cover only user-visible behaviour.",
+        "End-to-end tests take a few minutes, so they cover only user-visible behaviour.",
     },
     {
       decision: "A 90% coverage gate that leaves out styles",
@@ -482,8 +482,8 @@ const talentOutreachCaseStudy: CaseStudy = {
   ],
 };
 
-// The section's title on screen, two lines in the colours of the CODE / TEST
-// portrait: building in the code colour, testing in the testing colour. No
+// The section's title on screen, two lines, each sentence in its side's
+// colour: building in the code colour, testing in the testing colour. No
 // full stops, as every big heading on the page. Then the intro.
 export const projectsHeadline: { text: string; side: "code" | "test" }[] = [
   { text: "Built in my own time", side: "code" },

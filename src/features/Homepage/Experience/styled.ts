@@ -14,13 +14,13 @@ export const Headline = styled(BigLine)`
 // do on the right. No card, a thin rule between jobs.
 export const Job = styled.article`
   display: grid;
-  grid-template-columns: 240px 1fr;
+  grid-template-columns: 260px 1fr;
   gap: 48px;
-  padding-top: 24px;
-  border-top: 1px solid ${({ theme }) => theme.colors.headerLine};
 
   & + & {
     margin-top: 28px;
+    padding-top: 24px;
+    border-top: 1px solid ${({ theme }) => theme.colors.headerLine};
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
@@ -42,6 +42,8 @@ export const Meta = styled.div`
       grid-column: 2;
       grid-row: 1;
       white-space: nowrap;
+      font-size: 14px;
+      padding: 0 12px;
     }
 
     & > :nth-child(2) {
@@ -56,34 +58,48 @@ export const Meta = styled.div`
   }
 `;
 
-// Quiet, like a timestamp, as the dates on the recommendation cards.
+// The period as a small rounded label, as the reference page labels its
+// headings: the card colour on the band, with quiet words.
 export const Period = styled.p`
+  width: fit-content;
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
+  padding: 0 16px;
+  font-size: 16px;
+  line-height: 1.75;
   color: ${({ theme }) => theme.colors.muted};
+  background: ${({ theme }) => theme.colors.boxBackground};
+  border-radius: 12px;
 `;
 
 export const Company = styled.p`
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   font-family: ${({ theme }) => theme.fontDisplay};
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.33;
   color: ${({ theme }) => theme.colors.textPrimary};
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    font-size: 18px;
+  }
 `;
 
 export const Details = styled.p`
   margin: 4px 0 0;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 1.6;
   color: ${({ theme }) => theme.colors.muted};
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    font-size: 14px;
+  }
 `;
 
 export const Role = styled.h3`
   margin: 0;
-  font-size: 28px;
-  font-weight: 800;
-  line-height: 1.15;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.25;
   color: ${({ theme }) => theme.colors.textPrimary};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
@@ -98,20 +114,30 @@ export const Points = styled.ul`
 
   li {
     position: relative;
-    padding: 10px 0 10px 22px;
-    font-size: 16px;
+    padding: 7px 0 7px 28px;
+    font-size: 18px;
     line-height: 1.6;
   }
 
-  /* A small yellow dot instead of a bullet. */
+  /* A small orange dot instead of a bullet, level with the first line. */
   li::before {
     content: "";
     position: absolute;
-    top: 20px;
+    top: 16px;
     left: 0;
-    width: 8px;
-    height: 8px;
-    background: ${({ theme }) => theme.colors.brand.accent};
+    width: 10px;
+    height: 10px;
+    background: ${({ theme }) => theme.colors.brand.pop};
     border-radius: 50%;
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    li {
+      font-size: 16px;
+    }
+
+    li::before {
+      top: 15px;
+    }
   }
 `;

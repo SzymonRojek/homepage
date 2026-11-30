@@ -12,13 +12,26 @@ export const Block = styled(BandSection)`
 
 // The section's big line, as "Beyond the obvious bugs" opens How I test.
 export const Heading = styled(StoryTitle)`
-  max-width: 12em;
+  max-width: 13em;
   color: ${({ theme }) => theme.colors.ai.text};
+
+  /* "mine" on a block of mint with navy letters, like "green" in the hero:
+     the brand blue of the other big lines' marked words would vanish on
+     this band. */
+  em {
+    display: inline-block;
+    padding: 0 0.2em;
+    color: ${({ theme }) => theme.colors.ai.onAccent};
+    background: ${({ theme }) => theme.colors.ai.accent};
+    border-radius: 0.14em;
+  }
+
   /* StoryTitle is an h3 and takes the display face from the global h1-h4
      rule; this one renders as a <p>, so it has to ask for it. Without this
-     it fell back to Geist, which has no metric-matched fallback at this
-     size, rewrapped when the real font arrived and shifted the page by
-     0.053 (e2e/fonts.spec.ts, 2026-10-20). */
+     it fell back to the body face, rewrapped when the real font arrived
+     and shifted the page by 0.053 (e2e/fonts.spec.ts, 2026-10-20, with the
+     fonts of that time; one family serves both now, and the rule stays in
+     case they part again). */
   font-family: ${({ theme }) => theme.fontDisplay};
 
   /* StoryTitle sizes itself from 100cqi on phones, but that needs a
@@ -27,20 +40,21 @@ export const Heading = styled(StoryTitle)`
      column (358px), so the line came out ~2px too wide, wrapped in the real
      font and not in the fallback, and the page moved by 0.055
      (e2e/fonts.spec.ts, 2026-10-20). The column, explicitly: the gutters are
-     16px a side. Anything up to 12.0em fits on one line at this divisor,
-     with the marker's 0.2em of padding counted; the line before this one
-     measured 10.96em in Bricolage 800. Re-measure whenever the line or the
-     font changes, and let e2e/fonts.spec.ts confirm it. */
+     16px a side. Anything up to 12.3em fits on one line at this divisor;
+     the line is 11.62em in Poppins Semibold (from the font's advance
+     widths, 2026-11-29) and the block's padding adds 0.4em. Work it out
+     again whenever the line or the font changes, and let e2e/fonts.spec.ts
+     confirm it. */
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    font-size: min(32px, calc((100vw - 32px) / 12.2));
+    font-size: min(32px, calc((100vw - 32px) / 12.5));
   }
 `;
 
 // The two columns, as a real table: what the tool does against what I do.
 // No ticked points and no stage dividers, so it reads nothing like How I
-// test above it. The rows are split by thin cream lines and the columns by
-// one down the middle; my column is cream and the agent's muted, so the
-// weight sits on my side without a word being spent on it.
+// test above it. The agent's side is plain white text on the band, small;
+// mine is a card, larger, so the weight sits on my side without a word
+// being spent on it.
 export const Columns = styled.table`
   width: 100%;
   margin-top: 48px;
@@ -49,20 +63,24 @@ export const Columns = styled.table`
 
   th,
   td {
-    padding: 0 0 36px;
-    vertical-align: top;
+    padding: 0 0 20px;
+    vertical-align: middle;
+  }
+
+  th {
+    padding-bottom: 12px;
   }
 
   /* No rules between the rows and none down the middle: the user asked on
      2026-10-19 for the grey lines to go, so the pairs are held apart by
-     space alone and only my side keeps its yellow rule. */
+     space alone and only my side stands out, as a card. */
   tbody tr:last-child td {
     padding-bottom: 0;
   }
 
-  /* The two columns are deliberately unequal: the agent's is narrow, small
-     and muted, mine is wide, larger and cream, with a yellow rule down it.
-     The asymmetry is the section's point, so the design makes it. */
+  /* The two columns are deliberately unequal: the agent's is narrow and
+     small, mine is wide and larger, on a card. The asymmetry is the
+     section's point, so the design makes it. */
   th:first-child,
   td:first-child {
     width: 36%;
@@ -72,13 +90,13 @@ export const Columns = styled.table`
   th:last-child,
   td:last-child {
     width: 64%;
-    padding-left: 32px;
+    padding-left: 8px;
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletHorizontalMax}px) {
     th:last-child,
     td:last-child {
-      padding-left: 24px;
+      padding-left: 0;
     }
 
     th:first-child,
@@ -138,41 +156,40 @@ export const Columns = styled.table`
       content: attr(data-column);
       display: block;
       margin-bottom: 6px;
-      font-family: ${({ theme }) => theme.fontMono};
-      font-size: 12px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: ${({ theme }) => theme.colors.ai.accent};
+      font-size: 14px;
+      font-weight: 600;
+      /* White: mint is only 3.5:1 on the light theme's blue band. */
+      color: ${({ theme }) => theme.colors.ai.text};
     }
   }
 `;
 
-// The column headings: small monospace capitals.
+// The column headings: small and semibold, in the band's white (mint is
+// only 3.5:1 on the light theme's blue band).
 export const ColumnName = styled.th`
-  font-family: ${({ theme }) => theme.fontMono};
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: ${({ theme }) => theme.colors.ai.accent};
+  font-size: 14px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.ai.text};
 `;
 
-// What the tool does: small and muted, so the eye passes over it.
+// What the tool does: small, straight on the band, so the eye passes over
+// it to the card beside it. White at full strength: nothing muted passes on
+// the light theme's blue band.
 export const AgentCell = styled.td`
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.6;
   color: ${({ theme }) => theme.colors.ai.body};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    font-size: 14.5px;
+    font-size: 15px;
   }
 `;
 
-// What I do: cream and larger, the side the eye lands on.
+// What I do: larger, on a card, the side the eye lands on.
 export const MeCell = styled.td`
   font-size: 18px;
-  line-height: 1.55;
-  color: ${({ theme }) => theme.colors.ai.text};
+  line-height: 1.6;
+  color: ${({ theme }) => theme.colors.ai.cardBody};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletHorizontalMax}px) {
     font-size: 17px;
@@ -183,12 +200,19 @@ export const MeCell = styled.td`
   }
 `;
 
-// A yellow rule down my side of each pair, inside the column's own divider,
-// so my answer reads as the one that counts.
+// My side of each pair on a card (white in the light theme, the page's
+// dark in the dark one), so my answer reads as the one that counts. It
+// replaced a yellow rule down my side on 2026-11-29, with the redesign.
 export const MeText = styled.span`
   display: block;
-  padding-left: 16px;
-  border-left: 2px solid ${({ theme }) => theme.colors.ai.accent};
+  padding: 24px 28px;
+  color: ${({ theme }) => theme.colors.ai.cardBody};
+  background: ${({ theme }) => theme.colors.ai.card};
+  border-radius: ${({ theme }) => theme.borderRadius};
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    padding: 18px 20px;
+  }
 `;
 
 // My part in a few words, on a line of its own above my answer, in the
@@ -198,9 +222,9 @@ export const MeLead = styled.strong`
   margin-bottom: 6px;
   font-family: ${({ theme }) => theme.fontDisplay};
   font-size: 22px;
-  font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  line-height: 1.33;
+  color: ${({ theme }) => theme.colors.ai.cardText};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
     font-size: 19px;

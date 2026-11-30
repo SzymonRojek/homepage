@@ -27,7 +27,6 @@ export const Kicker = styled.p`
   display: inline-block;
   margin: 0;
   padding: 4px 10px;
-  font-family: ${({ theme }) => theme.fontMono};
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -41,7 +40,7 @@ export const Kicker = styled.p`
 export const Title = styled.h3`
   margin: 16px 0 0;
   font-size: 30px;
-  font-weight: 900;
+  font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.02em;
   color: ${({ theme }) => theme.colors.tile.header};
@@ -90,7 +89,6 @@ export const LensCard = styled.section<{ $side: Side }>`
 
 export const LensLabel = styled.p<{ $side: Side }>`
   margin: 0;
-  font-family: ${({ theme }) => theme.fontMono};
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -101,7 +99,7 @@ export const LensLabel = styled.p<{ $side: Side }>`
 export const LensTitle = styled.h4`
   margin: 6px 0 0;
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 600;
   color: ${({ theme }) => theme.colors.textPrimary};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
@@ -138,7 +136,7 @@ export const LensPoints = styled.ul<{ $side: Side }>`
     position: absolute;
     left: 0;
     top: 0;
-    font-weight: 900;
+    font-weight: 600;
     color: ${({ theme, $side }) => theme.colors[accent($side)].accent};
   }
 

@@ -36,10 +36,11 @@ test.describe("search engines and link previews @desktop", () => {
       "content",
       await page.title(),
     );
-    // And the card's alt text names the same job the page does.
+    // The card's alt text says what the card shows: the name and the
+    // tagline, as in the hero, with no job title (the hero carries none).
     await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute(
       "content",
-      /Szymon Rojek, Test Engineer/,
+      "Szymon Rojek: “I don’t stop at green”, beside a photo of Szymon",
     );
     expect(await meta(page, 'property="og:locale"')).toBe("en_GB");
     expect(await meta(page, 'property="og:site_name"')).toBe("Szymon Rojek");

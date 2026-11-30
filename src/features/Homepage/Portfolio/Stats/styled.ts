@@ -1,8 +1,8 @@
 import styled from "styled-components";
 
 // A few numbers, large, with what they count under each: in a row, wrapping
-// in a narrow card. Yellow on the green card, the button colour on a white
-// one.
+// in a narrow card. Mint on the dark-blue card, navy on the mint one, the
+// same in both themes, as the cards are.
 export const List = styled.ul<{ $featured: boolean }>`
   display: flex;
   flex-wrap: wrap;
@@ -20,19 +20,19 @@ export const List = styled.ul<{ $featured: boolean }>`
     position: relative;
     font-variant-numeric: tabular-nums;
     font-family: ${({ theme }) => theme.fontDisplay};
-    font-size: 36px;
-    font-weight: 800;
-    line-height: 1.1;
-    letter-spacing: -0.02em;
+    font-size: 48px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
     color: ${({ theme, $featured }) =>
-      $featured ? theme.colors.brand.accent : theme.colors.primary};
+      $featured ? theme.colors.brand.accent : theme.colors.qa.onBlock};
   }
 
   span {
     margin-top: 2px;
-    font-size: 14px;
+    font-size: 16px;
     color: ${({ theme, $featured }) =>
-      $featured ? theme.colors.brand.muted : theme.colors.muted};
+      $featured ? theme.colors.brand.text : theme.colors.qa.onBlock};
   }
 
   /* While counting, the number on screen is drawn over the real one, which
@@ -49,14 +49,14 @@ export const List = styled.ul<{ $featured: boolean }>`
     top: 0;
     left: 0;
     color: ${({ theme, $featured }) =>
-      $featured ? theme.colors.brand.accent : theme.colors.primary};
+      $featured ? theme.colors.brand.accent : theme.colors.qa.onBlock};
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
     gap: 12px 20px;
 
     strong {
-      font-size: 30px;
+      font-size: 36px;
     }
   }
 `;

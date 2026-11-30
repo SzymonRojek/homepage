@@ -35,27 +35,31 @@ describe("nextBarState", () => {
     expect(nextBarState("hidden", 200, 300, viewport, 300)).toBe("raised");
   });
 
-  // The fill has to go while the page is still moving: at y = 0 alone it
-  // vanished just as the scroll stopped, which read as a jolt.
+  // The header has no fill in the one place it started in, the top of the
+  // page, and a fill everywhere else: a little way down the hero's first
+  // lines are under it, and with no fill it sat on them (the user,
+  // 2026-11-30).
   describe("nearing the top on the way up", () => {
-    it("gives up the fill before the page gets there", () => {
-      expect(clearNear).toBe(120);
-      expect(nextBarState("raised", 120, 300, viewport, 300)).toBe("top");
-      expect(nextBarState("hidden", 60, 200, viewport, 200)).toBe("top");
+    it("keeps the fill until the page is back where it started", () => {
+      expect(clearNear).toBe(0);
+      expect(nextBarState("raised", 40, 300, viewport, 300)).toBe("raised");
+      expect(nextBarState("hidden", 20, 200, viewport, 200)).toBe("raised");
+      expect(nextBarState("raised", 1, 30, viewport, 30)).toBe("raised");
     });
 
-    it("keeps the fill while the top is still further off", () => {
-      expect(nextBarState("raised", 121, 300, viewport, 300)).toBe("raised");
+    it("goes bare at the top itself", () => {
+      expect(nextBarState("raised", 0, 30, viewport, 30)).toBe("top");
     });
 
-    it("lands bare after a jump to the top of the page", () => {
-      expect(nextBarState("hidden", 40, 2000, viewport, 2000)).toBe("top");
+    it("lands bare after a jump only if it ends at the very top", () => {
+      expect(nextBarState("hidden", 40, 2000, viewport, 2000)).toBe("raised");
+      expect(nextBarState("hidden", 0, 2000, viewport, 2000)).toBe("top");
     });
 
-    // Going down is untouched: the bar leaves from the first step, bare.
+    // Going down is untouched: the bar leaves from the first step.
     it("still hides from the first step down, near the top too", () => {
-      expect(nextBarState("top", 60, 20, viewport)).toBe("hidden");
-      expect(nextBarState("raised", 119, 100, viewport)).toBe("hidden");
+      expect(nextBarState("top", 30, 10, viewport)).toBe("hidden");
+      expect(nextBarState("raised", 39, 20, viewport)).toBe("hidden");
     });
   });
 
@@ -78,15 +82,17 @@ describe("nextBarState", () => {
   });
 });
 
+// The header reaches 144px down the window on wide screens, and the hero
+// here ends at 600px.
 describe("fadesOverHero", () => {
-  it("lets the bar fade while it is still over the hero", () => {
-    expect(fadesOverHero(10, 600, 80)).toBe(true);
-    expect(fadesOverHero(519, 600, 80)).toBe(true);
+  it("lets the bar fade while all of it is still over the hero", () => {
+    expect(fadesOverHero(10, 600, 144)).toBe(true);
+    expect(fadesOverHero(455, 600, 144)).toBe(true);
   });
 
-  it("fills it at once once it reaches the light sections, as after a jump", () => {
-    expect(fadesOverHero(520, 600, 80)).toBe(false);
-    expect(fadesOverHero(2400, 600, 80)).toBe(false);
+  it("fills it at once once it reaches the next section, as after a jump", () => {
+    expect(fadesOverHero(456, 600, 144)).toBe(false);
+    expect(fadesOverHero(2400, 600, 144)).toBe(false);
   });
 });
 
@@ -115,6 +121,7 @@ describe("useBarState", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    document.getElementById("top")?.remove();
     delete document.documentElement.dataset.restoringScroll;
     Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
   });
@@ -138,6 +145,27 @@ describe("useBarState", () => {
     nextFrame();
 
     expect(result.current.state).toBe("top");
+    expect(result.current.filled).toBe(false);
+  });
+
+  it("is filled everywhere but at the top: on the way down too", () => {
+    const { result } = renderHook(() => useBarState());
+    nextFrame();
+
+    // The first step down: it slides away, and takes its fill as it goes.
+    scrollTo(60);
+    expect(result.current.state).toBe("hidden");
+    expect(result.current.filled).toBe(true);
+
+    // Back up, still short of the top: in sight and filled.
+    scrollTo(30);
+    expect(result.current.state).toBe("raised");
+    expect(result.current.filled).toBe(true);
+
+    // Where it started: bare again.
+    scrollTo(0);
+    expect(result.current.state).toBe("top");
+    expect(result.current.filled).toBe(false);
   });
 
   it("stays hidden while a reload goes back down the page (#25)", () => {
@@ -176,6 +204,30 @@ describe("useBarState", () => {
     // 16px up from that turn: back, raised.
     scrollTo(594);
     expect(result.current.state).toBe("raised");
+  });
+
+  // The header is 144px tall on wide screens (two rows), so its fill may
+  // fade only while the hero still reaches below all of it.
+  it("lets the fill fade only while the whole header is over the hero", () => {
+    const hero = document.createElement("header");
+    hero.id = "top";
+    Object.defineProperty(hero, "offsetHeight", { value: 600 });
+    document.body.append(hero);
+    const { result } = renderHook(() => useBarState());
+    nextFrame();
+    expect(result.current.smooth).toBe(true);
+
+    // Small steps, so none is a jump. 455 + 144 is still short of 600.
+    scrollTo(200);
+    scrollTo(400);
+    scrollTo(455);
+    expect(result.current.smooth).toBe(true);
+    // One more pixel and the header's bottom edge is on the hero's.
+    scrollTo(456);
+    expect(result.current.smooth).toBe(false);
+    // Back over the hero, it may fade again.
+    scrollTo(300);
+    expect(result.current.smooth).toBe(true);
   });
 
   it("comes back once the visitor scrolls up after the reload", () => {

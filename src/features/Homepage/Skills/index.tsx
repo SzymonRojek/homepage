@@ -1,4 +1,4 @@
-import { Section, SectionLabel } from "../Section";
+import { Chip, Section, SectionLabel } from "../Section";
 import {
   automationSkills,
   languages,
@@ -17,9 +17,10 @@ import {
   Skill,
   Course,
   NextTag,
-  TestTypes,
-  Tools,
-  Languages,
+  Facts,
+  FactRow,
+  FactName,
+  FactList,
 } from "./styled";
 
 const groups = [
@@ -28,11 +29,25 @@ const groups = [
   { accent: "dev", title: "Programming", skills: programmingSkills },
 ] as const;
 
+// Under the lists, each as a name and a row of tags.
+const facts = [
+  { id: "skills-test-types", name: "Test types", items: testTypes },
+  { id: "skills-tools", name: "Tools", items: tools },
+  {
+    id: "skills-languages",
+    name: "Languages",
+    items: languages.map(
+      ({ name, level }) => `${name} (${level.toLowerCase()})`,
+    ),
+  },
+];
+
 // What I can do, in three short lists, and what I'm learning, as a fourth on
 // a soft card: the course I'm preparing for first, tagged "Next", then the
-// ones I've done, newest first. The page's last section, as on a UK CV.
+// ones I've done, newest first. Under them the test types, the tools and
+// the languages, as tags.
 export const Skills = () => (
-  // On the page's colour, between the white Experience and References bands.
+  // On the page's colour, between the Experience and References bands.
   <Section aria-labelledby="skills">
     <SectionLabel id="skills">Skills &amp; learning</SectionLabel>
     <Grid>
@@ -59,17 +74,17 @@ export const Skills = () => (
         </SkillList>
       </LearningGroup>
     </Grid>
-    <TestTypes>
-      <strong>Test types:</strong> {testTypes.join(" · ")}
-    </TestTypes>
-    <Tools>
-      <strong>Tools:</strong> {tools.join(" · ")}
-    </Tools>
-    <Languages>
-      <strong>Languages:</strong>{" "}
-      {languages
-        .map(({ name, level }) => `${name} (${level.toLowerCase()})`)
-        .join(" · ")}
-    </Languages>
+    <Facts>
+      {facts.map(({ id, name, items }) => (
+        <FactRow key={id}>
+          <FactName id={id}>{name}</FactName>
+          <FactList aria-labelledby={id}>
+            {items.map((item) => (
+              <Chip key={item}>{item}</Chip>
+            ))}
+          </FactList>
+        </FactRow>
+      ))}
+    </Facts>
   </Section>
 );

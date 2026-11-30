@@ -28,36 +28,87 @@ vi.mock("../skillsData", () => ({
   ],
 }));
 
+const renderSkills = () =>
+  render(
+    <ThemeProvider theme={themeLight}>
+      <Skills />
+    </ThemeProvider>,
+  );
+
+const itemsOf = (list: HTMLElement) =>
+  within(list)
+    .getAllByRole("listitem")
+    .map(({ textContent }) => textContent);
+
 describe("Skills", () => {
-  it("shows the three groups, learning, the tools and the languages", () => {
-    render(
-      <ThemeProvider theme={themeLight}>
-        <Skills />
-      </ThemeProvider>,
-    );
+  it("shows the three groups and learning, then the three rows of facts", () => {
+    renderSkills();
 
     const section = screen.getByRole("region", { name: "Skills & learning" });
     expect(
       within(section)
         .getAllByRole("heading", { level: 3 })
         .map(({ textContent }) => textContent),
-    ).toEqual(["Testing", "Automation", "Programming", "Learning"]);
-    expect(within(section).getByText("Tools:").closest("p")).toHaveTextContent(
-      "Tools: Git · VS Code",
-    );
+    ).toEqual([
+      "Testing",
+      "Automation",
+      "Programming",
+      "Learning",
+      "Test types",
+      "Tools",
+      "Languages",
+    ]);
+  });
+
+  // Tags since 2026-11-29: each row is a list named by its heading, one item
+  // an entry, so a screen reader hears "Tools, list, 2 items" and the words a
+  // recruiter searches for stand apart.
+  it("lists the test types, the tools and the languages, one tag an entry", () => {
+    renderSkills();
+
+    const section = screen.getByRole("region", { name: "Skills & learning" });
+    const list = (name: string) => within(section).getByRole("list", { name });
+    expect(itemsOf(list("Test types"))).toEqual(["Functional", "Regression"]);
+    expect(itemsOf(list("Tools"))).toEqual(["Git", "VS Code"]);
+    expect(itemsOf(list("Languages"))).toEqual([
+      "Polish (native)",
+      "English (professional working proficiency)",
+    ]);
+  });
+
+  it("names each row of facts by a heading with an id of its own", () => {
+    renderSkills();
+
+    const rows: [string, string][] = [
+      ["Test types", "skills-test-types"],
+      ["Tools", "skills-tools"],
+      ["Languages", "skills-languages"],
+    ];
+    for (const [name, id] of rows) {
+      const heading = screen.getByRole("heading", { level: 3, name });
+      const list = screen.getByRole("list", { name });
+      expect(heading).toHaveAttribute("id", id);
+      expect(list.tagName).toBe("UL");
+      expect(list).toHaveAttribute("aria-labelledby", id);
+      // The heading, then its list: one row.
+      expect(heading.nextElementSibling).toBe(list);
+    }
+  });
+
+  // They were three lines of plain text, "Tools: Git · VS Code".
+  it("no longer runs the facts together with dots and colons", () => {
+    renderSkills();
+
+    const section = screen.getByRole("region", { name: "Skills & learning" });
     expect(
-      within(section).getByText("Languages:").closest("p"),
-    ).toHaveTextContent(
-      "Languages: Polish (native) · English (professional working proficiency)",
-    );
+      within(section).queryByText(/^(Test types|Tools|Languages):/),
+    ).toBeNull();
+    expect(section).not.toHaveTextContent(" · VS Code");
+    expect(section).not.toHaveTextContent("Functional · Regression");
   });
 
   it("lists what I'm learning: the next course tagged, then the done ones", () => {
-    render(
-      <ThemeProvider theme={themeLight}>
-        <Skills />
-      </ThemeProvider>,
-    );
+    renderSkills();
 
     const courses = within(
       screen.getByRole("list", { name: "Courses and certifications" }),

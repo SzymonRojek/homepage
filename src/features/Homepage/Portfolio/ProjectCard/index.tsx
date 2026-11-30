@@ -24,8 +24,9 @@ interface ProjectCardProps {
 }
 
 // A short card that only points to the project: what kind it is, the name,
-// one sentence and a few facts (or numbers, or the CI gates it passes). The featured project's card is large and
-// deep green, the other one white beside it. The full case study opens below
+// one sentence and a few facts (or numbers, or the CI gates it passes). The
+// featured project's card is large and dark blue, the other one mint beside
+// it. The full case study opens below
 // the cards: its button keeps one label, and the chevron (with aria-expanded)
 // shows whether it is open. The two links leave the site, marked with an
 // arrow and the GitHub mark, and their names say they open a new tab.

@@ -1,9 +1,10 @@
 import styled, { css } from "styled-components";
+import { Chips } from "../Section";
 
 export type Accent = "qa" | "automation" | "dev" | "learning";
 
-// Four short lists of plain text, no tags: testing, automation, programming
-// and learning. Two by two on tablets, one column on phones.
+// Four short lists of plain text: testing, automation, programming and
+// learning. Two by two on tablets, one column on phones.
 export const Grid = styled.div`
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -22,12 +23,12 @@ export const Grid = styled.div`
 
 export const Group = styled.div``;
 
-// What I'm learning on a white card with a thin border on the page's colour
-// (the card colour in the dark theme), so it reads apart from what I can
-// already do, and ISTQB stands out.
+// What I'm learning on a soft card with a thin border on the page's colour
+// (lavender on white, a band's colour in the dark theme), so it reads apart
+// from what I can already do, and ISTQB stands out.
 export const LearningGroup = styled.div`
-  padding: 20px 22px 8px;
-  background: ${({ theme }) => theme.colors.boxBackground};
+  padding: 24px 24px 10px;
+  background: ${({ theme }) => theme.colors.secondaryHover};
   border: 1px solid ${({ theme }) => theme.colors.headerLine};
   border-radius: ${({ theme }) => theme.borderRadius};
 
@@ -40,27 +41,39 @@ export const LearningGroup = styled.div`
   }
 `;
 
-// Testing is green, programming is terracotta, automation sits between them
-// in the brand green; learning is in the headings' ink.
+// Each list's name in the headings' ink, after a small square of its
+// colour: mint for testing, orange for programming, half and half for
+// automation, which is both, and the brand blue for learning. The bright
+// colours cannot be read as words on a light page, so they mark the name
+// instead of colouring it.
 export const GroupTitle = styled.h3<{ $accent: Accent }>`
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 0;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.33;
+  color: ${({ theme }) => theme.colors.textPrimary};
 
-  ${({ $accent, theme }) => css`
-    color: ${
-      $accent === "qa"
-        ? theme.colors.qa.accent
-        : $accent === "dev"
-          ? theme.colors.dev.accent
-          : $accent === "learning"
-            ? theme.colors.textPrimary
-            : theme.colors.primary
-    };
-  `}
+  &::before {
+    content: "";
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    ${({ $accent, theme }) => css`
+      background: ${
+        $accent === "qa"
+          ? theme.colors.qa.block
+          : $accent === "dev"
+            ? theme.colors.dev.block
+            : $accent === "learning"
+              ? theme.colors.brand.photo
+              : `linear-gradient(90deg, ${theme.colors.qa.block} 50%, ${theme.colors.dev.block} 50%)`
+      };
+    `}
+  }
 `;
 
 export const SkillList = styled.ul`
@@ -70,7 +83,7 @@ export const SkillList = styled.ul`
 `;
 
 export const Skill = styled.li`
-  padding: 9px 0;
+  padding: 12px 0;
   font-size: 16px;
   line-height: 1.5;
   color: ${({ theme }) => theme.colors.textPrimary};
@@ -85,39 +98,56 @@ export const Skill = styled.li`
 export const Course = styled.span`
   display: block;
   margin-top: 2px;
-  font-size: 13.5px;
+  font-size: 14px;
   color: ${({ theme }) => theme.colors.muted};
 `;
 
-// The course I'm preparing for: dark green on the yellow accent (7.9:1).
+// The course I'm preparing for: black on the orange accent (9.6:1).
 export const NextTag = styled.span`
   display: inline-block;
   margin-left: 8px;
-  padding: 1px 7px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  vertical-align: 2px;
-  color: ${({ theme }) => theme.colors.brand.onAccent};
-  background: ${({ theme }) => theme.colors.brand.accent};
-  border-radius: ${({ theme }) => theme.borderRadiusSmall};
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+  vertical-align: 1px;
+  color: ${({ theme }) => theme.colors.brand.onPop};
+  background: ${({ theme }) => theme.colors.brand.pop};
+  border-radius: 12px;
 `;
 
-export const Tools = styled.p`
-  margin: 20px 0 0;
-  font-size: 15px;
-  line-height: 1.7;
+// Under the four lists: the test types, the tools and the languages, each a
+// name and its items as small rounded tags, as on the reference page (the
+// words a recruiter searches for, easy to pick out). They were three lines
+// of plain text, the items parted by dots, until 2026-11-29.
+export const Facts = styled.div`
+  display: grid;
+  gap: 20px;
+  margin-top: 48px;
 
-  strong {
-    color: ${({ theme }) => theme.colors.textPrimary};
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    gap: 16px;
+    margin-top: 32px;
   }
 `;
 
-// The test types and the languages sit under the tools line, in the same
-// quiet style, so the three read as one block of plain facts.
-export const Languages = styled(Tools)`
-  margin-top: 6px;
+export const FactRow = styled.div`
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 8px 24px;
+  align-items: baseline;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 `;
 
-export const TestTypes = styled(Tools)``;
+export const FactName = styled.h3`
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.33;
+  color: ${({ theme }) => theme.colors.textPrimary};
+`;
+
+export const FactList = styled(Chips)``;

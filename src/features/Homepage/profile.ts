@@ -1,11 +1,6 @@
 // Where I live: in the page's structured data only, not on screen.
 const basedIn = "Hove, UK";
 const title = "Test Engineer";
-// The first day I can start a new role, as the user gave it on 2026-11-21
-// ("02.01.2027"). A hard filter for a recruiter, so it closes the hero's
-// location line. Once the day has passed the line still reads true; change
-// it to "Available now" when the user says so.
-const availableFrom = "2 January 2027";
 // What the title alone never says: the work itself. It goes into the page's
 // <title> and into the structured data, the two places a search engine and an
 // AI tool weigh hardest, and deliberately not into the hero, where the bio
@@ -27,47 +22,29 @@ export const profile = {
   tagline: "I don’t stop at green",
   // The words in the tagline on the tilted mint block.
   taglineHighlight: "green",
-  // Under the bio: the roles I want lead, so HR sees them first.
-  lookingFor: {
-    label: "Open to",
-    // Two parts of phrases: one line where it fits, else each part on a line
-    // of its own, and only where a part can't fit does it break between its
-    // phrases.
-    // "AI Testing" was removed on 2026-10-20: ISTQB certifies that term for
-    // testing AI-based systems (CT-AI), which is not this work; using AI to
-    // support testing is CT-GenAI. These are the roles, and "How I use AI"
-    // shows the AI side far better than a label in a list would.
-    // "Front-End" was removed on 2026-11-21: the CV is a tester's CV
-    // throughout, and a recruiter arriving from it read three directions as
-    // a mixed signal. The bio still says I build apps, and a developer
-    // application opens the page at #case-study-talent-outreach-developer.
-    // "Data QA" leads since 2026-11-27: the paid experience is data testing,
-    // and that is the role the search is for. One umbrella term for a
-    // reader; ETL, migration and database testing are named in Skills and
-    // in the search description, where a filter looks for them.
-    lines: [["Data QA and"], ["Test Automation roles"]],
-  },
-  // Under the location: the number of recommendations, as a link down to
-  // them. They are the page's strongest proof and its last section, so the
-  // first screen says they exist. The number is counted from the data in
-  // MainHeader, never written here.
-  referencesLink: {
-    href: "#recommendations",
-    // After the count: "9 references from people I\u2019ve worked with".
-    label: "references from people I\u2019ve worked with",
-  },
+  // The roles I want ("Open to" over "Data QA and Test Automation roles")
+  // stood under the bio until 2026-11-30, when the user had the block taken
+  // off the hero: don't put it back unless he asks. The page's search
+  // description (index.html) still names the roles.
+  // A link under the location, "9 references from people I’ve worked
+  // with", stood here from 2026-11-21 until 2026-11-30, when the user had it
+  // taken off the hero: the top bar's "References" link leads there. Don't
+  // put it back unless he asks.
   // Under the roles: where I am, and that I would move for the right one.
   // This was taken off the hero once, as "Full right to work in the UK ·
   // Open to relocation", and came back on 2026-11-10 at the user's word,
   // trimmed to these two facts: the right-to-work claim stays in the README
   // and is not on the page. The place comes from basedIn, so the hero and
-  // the structured data cannot drift apart. A third fact joined them on
-  // 2026-11-21, again at the user's word: the day I can start.
-  locationLine: `Based in ${basedIn} \u00b7 Open to relocation \u00b7 Available from ${availableFrom}`,
-  availableFrom,
+  // the structured data cannot drift apart. A third fact, the day I can
+  // start ("Available from 2 January 2027"), closed the line from 2026-11-21
+  // until 2026-11-30, when the user had it taken off: don't put a date back
+  // unless he asks.
+  locationLine: `Based in ${basedIn} \u00b7 Open to relocation`,
   basedIn,
-  // "4 years" as a digit since 2026-11-21: a scanning eye stops on numerals,
-  // and the hero had none. True from the job's start in November 2022.
+  // "Four years", spelled out since 2026-11-30, at the user's word; it was
+  // the digit "4" from 2026-11-21, for a scanning eye that stops on
+  // numerals. True from the job's start in November 2022 to its end in
+  // November 2026.
   // Reworded on 2026-11-27 for data testing roles, in the user's words: ETL
   // is named beside migration (a migration is a one-off move, ETL a load
   // that runs again and again), and the second sentence says only that I
@@ -81,7 +58,7 @@ export const profile = {
   // runs about 4% wider than the Mac's, and "too." still landed alone on a
   // fourth line (CI's trace shows it). Without it the bio keeps three lines
   // at 360, 390 and 412px with the fallback up to 7% wider.
-  bio: "4 years testing financial data migrations and ETL with SQL at Equiniti. I taught myself to code, so I can automate tests.",
+  bio: "Four years testing financial data migrations and ETL with SQL at Equiniti. I taught myself to code, so I can automate tests.",
   // The footer's heading: the question a team asks, in the page's theme.
   contactHeading: "Let’s ship something that doesn’t break",
   // What matters to me in a team, in my own words, and the one invite to get

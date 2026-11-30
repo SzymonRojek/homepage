@@ -15,9 +15,9 @@ const navigationType = () =>
 // The saved position was measured with them in place; until they load, the
 // text above is a different height.
 export const pageFonts = [
-  '400 1em "Bricolage Grotesque"',
-  "400 1em Geist",
-  '400 1em "Geist Mono"',
+  "400 1em Poppins",
+  "600 1em Poppins",
+  "700 1em Poppins",
 ];
 
 // Runs at once when the browser can't load fonts on request.

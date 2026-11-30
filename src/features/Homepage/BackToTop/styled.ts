@@ -1,6 +1,5 @@
 import styled from "styled-components";
 import a from "color-alpha";
-import { floorGap } from "./progress";
 
 // The button's size by screen: larger where there is room and a mouse,
 // never under 44px, the least a finger needs. The ring and the arrow are
@@ -11,18 +10,18 @@ export const buttonSizes = { desktop: 56, tablet: 48, mobile: 44 };
 // share of 100 whatever the circle's real size.
 export const ringLength = 100;
 
-// A round button in the theme's button colours (deep green with cream in the
-// light theme, yellow with deep green in the dark one), fixed on the right.
-// It keeps 24px from the window's edges (16px on phones), and rises to stay
-// a gap above its floor, whose height under the window's bottom edge the
-// component writes into --floor. Under the top bar and its menu.
+// A round button in the theme's button colours (dark blue with white in the
+// light theme, soft blue with navy in the dark one), fixed on the right.
+// It keeps 24px from the window's edges (16px on phones) and stays there:
+// while the footer is in the window it is hidden. Under the header and its
+// menu.
 export const Link = styled.a<{ $shown: boolean }>`
   --rest: 24px;
   --size: ${buttonSizes.desktop}px;
   position: fixed;
   z-index: 9;
   right: var(--rest);
-  bottom: max(var(--rest), calc(var(--floor, 0px) + ${floorGap}px));
+  bottom: var(--rest);
   display: block;
   width: var(--size);
   height: var(--size);

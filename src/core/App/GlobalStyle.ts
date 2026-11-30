@@ -4,8 +4,13 @@ export const GlobalStyle = createGlobalStyle`
     html {
         box-sizing: border-box;
         overflow-y: scroll;
-        /* Anchored sections land below the sticky top bar. */
-        scroll-padding-top: 88px;
+        /* Anchored sections land below the sticky header, which is in sight
+           after a link to a section: its height and a little air. */
+        scroll-padding-top: ${({ theme }) => theme.layout.topBar.desktop + 16}px;
+
+        @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
+            scroll-padding-top: ${({ theme }) => theme.layout.topBar.mobile + 16}px;
+        }
 
         @media (prefers-reduced-motion: no-preference) {
             scroll-behavior: smooth;
@@ -14,7 +19,7 @@ export const GlobalStyle = createGlobalStyle`
 
     /* The window's scrollbar in the page's own colours instead of the
        browser's grey: a slim thumb in the theme's interactive colour (the
-       deep green in the light theme, yellow in the dark one) in a lane left
+       dark blue in the light theme, the soft blue in the dark one) in a lane left
        in the page's colour, so the bar reads as part of the site. Firefox,
        and Safari from 26.2, have no ::-webkit-scrollbar and take the standard
        properties below; Chromium ignores the pseudo-elements as soon as
@@ -47,7 +52,7 @@ export const GlobalStyle = createGlobalStyle`
             background-color: ${({ theme }) => theme.colors.primary};
             background-clip: padding-box;
             border: 2px solid transparent;
-            border-radius: ${({ theme }) => theme.borderRadiusSmall};
+            border-radius: 4px;
         }
 
         ::-webkit-scrollbar-thumb:hover {
@@ -66,9 +71,9 @@ export const GlobalStyle = createGlobalStyle`
            with 100vw, which includes the scrollbar; clip, never scroll, the
            sliver. "clip" keeps the sticky top bar working. */
         overflow-x: clip;
-        font-family: "Geist", "Geist Fallback", sans-serif;
-        font-size: 17px;
-        line-height: 1.5;
+        font-family: ${({ theme }) => theme.fontBody};
+        font-size: 18px;
+        line-height: 1.6;
         color: ${({ theme }) => theme.colors.site.text};
         background: ${({ theme }) => theme.colors.site.background};
         word-break: break-word;
@@ -85,8 +90,11 @@ export const GlobalStyle = createGlobalStyle`
         background: ${({ theme }) => theme.colors.dev.border};
     }
 
+    /* Semibold, as on the reference page: Poppins' bold is heavy at
+       heading sizes. */
     h1, h2, h3, h4 {
         font-family: ${({ theme }) => theme.fontDisplay};
+        font-weight: 600;
     }
 
     /* The skip link focuses <main>, and an opened case study takes focus too;

@@ -46,7 +46,6 @@ export const StepNumber = styled.span`
   place-items: center;
   width: 36px;
   height: 36px;
-  font-family: ${({ theme }) => theme.fontMono};
   font-weight: 700;
   color: ${({ theme }) => theme.colors.onPrimary};
   background: ${({ theme }) => theme.colors.primary};
@@ -63,7 +62,7 @@ export const StepTitle = styled.h4`
   margin: 0;
   padding-top: 5px;
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 600;
   color: ${({ theme }) => theme.colors.textPrimary};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
@@ -108,7 +107,6 @@ export const Comparison = styled.table`
   }
 
   thead th {
-    font-family: ${({ theme }) => theme.fontMono};
     font-size: 12px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -170,7 +168,6 @@ export const Comparison = styled.table`
       content: attr(data-label);
       display: block;
       margin-bottom: 2px;
-      font-family: ${({ theme }) => theme.fontMono};
       font-size: 11px;
       font-weight: 700;
       letter-spacing: 0.08em;
@@ -224,7 +221,7 @@ export const ValueList = styled.ul`
     position: absolute;
     top: 14px;
     left: 18px;
-    font-weight: 900;
+    font-weight: 600;
     color: ${({ theme }) => theme.colors.qa.accent};
   }
 

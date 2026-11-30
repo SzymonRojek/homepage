@@ -3,7 +3,9 @@ import SunSvg from "./sun.svg?react";
 import MoonSvg from "./moon.svg?react";
 
 // A small square button in the style of the menu button: the icon shows the
-// theme a press switches to (a moon in light, a sun in dark).
+// theme a press switches to (a moon in light, a sun in dark). Under the
+// pointer it takes the footer's copy button's edge, the brand blue, and a
+// white icon, as the link squares beside it do.
 export const Button = styled.button`
   display: grid;
   place-items: center;
@@ -16,12 +18,16 @@ export const Button = styled.button`
   border-radius: ${({ theme }) => theme.borderRadiusSmall};
   cursor: pointer;
   transition:
-    color 0.2s,
-    border-color 0.2s;
+    color 0.3s ease-in,
+    border-color 0.3s ease-in;
 
   &:hover {
-    color: ${({ theme }) => theme.colors.brand.accent};
-    border-color: ${({ theme }) => theme.colors.brand.accent};
+    color: ${({ theme }) => theme.colors.brand.text};
+    border-color: ${({ theme }) => theme.colors.brand.photo};
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 `;
 

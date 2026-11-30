@@ -5,10 +5,10 @@ const buttonStyles = css`
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 11px 20px;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 700;
+  padding: 12px 24px;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
   color: ${({ theme }) => theme.colors.onPrimary};
   text-decoration: none;
   border: none;
@@ -21,8 +21,8 @@ const buttonStyles = css`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    padding: 10px 16px;
-    font-size: 14px;
+    padding: 10px 18px;
+    font-size: 16px;
   }
 `;
 
@@ -59,11 +59,40 @@ export const secondaryButton = css`
 `;
 
 export const SecondaryButtonLink = styled(ButtonLink)`
-  padding: 10px 19px;
+  padding: 11px 23px;
   ${secondaryButton}
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    padding: 9px 15px;
+    padding: 9px 17px;
+  }
+`;
+
+// The one call to action's look, after the reference page's accent button
+// (findfusion.org.uk): orange with black words (9.6:1) and an edge of the
+// same orange; under the pointer it turns the headings' navy with white
+// words (16.6:1) in the light theme, and white with black words in the dark
+// one, where navy would vanish (colors.ctaHover), all of it fading over
+// 0.3 s, as the reference's does ("all 0.3s ease-in"). The header's
+// "Hire me" wears it. The edge is 2px,
+// so a button keeps its size: its padding is 2px less than a plain
+// button's.
+export const popButton = css`
+  color: ${({ theme }) => theme.colors.brand.onPop};
+  background: ${({ theme }) => theme.colors.brand.pop};
+  border: 2px solid ${({ theme }) => theme.colors.brand.pop};
+  transition:
+    background-color 0.3s ease-in,
+    color 0.3s ease-in,
+    border-color 0.3s ease-in;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.ctaHover.text};
+    background: ${({ theme }) => theme.colors.ctaHover.background};
+    border-color: ${({ theme }) => theme.colors.ctaHover.background};
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 `;
 

@@ -16,7 +16,7 @@ export const OtherProjects = styled.section`
 export const GroupTitle = styled.h3`
   margin: 0;
   font-size: 22px;
-  font-weight: 900;
+  font-weight: 600;
   color: ${({ theme }) => theme.colors.textPrimary};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
