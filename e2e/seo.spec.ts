@@ -62,8 +62,10 @@ test.describe("search engines and link previews @desktop", () => {
       return [img.naturalWidth, img.naturalHeight];
     }, localPath(image!));
 
-    // 1200×630 is what LinkedIn and X show as a large preview.
-    expect(size).toEqual([1200, 630]);
+    // Twice the 1200×630 that LinkedIn and X show as a large preview, so
+    // it stays sharp on high-resolution screens and after LinkedIn's own
+    // compression (the 1200×630 card looked blurred there, 2026-11-30).
+    expect(size).toEqual([2400, 1260]);
     expect([width, height]).toEqual(size);
     expect(await meta(page, 'name="twitter:card"')).toBe("summary_large_image");
   });
