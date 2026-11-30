@@ -45,7 +45,7 @@ describe("TopBar", () => {
       "#projects",
       "#experience",
       "#skills",
-      "#recommendations",
+      "#references",
       "#contact",
     ]);
   });

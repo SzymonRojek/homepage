@@ -19,7 +19,7 @@ const isFeatured = ({ id }: { id: string }) =>
 const featured = recommendations.filter(isFeatured);
 const rest = recommendations.filter((item) => !isFeatured(item));
 
-const listId = "recommendations-list";
+const listId = "references-list";
 
 // What people I worked with wrote, word for word (the user, 2026-11-30):
 // one sentence large, Jim's, with no button of its own; three cards under
@@ -48,8 +48,10 @@ export const Recommendations = () => {
   return (
     // The last section, on its own band (lavender; one step up in the dark
     // theme), after Skills on the page's colour; the footer meets it.
-    <BandSection $band="quote" aria-labelledby="recommendations">
-      <SectionLabel id="recommendations">{recommendationsHeading}</SectionLabel>
+    // Its id is the section's name, as the top bar's link says it:
+    // #references (it was #recommendations until 2026-11-30).
+    <BandSection $band="quote" aria-labelledby="references">
+      <SectionLabel id="references">{recommendationsHeading}</SectionLabel>
       <Lead recommendation={lead} quote={recommendationsLead.quote} />
       <List id={listId} aria-label="Recommendations from colleagues">
         {featured.map((item) => (
