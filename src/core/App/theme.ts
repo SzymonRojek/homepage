@@ -133,6 +133,13 @@ const common = {
   // face, so no font file is fetched for a few lines.
   fontMono:
     'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
+  // A person's own words, quoted: the lead quote in References, in italic.
+  // A book face against the page's sans, as magazines set a pull quote,
+  // so it reads as someone speaking rather than as the site's voice. The
+  // system's own (Iowan Old Style on Apple devices, Palatino on Windows,
+  // Georgia elsewhere), so no font file is fetched and nothing moves.
+  fontQuote:
+    '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif',
 };
 
 // The dark blocks, the same in both themes: the navy footer and the

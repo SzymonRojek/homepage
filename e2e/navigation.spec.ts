@@ -215,11 +215,7 @@ test.describe("Navigation", () => {
     // scrolling down and hide the bar.
     for (const name of ["Projects", "Experience", "References"]) {
       await nav.getByRole("link", { name }).click();
-      await expect(page).toHaveURL(
-        new RegExp(
-          `#${name === "References" ? "recommendations" : name.toLowerCase()}$`,
-        ),
-      );
+      await expect(page).toHaveURL(new RegExp(`#${name.toLowerCase()}$`));
       // eslint-disable-next-line playwright/no-wait-for-timeout -- waits for the link's smooth scroll to settle; replace with a poll on scrollY (audit step 5)
       await page.waitForTimeout(800);
       await expect(bar).toBeInViewport();

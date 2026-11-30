@@ -24,7 +24,7 @@ const navLinks = [
   // Added on 2026-11-21: "does he have X?" is answered in Skills, and it was
   // the one section the bar could not reach.
   { href: "#skills", label: "Skills" },
-  { href: "#recommendations", label: "References" },
+  { href: "#references", label: "References" },
 ];
 
 // The header, after the reference page's (findfusion.org.uk): a strip

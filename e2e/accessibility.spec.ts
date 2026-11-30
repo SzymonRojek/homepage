@@ -6,8 +6,9 @@ for (const colorScheme of ["light", "dark"] as const) {
     test.use({ colorScheme });
 
     test("has no serious accessibility violations", async ({ page }) => {
-      // Three full axe scans (closed, then each case study opened in full):
-      // about 15 s alone, past the 30 s limit on a busy machine.
+      // Four full axe scans (closed, each case study opened in full, then
+      // every reference shown and opened): about 20 s alone, past the 30 s
+      // limit on a busy machine.
       test.slow();
       await page.goto("./");
       await expect(
@@ -68,6 +69,28 @@ for (const colorScheme of ["light", "dark"] as const) {
           );
         serious.push(...(await scan()));
       }
+
+      // The references with all nine shown and every card open: the full
+      // texts, their marked words and the "Show less" buttons. The closed
+      // state, the lead quote and three cards with their pull-quotes, is in
+      // the first scan.
+      const references = page.getByRole("region", { name: "References" });
+      await references
+        .getByRole("button", { name: "Show all references" })
+        .click();
+      const readMore = references.getByRole("button", {
+        name: /^Read what \w+ wrote$/,
+      });
+      await expect(readMore).toHaveCount(9);
+      // Each click turns its button into "Show less", so the first left is
+      // always the next one to open.
+      for (let opened = 0; opened < 9; opened++) {
+        await readMore.first().click();
+      }
+      await expect(
+        references.getByRole("button", { name: "Show less" }),
+      ).toHaveCount(9);
+      serious.push(...(await scan()));
 
       expect(serious).toEqual([]);
     });
