@@ -31,9 +31,9 @@ const expectOneEdge = async (page: Page, smallestGutter: number) => {
     ).x,
     section: (
       await box(
-        page.getByText("In the words of the people I’ve worked with", {
-          exact: true,
-        }),
+        // The References cards (the quote above them is centred on wide
+        // screens).
+        page.getByRole("list", { name: "Recommendations from colleagues" }),
       )
     ).x,
   };

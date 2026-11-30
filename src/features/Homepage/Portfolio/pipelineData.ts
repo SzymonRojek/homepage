@@ -3,10 +3,11 @@ import type { Gates, Pipeline } from "./projectsData";
 const repositoryURL = "https://github.com/SzymonRojek/homepage";
 
 // The CI gates of this site, shown in the homepage case study's tester view.
-// The test counts are floors, so they stay true as tests are added: 301
-// unit tests and 131 Playwright tests (227 runs across the desktop and
-// mobile projects) when counted on 2026-11-30. Count again when either
-// changes by much, here, in siteGates and in the README.
+// The test counts are floors, so they stay true as tests are added: 323
+// unit tests and 141 Playwright tests (243 runs across the desktop and
+// mobile projects) when counted on 2026-11-30, after the References
+// redesign. Count again when either changes by much, here, in siteGates
+// and in the README.
 export const sitePipeline: Pipeline = {
   name: ".github/workflows/ci.yml",
   checks: [
