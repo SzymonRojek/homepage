@@ -23,7 +23,7 @@ export const jobs: Job[] = [
     role: "Test Engineer",
     company: "Equiniti, Worthing",
     details: "Financial services and shareholder registry",
-    period: "Nov 2022 – Nov 2026",
+    period: "Nov 2022 – Dec 2026",
     points: [
       "Validated financial and shareholder data across migration and ETL projects, including conversion and deconversion, from the first test load through to go-live.",
       "Worked across share dealing, dividends, corporate actions, tax, payments and reconciliation in the registry's data.",
