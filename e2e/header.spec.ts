@@ -83,7 +83,7 @@ test.describe("Header and footer", () => {
     const hero = page.getByRole("banner");
     await expect(hero.getByRole("link")).toHaveCount(0);
     await expect(hero.getByRole("button")).toHaveCount(0);
-    // Up to 991px (phones, an upright tablet) "Hire me" sits in the menu.
+    // Up to 991px (phones, an upright tablet) "Let’s talk" sits in the menu.
     // eslint-disable-next-line playwright/no-conditional-in-test -- one test covers both projects: up to tabletVerticalMax the link is behind the menu button
     if (page.viewportSize()!.width <= 991) {
       await page.getByRole("button", { name: "Menu" }).click();
@@ -91,7 +91,7 @@ test.describe("Header and footer", () => {
     // The bar's button is a way to the contact card, not the contact
     // itself; the footer holds the address.
     await expect(
-      page.getByRole("link", { name: "Hire me", exact: true }),
+      page.getByRole("link", { name: "Let’s talk", exact: true }),
     ).toHaveAttribute("href", "#contact");
     await expect(
       page.getByRole("contentinfo").getByRole("button", {

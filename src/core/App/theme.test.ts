@@ -286,7 +286,7 @@ const textPairs = ({ colors }: Theme): Pair[] => {
     ...onSurfaces("the code colour as text", dev.accent),
     ["a main button", colors.onPrimary, colors.primary],
     [
-      "“Hire me” under the pointer",
+      "“Let’s talk” under the pointer",
       colors.ctaHover.text,
       colors.ctaHover.background,
     ],
@@ -331,7 +331,7 @@ const textPairs = ({ colors }: Theme): Pair[] => {
     ["an accent button", brand.onAccent, brand.accent],
     ["words on a white button or label", brand.onLight, brand.text],
     ["an accent button under the pointer", brand.onAccent, brand.accentHover],
-    ["Hire me", brand.onPop, brand.pop],
+    ["Let’s talk", brand.onPop, brand.pop],
     ["the headline's marked word", brand.onHighlight, brand.highlight],
     ["the CI terminal's text", terminal.text, terminal.background],
     ["the CI terminal's muted text", terminal.muted, terminal.background],

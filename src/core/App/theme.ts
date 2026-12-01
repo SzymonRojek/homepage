@@ -103,7 +103,7 @@ const common = {
     maxWidth: 1160,
     gutter: { mobile: 16, tablet: 32, desktop: 48 },
     // The header's height; the hero starts this far up, under it. "desktop"
-    // is the two-row header from 992px (24px above and below "Hire me", 50px
+    // is the two-row header from 992px (24px above and below "Let’s talk", 50px
     // tall, over the links); "mobile" the one row up to tablets (16px above
     // and below the 48px menu button).
     topBar: { mobile: 80, desktop: 144 },
@@ -169,7 +169,7 @@ const brandLight = {
   // The panel the hero's photo stands on, the menu button and the arrows
   // in How I test: the muted plum, white on it 8.6:1.
   photo: colorNames.inkMuted,
-  // The one call to action ("Hire me" in the top bar), the "Next" tag, the
+  // The one call to action ("Let’s talk" in the top bar), the "Next" tag, the
   // dots in Experience and the decorative circles: the accent, white on it.
   pop: colorNames.olive,
   onPop: colorNames.white,
@@ -299,7 +299,7 @@ export const themeLight = {
       cardText: colorNames.ink,
       cardBody: colorNames.ink,
     },
-    // "Hire me" under the pointer: Plum Noir with white words (18.2:1).
+    // "Let’s talk" under the pointer: Plum Noir with white words (18.2:1).
     ctaHover: { background: colorNames.ink, text: colorNames.white },
     // The marked words of a big line: the olive, no marker behind them
     // (5.8:1 on the page, 5.3:1 on a band).
@@ -402,7 +402,7 @@ export const themeDark: typeof themeLight = {
       cardText: colorNames.nightText,
       cardBody: colorNames.nightText,
     },
-    // "Hire me" under the pointer: white with black words (21:1), the
+    // "Let’s talk" under the pointer: white with black words (21:1), the
     // footer button's resting look. Plum Noir would vanish on this theme's
     // dark header and page.
     ctaHover: { background: colorNames.white, text: colorNames.black },

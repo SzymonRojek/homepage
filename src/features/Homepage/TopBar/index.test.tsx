@@ -24,7 +24,7 @@ const renderTopBar = () =>
 // The menu button is hidden on wide screens, which is all jsdom can see, and
 // a hidden element has no accessible name; it is found by its aria-label.
 describe("TopBar", () => {
-  it("links to every main section in page order, then “Hire me”", () => {
+  it("links to every main section in page order, then “Let’s talk”", () => {
     renderTopBar();
 
     const links = within(
@@ -37,7 +37,7 @@ describe("TopBar", () => {
       "Experience",
       "Skills",
       "References",
-      "Hire me",
+      "Let’s talk",
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "#how-i-test",
@@ -50,7 +50,7 @@ describe("TopBar", () => {
     ]);
   });
 
-  it("has a way back to the top and “Hire me”, no theme switch", () => {
+  it("has a way back to the top and “Let’s talk”, no theme switch", () => {
     renderTopBar();
 
     // My name alone as the wordmark, linking back to the top, with no job
@@ -58,7 +58,7 @@ describe("TopBar", () => {
     const brand = screen.getByRole("link", { name: /^Szymon Rojek/ });
     expect(brand).toHaveAttribute("href", "#top");
     expect(brand).toHaveAccessibleName("Szymon Rojek");
-    expect(screen.getByRole("link", { name: "Hire me" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Let’s talk" })).toHaveAttribute(
       "href",
       "#contact",
     );
@@ -91,12 +91,12 @@ describe("TopBar", () => {
     expect(parts[1]).toHaveAttribute("fill", "currentColor");
   });
 
-  it("keeps “Hire me” in the menu, after the links", () => {
+  it("keeps “Let’s talk” in the menu, after the links", () => {
     renderTopBar();
 
     const nav = screen.getByRole("navigation", { name: "Sections" });
     expect(nav).toHaveAttribute("id", "site-menu");
-    const contact = within(nav).getByRole("link", { name: "Hire me" });
+    const contact = within(nav).getByRole("link", { name: "Let’s talk" });
     const lastSection = within(nav).getByRole("link", { name: "References" });
     expect(
       lastSection.compareDocumentPosition(contact) &
@@ -104,12 +104,12 @@ describe("TopBar", () => {
     ).toBeTruthy();
   });
 
-  it("closes the menu when “Hire me” is chosen", () => {
+  it("closes the menu when “Let’s talk” is chosen", () => {
     renderTopBar();
     const button = screen.getByLabelText("Menu");
     fireEvent.click(button);
 
-    fireEvent.click(screen.getByRole("link", { name: "Hire me" }));
+    fireEvent.click(screen.getByRole("link", { name: "Let’s talk" }));
 
     expect(button).toHaveAttribute("aria-expanded", "false");
   });
