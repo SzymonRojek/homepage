@@ -13,6 +13,18 @@ const renderHowIUseAI = () =>
 
 const section = () => screen.getByRole("region", { name: "How I use AI" });
 
+const leads = [
+  "I built this one",
+  "I test what it writes",
+  "I ask the questions",
+  "I decide if it’s worth it",
+];
+
+// A row: the item's heading and the two parts after it.
+const row = (lead: string) =>
+  within(section()).getByRole("heading", { level: 3, name: lead })
+    .parentElement as HTMLElement;
+
 describe("HowIUseAI", () => {
   it("is named by its heading, with no number", () => {
     renderHowIUseAI();
@@ -35,46 +47,49 @@ describe("HowIUseAI", () => {
     expect(within(section()).getByText("mine").tagName).toBe("EM");
   });
 
-  it("pairs what the agent does with what I do, as a real table", () => {
-    renderHowIUseAI();
-
-    const table = within(section()).getByRole("table", {
-      name: "What the agent does, and what I do",
-    });
-    expect(
-      within(table)
-        .getAllByRole("columnheader")
-        .map(({ textContent }) => textContent),
-    ).toEqual(["The agent", "Me"]);
-    // Four pairs, each a row: the agent's cell, then mine.
-    const rows = within(table).getAllByRole("row").slice(1);
-    expect(rows).toHaveLength(4);
-    rows.forEach((row) => {
-      expect(within(row).getAllByRole("cell")).toHaveLength(2);
-    });
-  });
-
-  it("leads with the check I built, each answer under a short lead", () => {
+  it("shows four rows, titled by their leads, strongest claim first", () => {
     renderHowIUseAI();
 
     // Strongest claim first since 2026-11-21: a visitor who skims reads the
-    // first row, so it is the one with a result in it.
-    const rows = within(section()).getAllByRole("row").slice(1);
-    expect(rows[0]).toHaveTextContent("It caught a real undeclared change");
-    expect(rows[3]).toHaveTextContent("decide whether an agent is worth it");
-    // My side of each row opens on its lead, in bold, before the answer.
-    const leads = rows.map((row) => {
-      const mine = within(row).getAllByRole("cell")[1];
-      const lead = mine.querySelector("strong");
-      expect(mine.textContent?.startsWith(`${lead?.textContent} `)).toBe(true);
-      return lead?.textContent;
+    // first row, so it is the one with a result in it. No numbers and no
+    // category labels (the user, 2026-12-01): each title is the lead alone.
+    expect(
+      within(section())
+        .getAllByRole("heading", { level: 3 })
+        .map(({ textContent }) => textContent),
+    ).toEqual(leads);
+    expect(row(leads[0])).toHaveTextContent(
+      "It caught a real undeclared change",
+    );
+    expect(row(leads[3])).toHaveTextContent(
+      "writing the test by hand is faster",
+    );
+  });
+
+  it("has nothing to press: every row is open", () => {
+    renderHowIUseAI();
+
+    // An accordion for a day (2026-12-01), dropped at the user's word: the
+    // section reads at rest, as the other sections ask for clicks.
+    expect(within(section()).queryAllByRole("button")).toHaveLength(0);
+    leads.forEach((lead) => expect(row(lead)).toBeVisible());
+  });
+
+  it("names each part, what the agent does and what I do, in every row", () => {
+    renderHowIUseAI();
+
+    leads.forEach((lead) => {
+      const [, agent, me] = Array.from(row(lead).children);
+      // Each part opens on its name, then a space, so a screen reader hears
+      // "The agent, Compares…" in the row, whatever the screen shows.
+      expect(agent.textContent).toMatch(/^The agent \S/);
+      expect(me.textContent).toMatch(/^Me \S/);
     });
-    expect(leads).toEqual([
-      "I built this one",
-      "I test what it writes",
-      "I ask the questions",
-      "I decide if it’s worth it",
-    ]);
+    const [, agent, me] = Array.from(row(leads[0]).children);
+    expect(agent).toHaveTextContent(
+      "Compares the baseline spec with the latest version",
+    );
+    expect(me).toHaveTextContent("so I built this agent and pipeline");
   });
 
   it("does not reuse the ticked stages of How I test", () => {
@@ -82,23 +97,20 @@ describe("HowIUseAI", () => {
 
     // How I test skims as stages of ticked points; this one must not, or the
     // two read as the same template. No diagram either: a loop and a flow
-    // were both tried and dropped on 2026-10-19.
+    // were both tried and dropped on 2026-10-19. No numbers on the rows.
     expect(within(section()).queryAllByRole("list")).toHaveLength(0);
     expect(section().textContent).not.toContain("✓");
+    expect(section().textContent).not.toMatch(/\b0\d\b/);
   });
 
   it("claims only the work I did myself", () => {
     renderHowIUseAI();
 
-    // I built the spec-change check: agent instructions and a pipeline.
-    expect(section()).toHaveTextContent(
-      "I built it: the agent instructions and the pipeline",
-    );
+    // I built the spec-change check: the agent and its pipeline.
+    expect(section()).toHaveTextContent("I built this agent and pipeline");
     // The agent pilot was built by other engineers; I tested it and reported
     // the gaps, so nothing here says I wrote or piloted those agents.
-    expect(section()).toHaveTextContent(
-      "our engineers built and released to us",
-    );
+    expect(section()).toHaveTextContent("a pilot our engineers built");
     expect(
       within(section()).queryByText(/agentic testing procedures/i),
     ).toBeNull();

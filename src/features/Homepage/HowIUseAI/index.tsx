@@ -3,25 +3,28 @@ import { howIUseAI } from "../howIUseAIData";
 import {
   Block,
   Heading,
-  Columns,
-  ColumnName,
-  AgentCell,
-  MeCell,
-  MeText,
-  MeLead,
-  Caption,
+  Ledger,
+  ColumnNames,
+  Row,
+  Lead,
+  Agent,
+  Me,
+  PartName,
 } from "./styled";
 
-const { columns } = howIUseAI;
+const { parts, items } = howIUseAI;
 const [headingStart, headingEnd] = howIUseAI.heading.split(
   howIUseAI.headingHighlight,
 );
 
 // How I work with AI: the second section, after the testing method and
-// before the side projects. The line that holds it together, then two
-// columns, what the tool does against what I do, so the division of labour
-// is shown instead of claimed. A real table, so screen readers pair each
-// cell with its column.
+// before the side projects. The line that holds it together, then four rows,
+// all open, nothing to press (since 2026-12-01; an accordion for a day, a
+// table before): my part in a few words, what the tool does, what I do. The
+// split is made by type alone: the agent speaks in the system's monospace,
+// quieter, as the CI terminal in Projects does; I speak in the page's own
+// face, larger and white. Each part carries its name for screen readers and
+// phones; on wider screens the names stand once above the columns.
 export const HowIUseAI = () => (
   <Block $band="ai" aria-labelledby="how-i-use-ai">
     <SectionLabel id="how-i-use-ai">{howIUseAI.title}</SectionLabel>
@@ -30,34 +33,26 @@ export const HowIUseAI = () => (
       <em>{howIUseAI.headingHighlight}</em>
       {headingEnd}
     </Heading>
-    <Columns role="table">
-      <Caption>What the agent does, and what I do</Caption>
-      <thead>
-        <tr role="row">
-          <ColumnName role="columnheader" scope="col">
-            {columns.agent}
-          </ColumnName>
-          <ColumnName role="columnheader" scope="col">
-            {columns.me}
-          </ColumnName>
-        </tr>
-      </thead>
-      <tbody>
-        {howIUseAI.rows.map(({ agent, lead, me }) => (
-          <tr key={me} role="row">
-            <AgentCell role="cell" data-column={columns.agent}>
-              {agent}
-            </AgentCell>
-            <MeCell role="cell" data-column={columns.me}>
-              <MeText>
-                {/* The space is for a screen reader and the page's text: the
-                    lead is a block, so on screen it is a line of its own. */}
-                <MeLead>{lead}</MeLead> {me}
-              </MeText>
-            </MeCell>
-          </tr>
-        ))}
-      </tbody>
-    </Columns>
+    <Ledger>
+      {/* For the eye only: every part below names itself. */}
+      <ColumnNames aria-hidden="true" data-testid="how-i-use-ai-columns">
+        <span />
+        <span>{parts.agent}</span>
+        <span>{parts.me}</span>
+      </ColumnNames>
+      {items.map(({ lead, agent, me }) => (
+        <Row key={lead}>
+          <Lead>{lead}</Lead>
+          <Agent>
+            {/* The space is for a screen reader and the page's text: the
+                name is a block, so on screen it is a line of its own. */}
+            <PartName>{parts.agent}</PartName> {agent}
+          </Agent>
+          <Me>
+            <PartName>{parts.me}</PartName> {me}
+          </Me>
+        </Row>
+      ))}
+    </Ledger>
   </Block>
 );

@@ -286,21 +286,17 @@ export const themeLight = {
     },
     // "How I use AI", the second section and the page's one strong band:
     // Plum Noir. White on it 18.2:1; the marked word is Wasabi, since the
-    // olive is only 2.97:1 here. My side of each pair is a card of the
-    // page's colour with its own ink.
+    // olive is only 2.97:1 here. What the agent does is the quieter voice,
+    // the dark theme's muted (8.2:1); what I do is white.
     aiBand: colorNames.ink,
     ai: {
       text: colorNames.white,
       body: colorNames.white,
+      quiet: colorNames.nightMuted,
       line: colorNames.onDarkLine,
-      tick: colorNames.wasabi,
       // "mine" in the big line: Wasabi with the dark page's colour on it.
       accent: colorNames.wasabi,
       onAccent: colorNames.night,
-      // My side of each pair.
-      card: colorNames.page,
-      cardText: colorNames.ink,
-      cardBody: colorNames.ink,
     },
     // "Let’s talk" under the pointer: Plum Noir with white words (18.2:1).
     ctaHover: { background: colorNames.ink, text: colorNames.white },
@@ -395,18 +391,15 @@ export const themeDark: typeof themeLight = {
       note: colorNames.nightBand,
     },
     // The page's one strong band: a Plum Noir a step up from the page,
-    // white text (16.2:1), with my side of each pair on the page's own dark.
+    // white text (16.2:1), the agent's voice muted (7.3:1).
     aiBand: colorNames.nightAi,
     ai: {
       text: colorNames.white,
       body: colorNames.white,
+      quiet: colorNames.nightMuted,
       line: colorNames.onDarkLine,
-      tick: colorNames.wasabi,
       accent: colorNames.wasabi,
       onAccent: colorNames.night,
-      card: colorNames.night,
-      cardText: colorNames.nightText,
-      cardBody: colorNames.nightText,
     },
     // "Let’s talk" under the pointer: white with black words (21:1), the
     // footer button's resting look. Plum Noir would vanish on this theme's
