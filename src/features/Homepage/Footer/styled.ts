@@ -2,9 +2,18 @@ import styled from "styled-components";
 import { contentColumn } from "../../../core/App/contentColumn";
 import { Wave as WaveStrip, waveHeight } from "../Wave";
 
+// The background circle's radius at each width: a quarter of it shows.
+const circle = { desktop: 170, laptop: 160, tablet: 130, mobile: 100 };
+
+// How far the © line's box sits above the footer's bottom: the row's 28px
+// padding, and half of what the 32px icons beside it are taller than its
+// 22.4px line. Its letters' dark part is drawn from the footer's corner.
+const copyrightLift = 28 + (32 - 14 * 1.6) / 2;
+
 // A full-width footer on the page's darkest navy, in both themes, as the
-// reference page closes on its own. No decoration: the wave it opens on is
-// enough (a soft ring stood in its bottom-left corner until 2026-11-29). It
+// reference page closes on its own. A Wasabi circle in its background since
+// 2026-12-01, centred on the bottom-left corner, like the one on the
+// featured project card (a soft ring stood there until 2026-11-29). It
 // meets the last section (References, on its own band) edge to edge.
 // "clip", not "hidden": a hidden overflow is a scroll container, and a jump to
 // #contact at the end of the page scrolled the footer itself, cutting off
@@ -13,7 +22,44 @@ export const Wrapper = styled.footer`
   position: relative;
   overflow: clip;
   color: ${({ theme }) => theme.colors.brand.text};
-  background: ${({ theme }) => theme.colors.brand.dark};
+  background-color: ${({ theme }) => theme.colors.brand.dark};
+  /* The circle is part of the footer's background, not an element: it
+     moves nothing and nothing moves for it (the user, 2026-12-01). It may
+     lie behind "© 2026. All rights reserved.", whose letters turn dark
+     where it does (see Bottom). --margin is the content's left margin,
+     measured from the footer's own width (it is a container), so the © line
+     knows how far the corner is. */
+  container-type: inline-size;
+  --margin: max(
+    ${({ theme }) => theme.layout.gutter.desktop}px,
+    (100cqw - ${({ theme }) => theme.layout.maxWidth}px) / 2
+  );
+  --circle: ${circle.desktop}px;
+  background-image: radial-gradient(
+    circle var(--circle) at 0 100%,
+    ${({ theme }) => theme.colors.brand.accent} calc(var(--circle) - 0.5px),
+    transparent var(--circle)
+  );
+  background-repeat: no-repeat;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletHorizontalMax}px) {
+    --margin: ${({ theme }) => theme.layout.gutter.tablet}px;
+    --circle: ${circle.laptop}px;
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
+    --circle: ${circle.tablet}px;
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    --margin: ${({ theme }) => theme.layout.gutter.mobile}px;
+    --circle: ${circle.mobile}px;
+  }
+
+  /* Forced colours would paint it as a disc of the text colour. */
+  @media (forced-colors: active) {
+    background-image: none;
+  }
 
   *:focus-visible {
     outline-color: ${({ theme }) => theme.colors.brand.accent};
@@ -253,10 +299,36 @@ export const Bottom = styled.div`
   padding: 20px 0 28px;
   font-size: 14px;
   color: ${({ theme }) => theme.colors.brand.muted};
-  border-top: 1px solid ${({ theme }) => theme.colors.brand.line};
 
   p {
     margin: 0;
+  }
+
+  /* Where the background circle lies behind the © line, its letters are the
+     dark of the dark page on Wasabi (15:1); elsewhere the line's muted
+     colour. The letters are painted with the circle's shape, drawn from
+     the footer's corner: --margin to the left, the line's lift below. */
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    p {
+      color: transparent;
+      background-image: radial-gradient(
+        circle var(--circle) at calc(-1 * var(--margin))
+          calc(100% + ${copyrightLift}px),
+        ${({ theme }) => theme.colors.brand.onAccent}
+          calc(var(--circle) - 0.5px),
+        ${({ theme }) => theme.colors.brand.muted} var(--circle)
+      );
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+  }
+
+  /* Forced colours drop backgrounds, which would leave the letters clear. */
+  @media (forced-colors: active) {
+    p {
+      color: CanvasText;
+      background: none;
+    }
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
