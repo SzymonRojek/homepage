@@ -1,15 +1,19 @@
-export interface AIRow {
+export interface AIItem {
+  // My part in a few words: the row's title, so the four can be read in
+  // four glances.
+  lead: string;
   // What the tool does.
   agent: string;
-  // My part in a few words, bold above my answer, so the column can be read
-  // in four glances.
-  lead: string;
-  // What I do: the column that carries the section, in my own words.
+  // What I do: the part that carries the section, in my own words.
   me: string;
 }
 
-// How I use AI, as two columns: what the tool does and what I do.
-// The rows run from the strongest claim down since 2026-11-21: the one I
+// How I use AI, as four open rows since 2026-12-01 (a two-column table
+// until then, and an accordion for that one day): each titled by its lead,
+// then what the tool does and what I do. Shortened on 2026-12-01 from the user's own draft,
+// with three fixes he can overrule: the gate the spec check became kept,
+// who built the pilot kept, and wrong steps kept beside missing cases.
+// The items run from the strongest claim down since 2026-11-21: the one I
 // built, then testing what an agent wrote, then using one daily, then
 // deciding whether an agent is worth it at all. They ran the other way, in
 // decision order (the user's call on 2026-10-20: judge, use, doubt, build),
@@ -32,38 +36,39 @@ export const howIUseAI = {
   heading: "The judgement is mine",
   // The word in the line on the mint block.
   headingHighlight: "mine",
-  // The two column headings, above the rows.
-  columns: { agent: "The agent", me: "Me" },
+  // The names of the two parts of each item, above their text.
+  parts: { agent: "The agent", me: "Me" },
   // No diagram in this section, by the user's decision on 2026-10-19. Two
   // were tried and dropped: a loop between the agent and me (its arrows were
   // labelled with verbs, so it read as "the agent writes to me", and it
   // repeated the table's own headings), and a flow of how the spec-change
-  // check works. The two columns say it better on their own. Don't add one
-  // back unless the user asks.
-  rows: [
+  // check works. The two parts say it better on their own. Don't add one
+  // back unless the user asks. No numbers or category labels on the items
+  // either (the user, 2026-12-01): How I test's numbered stages are not a
+  // pattern to repeat.
+  items: [
     {
-      agent:
-        "Compares the document the tests were prepared from with the latest version, and flags what changed.",
       lead: "I built this one",
-      me: "Requirements sometimes changed without the test team being told, so I built it: the agent instructions and the pipeline. It caught a real undeclared change, and coverage is now checked against the current specification before the tests run.",
+      agent:
+        "Compares the baseline spec with the latest version and flags changes.",
+      me: "Requirements sometimes changed without notice, so I built this agent and pipeline. It caught a real undeclared change, and coverage is now checked against the current spec before tests run.",
     },
     {
-      agent:
-        "Writes tests from a user story and a mapping document: a pilot our engineers built and released to us.",
       lead: "I test what it writes",
-      me: "I run it on real work and compare what it wrote with what I would have written, down to the steps. What is wrong or missing goes back to the engineers building it.",
+      agent:
+        "Drafts test cases from user stories and mapping docs: a pilot our engineers built.",
+      me: "I run it on real work, compare every step against my own design, and feed wrong steps and missing edge cases back to the engineers.",
     },
     {
-      agent:
-        "Reads stored procedures and mapping documents, and looks for discrepancies. Left to itself, it finds nothing.",
       lead: "I ask the questions",
-      me: "What it finds is only as good as the question I ask and the context I give it. Those come from the business rules, from curiosity, and from not settling for the first question that comes to mind. I check every finding myself before it becomes a defect.",
+      agent:
+        "Scans SQL stored procedures and mapping docs for discrepancies. Left alone, it finds nothing.",
+      me: "Results depend on the questions I ask and the business rules I give it. I verify every finding myself before it becomes a defect.",
     },
     {
-      agent:
-        "Needs briefing and setup before it can start, whatever the size of the job.",
       lead: "I decide if it’s worth it",
-      me: "I read what needs testing first, then decide whether an agent is worth it. It depends on the problem: sometimes I write the test faster by hand than I could brief an agent to write it.",
+      agent: "Requires briefing and context setup regardless of task size.",
+      me: "I assess the task first. For simple checks, writing the test by hand is faster than briefing an agent.",
     },
-  ] satisfies AIRow[],
+  ] satisfies AIItem[],
 };

@@ -1,4 +1,4 @@
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 import { BandSection } from "../Section";
 import { StoryTitle } from "../HowITest/styled";
 
@@ -50,146 +50,113 @@ export const Heading = styled(StoryTitle)`
   }
 `;
 
-// The two columns, as a real table: what the tool does against what I do.
-// No ticked points and no stage dividers, so it reads nothing like How I
-// test above it. The agent's side is plain white text on the band, small;
-// mine is a card, larger, so the weight sits on my side without a word
-// being spent on it.
-export const Columns = styled.table`
-  width: 100%;
+// Visually hidden, still read: the parts' names on wider screens, where
+// the column names above say them once for the eye.
+const visuallyHidden = css`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+`;
+
+// The four rows, three columns from 992px: my part in a few words, what the
+// tool does, what I do (3 : 4 : 5, so my side is the widest). Parted by
+// hairlines and nothing else: no cards, no numbers, no labels on every line.
+const columns = css`
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 5fr);
+  column-gap: 40px;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletHorizontalMax}px) {
+    column-gap: 32px;
+  }
+`;
+
+export const Ledger = styled.div`
   margin-top: 48px;
-  border-collapse: collapse;
-  text-align: left;
 
-  th,
-  td {
-    padding: 0 0 20px;
-    vertical-align: middle;
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
+    margin-top: 36px;
+  }
+`;
+
+// The column names, once, over the agent's and my columns.
+export const ColumnNames = styled.div`
+  ${columns};
+  padding-bottom: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: ${({ theme }) => theme.colors.ai.quiet};
+
+  /* "Me" in Wasabi, as "mine" in the big line (the user, 2026-12-01). */
+  span:last-child {
+    color: ${({ theme }) => theme.colors.ai.accent};
   }
 
-  th {
-    padding-bottom: 12px;
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
+    display: none;
   }
+`;
 
-  /* No rules between the rows and none down the middle: the user asked on
-     2026-10-19 for the grey lines to go, so the pairs are held apart by
-     space alone and only my side stands out, as a card. */
-  tbody tr:last-child td {
+export const Row = styled.div`
+  ${columns};
+  align-items: baseline;
+  padding: 28px 0;
+  border-top: 1px solid ${({ theme }) => theme.colors.ai.line};
+
+  /* No line under the last row (the user, 2026-12-01): the band's wave
+     closes the section. */
+  &:last-child {
     padding-bottom: 0;
   }
 
-  /* The two columns are deliberately unequal: the agent's is narrow and
-     small, mine is wide and larger, on a card. The asymmetry is the
-     section's point, so the design makes it. */
-  th:first-child,
-  td:first-child {
-    width: 36%;
-    padding-right: 32px;
-  }
-
-  th:last-child,
-  td:last-child {
-    width: 64%;
-    padding-left: 8px;
-  }
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.tabletHorizontalMax}px) {
-    th:last-child,
-    td:last-child {
-      padding-left: 0;
-    }
-
-    th:first-child,
-    td:first-child {
-      padding-right: 24px;
-    }
-  }
-
-  /* On phones and small tablets the pairs stack: each row is one block, and
-     each cell carries its column's name above it, since the headings at the
-     top are then too far away to connect. */
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
-    display: block;
-    margin-top: 36px;
-
-    /* Off screen, not display: none. Stacking needs display: block, which
-       would strip the table's semantics, so the cells carry explicit ARIA
-       roles and the column names must stay in the accessibility tree for
-       screen readers to pair them with. Sighted visitors get the name above
-       each cell instead (td::before below). */
-    thead {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      margin: -1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-
-    tbody,
-    tbody tr {
-      display: block;
-    }
-
-    tbody tr {
-      padding: 0 0 32px;
-    }
-
-    tbody tr:last-child {
-      padding-bottom: 0;
-    }
-
-    td,
-    td:first-child,
-    td:last-child {
-      display: block;
-      width: auto;
-      padding: 0;
-    }
-
-    td + td {
-      margin-top: 14px;
-    }
-
-    td::before {
-      content: attr(data-column);
-      display: block;
-      margin-bottom: 6px;
-      font-size: 14px;
-      font-weight: 600;
-      /* White: mint is only 3.5:1 on the light theme's blue band. */
-      color: ${({ theme }) => theme.colors.ai.text};
-    }
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 12px;
+    padding: 24px 0;
   }
 `;
 
-// The column headings: small and semibold, in the band's white (mint is
-// only 3.5:1 on the light theme's blue band).
-export const ColumnName = styled.th`
-  font-size: 14px;
-  font-weight: 600;
+// My part in a few words: what a visitor who skims takes away.
+export const Lead = styled.h3`
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.3;
   color: ${({ theme }) => theme.colors.ai.text};
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    font-size: 21px;
+  }
 `;
 
-// What the tool does: small, straight on the band, so the eye passes over
-// it to the card beside it. White at full strength: nothing muted passes on
-// the light theme's blue band.
-export const AgentCell = styled.td`
-  font-size: 16px;
+// What the tool does: the machine's voice, in the system's monospace, as
+// the CI terminal in Projects, smaller and quieter (8.2:1 on the band).
+export const Agent = styled.p`
+  margin: 0;
+  font-family: ${({ theme }) => theme.fontMono};
+  font-size: 14px;
+  line-height: 1.65;
+  color: ${({ theme }) => theme.colors.ai.quiet};
+`;
+
+// What I do: the page's own face, larger and white, the side the eye
+// lands on.
+export const Me = styled.p`
+  margin: 0;
+  font-size: 18px;
   line-height: 1.6;
   color: ${({ theme }) => theme.colors.ai.body};
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    font-size: 15px;
+  /* Its name, where it shows, in Wasabi like the column's "Me". */
+  > span {
+    color: ${({ theme }) => theme.colors.ai.accent};
   }
-`;
-
-// What I do: larger, on a card, the side the eye lands on.
-export const MeCell = styled.td`
-  font-size: 18px;
-  line-height: 1.6;
-  color: ${({ theme }) => theme.colors.ai.cardBody};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletHorizontalMax}px) {
     font-size: 17px;
@@ -200,47 +167,24 @@ export const MeCell = styled.td`
   }
 `;
 
-// My side of each pair on a card (white in the light theme, the page's
-// dark in the dark one), so my answer reads as the one that counts. It
-// replaced a yellow rule down my side on 2026-11-29, with the redesign.
-export const MeText = styled.span`
-  display: block;
-  padding: 24px 28px;
-  color: ${({ theme }) => theme.colors.ai.cardBody};
-  background: ${({ theme }) => theme.colors.ai.card};
-  border-radius: ${({ theme }) => theme.borderRadius};
+// "The agent" and "Me" in each row: read by screen readers everywhere, and
+// on screen when the rows stack, as a small line over each part.
+export const PartName = styled.span`
+  ${visuallyHidden};
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    padding: 18px 20px;
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    margin: 0 0 4px;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    font-family: ${({ theme }) => theme.fontBody};
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: ${({ theme }) => theme.colors.ai.quiet};
   }
-`;
-
-// My part in a few words, on a line of its own above my answer, in the
-// display face: the four of them are what a visitor who skims takes away.
-export const MeLead = styled.strong`
-  display: block;
-  margin-bottom: 6px;
-  font-family: ${({ theme }) => theme.fontDisplay};
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 1.33;
-  color: ${({ theme }) => theme.colors.ai.cardText};
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    font-size: 19px;
-  }
-`;
-
-// The table's caption: read by screen readers, off screen for everyone else
-// (the column headings and the section's line already say it on the page).
-export const Caption = styled.caption`
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
 `;
