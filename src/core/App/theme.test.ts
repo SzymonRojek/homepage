@@ -317,6 +317,11 @@ const textPairs = ({ colors }: Theme): Pair[] => {
     ["How I test, what a stage catches", story.body, story.note],
     ["How I test, the note's label", story.accent, story.note],
     ["How I test, a tool", colors.muted, colors.secondaryHover],
+    [
+      "a reference's source over the circle in its corner",
+      colors.muted,
+      colors.quoteCardMark,
+    ],
     ["How I use AI, its title", ai.text, colors.aiBand],
     ["How I use AI, its text", ai.body, colors.aiBand],
     ["How I use AI, the marked word", ai.onAccent, ai.accent],

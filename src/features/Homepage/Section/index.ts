@@ -192,3 +192,18 @@ export const Chips = styled.ul`
   padding: 0;
   list-style: none;
 `;
+
+// A filled circle drawn in a card's own background, for the decorative
+// circles in the corners of the project cards and the reference cards: as
+// part of the background it runs right to the card's rounded outer edge,
+// where a pseudo-element was clipped inside a border and left a strip of
+// the card's colour (2026-11-30). Its edge is softened by half a pixel.
+export const cornerCircle = (
+  colour: string,
+  radius: number,
+  x: string,
+  y: string,
+) =>
+  `radial-gradient(circle ${radius}px at ${x} ${y}, ${colour} ${
+    radius - 0.5
+  }px, transparent ${radius}px)`;

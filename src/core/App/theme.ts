@@ -60,6 +60,9 @@ const colorNames = {
   // Its cards, its raised top bar and the featured card: 1.23:1 against the
   // page. Muted text on them 7.0:1.
   nightCard: "#2E2029",
+  // The faint circle in a reference card's corner in the dark theme: 6% of
+  // Wasabi over the card (1.15:1 against it), the muted text on it 6.0:1.
+  nightCardMark: "#382C2A",
   // The foot of How I test's raised stages in the dark theme, a step under
   // the card: its text 15.1:1, Wasabi 11.9:1, the muted text 7.4:1.
   nightCardShade: "#281B23",
@@ -306,6 +309,9 @@ export const themeLight = {
     quoteMark: { text: colorNames.olive, background: "transparent" },
     // The recommendation cards: white on the band.
     quoteCard: colorNames.white,
+    // The faint circle in each reference card's corner: the pale olive,
+    // 1.11:1 against the white card, the muted text on it 7.8:1.
+    quoteCardMark: colorNames.oliveSoft,
     // The key phrase in each recommendation: a pale Wasabi marker.
     quoteHighlight: colorNames.oliveMarker,
     // The filled header and its menu panel: white, which is no band's
@@ -411,6 +417,7 @@ export const themeDark: typeof themeLight = {
     quoteMark: { text: colorNames.wasabi, background: "transparent" },
     // The recommendation cards on the dark References band: the card colour.
     quoteCard: colorNames.nightCard,
+    quoteCardMark: colorNames.nightCardMark,
     quoteHighlight: colorNames.wasabiMarkerNight,
     // The card colour, with a thin even edge that parts it from the dark
     // page. No band takes it.

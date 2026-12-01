@@ -1,6 +1,7 @@
 import styled, { css } from "styled-components";
 import a from "color-alpha";
 import { Button, SecondaryButtonLink } from "../../ButtonLink";
+import { cornerCircle } from "../../Section";
 import GitHub from "../../Footer/SocialIcons/icons/github.svg?react";
 import ChevronDown from "./chevron.svg?react";
 import ArrowUpRight from "./external.svg?react";
@@ -21,11 +22,7 @@ interface Featured {
 // was clipped inside the 2px border, and a strip of the card's colour showed
 // between the circle and the edge (the user saw it on 2026-11-30). For the
 // same reason a closed card's border is transparent: its background shows
-// through it, circle included.
-const circle = (colour: string, radius: number, x: string, y: string) =>
-  `radial-gradient(circle ${radius}px at ${x} ${y}, ${colour} ${
-    radius - 0.5
-  }px, transparent ${radius}px)`;
+// through it, circle included (cornerCircle, in Section).
 
 export const Card = styled.li<{ $expanded: boolean } & Featured>`
   /* The buttons below lay out by the card's own width, not the screen's. */
@@ -38,7 +35,12 @@ export const Card = styled.li<{ $expanded: boolean } & Featured>`
   color: ${({ theme }) => theme.colors.qa.onBlock};
   background-color: ${({ theme }) => theme.colors.qa.block};
   background-image: ${({ theme }) =>
-    circle(theme.colors.qa.mark, 90, "calc(100% - 40px)", "calc(100% - 20px)")};
+    cornerCircle(
+      theme.colors.qa.mark,
+      90,
+      "calc(100% - 40px)",
+      "calc(100% - 20px)",
+    )};
   background-origin: border-box;
   background-repeat: no-repeat;
   border: 2px solid
@@ -50,7 +52,7 @@ export const Card = styled.li<{ $expanded: boolean } & Featured>`
   /* Smaller on phones, clear of the buttons. */
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
     background-image: ${({ theme }) =>
-      circle(
+      cornerCircle(
         theme.colors.qa.mark,
         60,
         "calc(100% - 18px)",
@@ -73,7 +75,7 @@ export const Card = styled.li<{ $expanded: boolean } & Featured>`
     css`
       color: ${theme.colors.brand.text};
       background-color: ${theme.colors.brand.background};
-      background-image: ${circle(
+      background-image: ${cornerCircle(
         theme.colors.brand.accent,
         110,
         "calc(100% - 40px)",
@@ -83,7 +85,7 @@ export const Card = styled.li<{ $expanded: boolean } & Featured>`
 
       /* Smaller on phones, clear of the project's name. */
       @media (max-width: ${theme.breakpoints.mobileMax}px) {
-        background-image: ${circle(
+        background-image: ${cornerCircle(
           theme.colors.brand.accent,
           70,
           "calc(100% - 18px)",
