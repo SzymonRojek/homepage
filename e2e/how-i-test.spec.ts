@@ -1,35 +1,63 @@
+import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
 import { test, expect, themeSwitch } from "./fixtures";
 
+const section = (page: Page) =>
+  page.getByRole("region", { name: "How I test" });
+// A stage's button is named by its phase, title and motto; found by its
+// title.
+const stage = (page: Page, title: string) =>
+  section(page).getByRole("button", { name: title });
+// A stage's details, named by its title.
+const details = (page: Page, title: string) =>
+  section(page).getByRole("region", { name: title, exact: true });
+
+// The stages in the order the tests open them: from 01 round to 00, since
+// 00 is open on load in a row, where the open stage is aria-disabled and
+// can't be clicked.
+const inTurn = (list: typeof stages) => [...list.slice(1), list[0]];
+
+const stages = [
+  {
+    title: "Static SQL audit",
+    check: "Stored procedures reviewed directly against mapping specs",
+  },
+  {
+    title: "Rules & Gherkin",
+    check: "Positive, negative & boundary cases derived from mapping rules",
+  },
+  {
+    title: "SQL reconciliation",
+    check: "Source-to-target completeness: counts, totals & field values",
+  },
+  {
+    title: "Root-cause analysis",
+    check: "Anomalies chased with exploratory SQL, beyond scripted tests",
+  },
+];
+
 test.describe("How I test", () => {
-  test("shows the migration testing approach before the job", async ({
+  test("opens with my story, then the pipeline, as the first section", async ({
     page,
   }) => {
     await page.goto("./");
 
-    const section = page.getByRole("region", { name: "How I test" });
-    // My story opens the section, before the method.
-    const story = section.getByRole("article", {
+    const story = section(page).getByRole("article", {
       name: "Beyond the obvious bugs",
     });
-    await expect(story).toBeVisible();
-    expect((await story.boundingBox())!.y).toBeLessThan(
-      (await section
-        .getByRole("list", { name: "How I test a data migration" })
-        .boundingBox())!.y,
+    await expect(story).toContainText(
+      "starting before the first row is loaded",
     );
-    await expect(
-      section
-        .getByRole("list", { name: "How I test a data migration" })
-        .getByRole("heading", { level: 3 }),
-    ).toHaveCount(3);
-    await expect(section).toContainText("field-by-field values");
-    await expect(section).toContainText("stored procedures");
-    // The story in my own words.
-    await expect(
-      section.getByRole("article", { name: "Beyond the obvious bugs" }),
-    ).toContainText("walked through tricky cases with the developer");
-    // "obvious" is marked by its colour alone, the olive accent: no marker
-    // stands behind it since 2026-11-29.
+    expect((await story.boundingBox())!.y).toBeLessThan(
+      (await stage(page, stages[0].title).boundingBox())!.y,
+    );
+    await expect(section(page).getByRole("button")).toHaveText([
+      /^00/,
+      /^01/,
+      /^02/,
+      /^03/,
+    ]);
+    // "obvious" is marked by its colour alone, the olive accent.
     const marked = story.getByText("obvious", { exact: true });
     await expect(marked).toHaveCSS("color", "rgb(77, 107, 20)");
     await expect(marked).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
@@ -40,115 +68,267 @@ test.describe("How I test", () => {
     ).toHaveText("How I test");
   });
 
-  test("marks each stage with a plum arrow and each point with an accent tick, in both themes", async ({
+  test("opens a stage from the keyboard", async ({ page }) => {
+    await page.goto("./");
+
+    const rules = stage(page, "Rules & Gherkin");
+    await rules.focus();
+    await page.keyboard.press("Enter");
+    await expect(rules).toHaveAttribute("aria-expanded", "true");
+    await expect(details(page, "Rules & Gherkin")).toBeVisible();
+    await expect(details(page, "Rules & Gherkin")).toContainText(
+      stages[1].check,
+    );
+  });
+
+  test("keeps all four stages' details in the HTML from the server", async ({
+    request,
+  }) => {
+    const html = await (await request.get("/")).text();
+
+    // The closed stages are hidden by CSS, never left out, so search
+    // engines and AI tools read all four.
+    for (const { check } of stages) {
+      expect(html).toContain(check.replaceAll("&", "&amp;"));
+    }
+  });
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`has no serious accessibility violations with each stage open, ${colorScheme}`, async ({
+      page,
+    }) => {
+      test.slow();
+      await page.emulateMedia({ colorScheme });
+      await page.goto("./");
+
+      const scan = async (state: string) => {
+        const { violations } = await new AxeBuilder({ page })
+          .include('[aria-labelledby="how-i-test"]')
+          // Label in Name, as the page-wide scan asks for it.
+          .options({
+            rules: { "label-content-name-mismatch": { enabled: true } },
+          })
+          .analyze();
+        expect(
+          violations
+            .filter(
+              ({ impact }) => impact === "serious" || impact === "critical",
+            )
+            .map(({ id, nodes }) => `${id}: ${nodes.length}`),
+          state,
+        ).toEqual([]);
+      };
+
+      // As it loads (00 open in a row, none in a column), then each stage.
+      await scan("as it loads");
+      for (const { title } of inTurn(stages)) {
+        await stage(page, title).click();
+        await expect(stage(page, title)).toHaveAttribute(
+          "aria-expanded",
+          "true",
+        );
+        await scan(`with ${title} open`);
+      }
+    });
+  }
+});
+
+test.describe("How I test in a row", () => {
+  test("opens the first stage, and another on a click, in both themes @desktop", async ({
     page,
   }) => {
     await page.goto("./");
 
-    const lastStage = page
-      .getByRole("list", { name: "How I test a data migration" })
-      .getByRole("listitem")
-      .filter({ has: page.getByRole("heading", { level: 3 }) })
-      .last();
-    // Both are drawn by CSS, so they are read from the pseudo-elements: the
-    // arrow on the divider before the stage, and the tick before its first
-    // point.
-    const marks = () =>
-      lastStage.evaluate((stage) => {
-        const arrow = getComputedStyle(stage, "::before");
-        const point = stage.querySelector("li")!;
-        const tick = getComputedStyle(point, "::before");
-        return {
-          arrow: {
-            background: arrow.backgroundColor,
-            color: arrow.color,
-            width: arrow.width,
-            height: arrow.height,
-            radius: arrow.borderTopLeftRadius,
-          },
-          // Half the disc hangs over the divider: over the left edge where
-          // the stages stand side by side, over the top one where they stack.
-          arrowOffsets: [arrow.left, arrow.top],
-          tick: {
-            background: tick.backgroundColor,
-            color: tick.color,
-            width: tick.width,
-            height: tick.height,
-            radius: tick.borderTopLeftRadius,
-          },
-          tickColumn: getComputedStyle(point).gridTemplateColumns,
-        };
-      });
-    // White on the muted plum, and the accent's tick, the green of a passing
-    // test: white on the olive in the light theme, plum black on Wasabi in
-    // the dark, where the arrow's plum steps down to the dark lines'. Each
-    // theme has its own since 2026-11-30.
-    const expected = {
-      arrow: {
-        background: "rgb(87, 72, 80)",
-        color: "rgb(255, 255, 255)",
-        width: "34px",
-        height: "34px",
-        radius: "50%",
-      },
-      tick: {
-        background: "rgb(77, 107, 20)",
-        color: "rgb(255, 255, 255)",
-        width: "20px",
-        height: "20px",
-        radius: "50%",
-      },
-    };
-    const expectedDark = {
-      arrow: {
-        background: "rgb(58, 43, 52)",
-        color: "rgb(255, 255, 255)",
-        width: "34px",
-        height: "34px",
-        radius: "50%",
-      },
-      tick: {
-        background: "rgb(217, 228, 54)",
-        color: "rgb(20, 14, 18)",
-        width: "20px",
-        height: "20px",
-        radius: "50%",
-      },
-    };
+    const audit = stage(page, "Static SQL audit");
+    await expect(audit).toHaveAttribute("aria-expanded", "true");
+    // Both words are in the page; only the open stage's shows.
+    await expect(audit.getByText("Viewing details")).toBeVisible();
+    await expect(audit.getByText("See details")).toBeHidden();
+    // It stays open in a row, so it has no chevron to close it.
+    await expect(audit.locator("svg")).toBeHidden();
+    // The open stage: a card with the accent's 2px edge.
+    await expect(audit).toHaveCSS("border-top-color", "rgb(77, 107, 20)");
+    await expect(audit).toHaveCSS("border-top-width", "2px");
+    // A slab: its face shades from white at the top to a step darker.
+    await expect(audit).toHaveCSS(
+      "background-image",
+      "linear-gradient(rgb(255, 255, 255), rgb(243, 238, 241))",
+    );
+    // Across the whole card, its clear 2px edge too: from the padding box
+    // the gradient repeated into the edge and showed its white top again as
+    // a bright line along the card's foot (2026-12-01).
+    await expect(audit).toHaveCSS("background-origin", "border-box");
+    await expect(details(page, "Static SQL audit")).toContainText(
+      stages[0].check,
+    );
+    await expect(
+      details(page, "Static SQL audit")
+        .getByRole("list", { name: "Tools and artefacts" })
+        .getByRole("listitem")
+        .first(),
+    ).toHaveCSS("font-family", /monospace/);
 
-    const light = await marks();
-    expect(light).toMatchObject(expected);
-    expect(light.arrowOffsets).toContain("-17px");
-    expect(light.tickColumn).toMatch(/^30px /);
+    const reconciliation = stage(page, "SQL reconciliation");
+    // Every stage stands a little off the page; the open one higher. By
+    // its shadow alone: no faint 1px ring round it, which read as a border
+    // (removed 2026-12-01).
+    await expect(reconciliation).not.toHaveCSS("box-shadow", "none");
+    await expect(audit).not.toHaveCSS("box-shadow", "none");
+    await expect(reconciliation).not.toHaveCSS("box-shadow", /0px 0px 0px 1px/);
+    await expect(reconciliation.getByText("See details")).toBeVisible();
+    await expect(reconciliation.getByText("Viewing details")).toBeHidden();
+    // The chevron points down: the details open below.
+    await expect(reconciliation.locator("svg")).toBeVisible();
+    await expect(reconciliation.locator("svg")).toHaveCSS("transform", "none");
+    // No outline on a closed stage: its shadow alone lifts it.
+    await expect(reconciliation).toHaveCSS(
+      "border-top-color",
+      "rgba(0, 0, 0, 0)",
+    );
+    await reconciliation.click();
+    await expect(reconciliation).toHaveAttribute("aria-expanded", "true");
+    await expect(audit).toHaveAttribute("aria-expanded", "false");
+    await expect(details(page, "SQL reconciliation")).toBeVisible();
+    await expect(details(page, "Static SQL audit")).toBeHidden();
 
     await themeSwitch(page).click();
     await expect(page.locator("body")).toHaveCSS(
       "background-color",
       "rgb(20, 14, 18)",
     );
-    expect(await marks()).toMatchObject(expectedDark);
+    await expect(reconciliation).toHaveCSS(
+      "border-top-color",
+      "rgb(217, 228, 54)",
+    );
+    await expect(reconciliation).toHaveCSS(
+      "background-image",
+      "linear-gradient(rgb(46, 32, 41), rgb(40, 27, 35))",
+    );
   });
 
-  test("starts the bug level with the section's first line", async ({
+  test("stands the four stages in one row and moves nothing below when another opens @desktop", async ({
     page,
   }) => {
     await page.goto("./");
 
-    const { title, bug } = await page
-      .getByRole("region", { name: "How I test" })
-      .evaluate((section) => {
-        // The drawing itself, not the empty space of the rotated SVG.
-        const ink = Array.from(
-          section.querySelectorAll(":scope > svg *"),
-          (shape) => shape.getBoundingClientRect(),
-        ).filter(({ height }) => height > 0);
-        return {
-          // The story's title opens the section: its h2 is off screen.
-          title: section.querySelector("h3")!.getBoundingClientRect().top,
-          bug: Math.min(...ink.map(({ top }) => top)),
-        };
-      });
-    expect(Math.abs(bug - title)).toBeLessThan(2);
+    // Measured at the stages' headings: the open stage's button is lifted
+    // 2px on purpose, which is paint, not layout.
+    await expect
+      .poll(() =>
+        section(page)
+          .getByRole("button")
+          .evaluateAll(
+            (buttons) =>
+              new Set(
+                buttons.map((button) =>
+                  Math.round(button.parentElement!.getBoundingClientRect().top),
+                ),
+              ).size,
+          ),
+      )
+      .toBe(1);
+
+    // The details share one cell, as tall as the longest, so the section
+    // after it stays where it is whichever stage is open.
+    const next = page.getByRole("region", { name: "How I use AI" });
+    const top = () =>
+      next.evaluate((element) =>
+        Math.round(element.getBoundingClientRect().top + window.scrollY),
+      );
+    const start = await top();
+    for (const { title } of inTurn(stages)) {
+      await stage(page, title).click();
+      await expect(stage(page, title)).toHaveAttribute("aria-expanded", "true");
+      await expect.poll(top, `with ${title} open`).toBe(start);
+    }
+  });
+});
+
+test.describe("How I test in a column", () => {
+  test("starts with every stage closed and opens one right under it @mobile", async ({
+    page,
+  }) => {
+    await page.goto("./");
+
+    for (const { title } of stages) {
+      await expect(stage(page, title)).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
+      await expect(details(page, title)).toBeHidden();
+    }
+
+    const rules = stage(page, "Rules & Gherkin");
+    await expect(rules.getByText("See details")).toBeVisible();
+    await rules.click();
+    await expect(rules).toHaveAttribute("aria-expanded", "true");
+    await expect(rules.getByText("Viewing details")).toBeVisible();
+    // The card round it, the stage itself, takes the accent's 2px edge,
+    // drawn as a ring, and its details open inside it.
+    const card = rules.locator("../..");
+    await expect(card).toHaveCSS(
+      "box-shadow",
+      /^rgb\(77, 107, 20\) 0px 0px 0px 2px/,
+    );
+    await expect(
+      card.getByRole("region", { name: "Rules & Gherkin" }),
+    ).toBeVisible();
+    // The chevron turns up: a second tap closes it.
+    // (A half turn, as Chrome writes it, with rounding in the middle.)
+    await expect(rules.locator("svg")).toHaveCSS(
+      "transform",
+      /^matrix\(-1, [^,]+, [^,]+, -1, 0, 0\)$/,
+    );
+    await expect(details(page, "Rules & Gherkin")).toContainText(
+      stages[1].check,
+    );
+    // Its details sit between it and the next stage: the room above them
+    // (under the tile) and below them (over the next stage), the smaller of
+    // the two, is never negative.
+    const room = async () => {
+      const tile = (await rules.boundingBox())!;
+      const panel = (await details(page, "Rules & Gherkin").boundingBox())!;
+      const next = (await stage(page, "SQL reconciliation").boundingBox())!;
+      return Math.min(
+        panel.y - (tile.y + tile.height),
+        next.y - (panel.y + panel.height),
+      );
+    };
+    await expect.poll(room).toBeGreaterThanOrEqual(0);
+
+    // A second tap closes it again.
+    await rules.click();
+    await expect(rules).toHaveAttribute("aria-expanded", "false");
+    await expect(details(page, "Rules & Gherkin")).toBeHidden();
+  });
+});
+
+test.describe("How I test before the script runs", () => {
+  test.use({ javaScriptEnabled: false });
+
+  // The build cannot know the width, so CSS alone opens the first stage in
+  // a row and none in a column, and the script then agrees with it.
+  test("shows the first stage's details in a row @desktop", async ({
+    page,
+  }) => {
+    await page.goto("./");
+
+    await expect(details(page, "Static SQL audit")).toBeVisible();
+    await expect(stage(page, "Static SQL audit")).toHaveCSS(
+      "border-top-color",
+      "rgb(77, 107, 20)",
+    );
+    await expect(
+      stage(page, "Static SQL audit").getByText("Viewing details"),
+    ).toBeVisible();
+  });
+
+  test("shows no stage's details in a column @mobile", async ({ page }) => {
+    await page.goto("./");
+
+    for (const { title } of stages) {
+      await expect(details(page, title)).toBeHidden();
+    }
   });
 });
 

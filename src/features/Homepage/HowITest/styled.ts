@@ -1,73 +1,26 @@
-import styled from "styled-components";
-import { columnInset } from "../../../core/App/contentColumn";
-import { BandSection, sectionOpening } from "../Section";
-import BugSvg from "./bug.svg?react";
+import styled, { css, type DefaultTheme } from "styled-components";
+import { BandSection } from "../Section";
+import ChevronDown from "../Recommendations/chevron.svg?react";
 
 // The whole section is one block, and the first under the hero since
-// 2026-11-27: on the page's own colour in both themes (white, the dark navy
-// in the dark one), under the hero's band, so it changes with the theme like
-// every section between the hero and the footer. "clip" cuts the
-// bug at the band's edges without making the band a scroll container;
-// "isolate" keeps the bug above the band's background and below its text.
+// 2026-11-27: on the page's own colour in both themes, under the hero's
+// band, so it changes with the theme like every section between the hero and
+// the footer. It has no decoration: a faint bug drawn in its top-right corner
+// went on 2026-12-01, at the user's word (a bug reads as clicking through a
+// UI, and the section is about data, SQL and automation).
 export const Block = styled(BandSection)`
   /* Right under the hero's wave, with no gap between them. */
   margin-top: 0;
-  position: relative;
-  isolation: isolate;
-  overflow: clip;
-  /* Safari before 16 has no clip: its decorations widened the page and
-     left empty space under the footer (issue #33). */
-  @supports not (overflow: clip) {
-    overflow: hidden;
-  }
   color: ${({ theme }) => theme.colors.story.text};
 `;
 
-// A faint outline of a bug in the top-right corner of the content column,
-// cut by the band's right edge up to the column's full width, a motif behind
-// the story, not an illustration. Its top is level with the section's first
-// line, the story's title: the band's padding and the section's opening,
-// less the empty space above the drawing in the rotated SVG (22px, 13px on
-// phones).
-export const Bug = styled(BugSvg)`
-  position: absolute;
-  z-index: -1;
-  top: ${({ theme }) =>
-    theme.layout.section.desktop + sectionOpening.desktop - 22}px;
-  right: calc(${columnInset} - 56px);
-  width: 300px;
-  height: 300px;
-  color: ${({ theme }) => theme.colors.story.bug};
-  transform: rotate(-25deg);
-  pointer-events: none;
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
-    top: ${({ theme }) =>
-      theme.layout.section.desktop + sectionOpening.tablet - 22}px;
-  }
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    top: ${({ theme }) =>
-      theme.layout.section.mobile + sectionOpening.mobile - 13}px;
-    right: calc(${columnInset} - 40px);
-    width: 180px;
-    height: 180px;
-  }
-`;
-
-// My story opens the block: the title on the left, the story on the right.
+// My story opens the block as a lead-in of type alone, as the big lines
+// open the other sections: the title, then the story under it, kept to short
+// lines. No card, frame or rule (a callout card was tried for an hour on
+// 2026-11-30 and dropped). Its width is the container for the title's size
+// on phones (cqi).
 export const Story = styled.article`
-  /* The title's size on phones follows the column's width (cqi). */
   container-type: inline-size;
-  display: grid;
-  grid-template-columns: 1fr 1.25fr;
-  gap: 56px;
-  align-items: start;
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
 `;
 
 // The story's title is the section's title on screen.
@@ -110,6 +63,9 @@ export const StoryTitle = styled.h3`
 `;
 
 export const StoryText = styled.div`
+  max-width: 60ch;
+  margin-top: 20px;
+
   p {
     margin: 0 0 14px;
     font-size: 18px;
@@ -122,6 +78,8 @@ export const StoryText = styled.div`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    margin-top: 16px;
+
     p {
       font-size: 16px;
       line-height: 1.6;
@@ -129,133 +87,283 @@ export const StoryText = styled.div`
   }
 `;
 
-// The method under the story: three stages side by side, split by thin
-// lines, so each stands on its own, and joined by an arrow on each line
-// pointing to the next stage (down when they stack), so they read as one
-// process. No frame or panel (it looked like a table) and no numbers (the
-// arrows give the order). Each stage: the title, one short line and a few
-// ticked points. Up to tablets the stages stack, with the title and the line
-// on the left and the points on the right; on phones each stage is one column.
-export const Steps = styled.ol`
+// The method under the story: a pipeline of four stages, "00" to "03",
+// joined by arrows, as an accordion (the user's brief, 2026-12-01). Each
+// stage holds its heading, with its button, and its details. From 992px the
+// buttons stand in a row and the details of all four share one cell under
+// it; below that each stage is one card in a column, and its details open
+// inside it.
+const stageGap = 32;
+// A stage's face: lit at the top, a step darker at its foot. Drawn across
+// the whole border box: from the padding box (the default) the gradient
+// repeated into the clear 2px edge, and its white top showed again as a
+// bright line along each card's foot (the user, 2026-12-01).
+const stageFace = css`
+  background: linear-gradient(
+    180deg,
+    ${({ theme }) => theme.colors.story.card},
+    ${({ theme }) => theme.colors.story.cardShade}
+  );
+  background-origin: border-box;
+`;
+const inARow = (theme: DefaultTheme) =>
+  `(min-width: ${theme.breakpoints.tabletVerticalMax + 1}px)`;
+const inAColumn = (theme: DefaultTheme) =>
+  `(max-width: ${theme.breakpoints.tabletVerticalMax}px)`;
+
+export const Pipeline = styled.div`
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 56px 0 0;
-  padding: 0;
-  list-style: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: ${stageGap}px;
+  margin-top: 56px;
 
-  > li {
-    position: relative;
-    display: grid;
-    grid-template-areas:
-      "title"
-      "summary"
-      "points";
-    align-content: start;
-    padding: 0 32px;
-  }
-
-  > li:first-child {
-    padding-left: 0;
-  }
-
-  > li:last-child {
-    padding-right: 0;
-  }
-
-  > li + li {
-    border-left: 1px solid ${({ theme }) => theme.colors.story.line};
-  }
-
-  /* The arrow to the next stage, on the divider, level with the title.
-     Decorative: the list already gives the order. */
-  > li + li::before {
-    content: "→";
-    content: "→" / "";
-    position: absolute;
-    top: -3px;
-    left: -17px;
-    display: grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    /* A round blue button's look, as the reference page's icon buttons:
-       white on the brand blue (4.53:1) in both themes. */
-    background: ${({ theme }) => theme.colors.brand.photo};
-    color: ${({ theme }) => theme.colors.brand.text};
-    font-size: 16px;
-    font-weight: 700;
-    line-height: 1;
-  }
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.tabletHorizontalMax}px) {
-    > li {
-      padding: 0 24px;
-    }
-  }
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
+  @media ${({ theme }) => inAColumn(theme)} {
     grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
     margin-top: 40px;
-
-    > li,
-    > li:first-child,
-    > li:last-child {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      grid-template-rows: auto 1fr;
-      grid-template-areas:
-        "title points"
-        "summary points";
-      column-gap: 32px;
-      padding: 0 0 32px;
-    }
-
-    > li:last-child {
-      padding-bottom: 0;
-    }
-
-    > li:not(:first-child) {
-      border-left: 0;
-      border-top: 1px solid ${({ theme }) => theme.colors.story.line};
-      /* Clear of the arrow on the divider. */
-      padding-top: 40px;
-    }
-
-    > li + li::before {
-      content: "↓";
-      content: "↓" / "";
-      top: -17px;
-      left: 0;
-    }
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
     margin-top: 32px;
+  }
+`;
 
-    > li,
-    > li:first-child,
-    > li:last-child {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: none;
-      grid-template-areas:
-        "title"
-        "summary"
-        "points";
-      padding-bottom: 28px;
+// A stage: in a row it steps aside (display: contents, safe on a plain div
+// with no role), so its heading and its details lay out in the pipeline's
+// grid; in a column it is the card, raised off the page by its shadow alone
+// (no outline, the user, 2026-12-01), with the details opening inside it.
+// The open card takes the accent's 2px edge, drawn as a shadow, so it
+// moves nothing.
+export const Stage = styled.div`
+  display: contents;
+
+  @media ${({ theme }) => inAColumn(theme)} {
+    display: block;
+    position: relative;
+    ${stageFace}
+    border-radius: ${({ theme }) => theme.borderRadius};
+    box-shadow: ${({ theme }) => theme.colors.story.raise};
+    transition: box-shadow 0.2s;
+
+    &[data-open="true"] {
+      box-shadow:
+        0 0 0 2px ${({ theme }) => theme.colors.story.accent},
+        ${({ theme }) => theme.colors.story.raiseHigh};
     }
 
-    > li:last-child {
-      padding-bottom: 0;
+    @media (hover: hover) {
+      &:hover:not([data-open="true"]) {
+        box-shadow: ${({ theme }) => theme.colors.story.raiseHigh};
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
     }
   }
 `;
 
-export const StepTitle = styled.h3`
-  grid-area: title;
+export const StageHeading = styled.h3`
+  position: relative;
+  grid-row: 1;
+  display: flex;
   margin: 0;
-  font-size: 22px;
-  line-height: 1.33;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+
+  /* The arrow from the stage before, in the middle of the gap. Decorative:
+     the order of the page gives it. */
+  [data-first="false"] > &::before {
+    content: "→";
+    content: "→" / "";
+    position: absolute;
+    top: 50%;
+    left: ${-stageGap}px;
+    width: ${stageGap}px;
+    transform: translateY(-50%);
+    font-size: 18px;
+    line-height: 1;
+    text-align: center;
+    color: ${({ theme }) => theme.colors.story.muted};
+  }
+
+  @media ${({ theme }) => inAColumn(theme)} {
+    grid-row: auto;
+
+    /* Above the card, in the gap. */
+    [data-first="false"] > &::before {
+      content: "↓";
+      content: "↓" / "";
+      top: -24px;
+      left: 0;
+      width: 100%;
+      height: 24px;
+      transform: none;
+      display: grid;
+      place-items: center;
+    }
+  }
+`;
+
+// What an open stage's button shows: "Viewing details", its chevron
+// turned up (a second tap closes it in a column; in a row the chevron goes,
+// as the open stage stays open).
+const openWords = css`
+  [data-state="open"] {
+    display: inline;
+  }
+
+  [data-state="closed"] {
+    display: none;
+  }
+
+  svg {
+    transform: rotate(180deg);
+  }
+
+  @media ${({ theme }) => inARow(theme)} {
+    svg {
+      display: none;
+    }
+  }
+`;
+
+// In a row, the button is the card: an open one raised a little higher,
+// 2px up, with the accent's 2px edge.
+const openCard = css`
+  border-color: ${({ theme }) => theme.colors.story.accent};
+  box-shadow: ${({ theme }) => theme.colors.story.raiseHigh};
+  transform: translateY(-2px);
+`;
+
+export const StageButton = styled.button`
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  font: inherit;
+  text-align: left;
   color: ${({ theme }) => theme.colors.story.text};
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+
+  [data-state="open"] {
+    display: none;
+  }
+
+  &[data-open="true"] {
+    ${openWords}
+  }
+
+  /* In a row: a soft relief, each stage a card lifted a little off the
+     page by its shadow alone, with no outline (the user, 2026-12-01). The
+     2px edge is there on every stage, clear until a stage opens, so
+     opening one moves nothing. */
+  @media ${({ theme }) => inARow(theme)} {
+    padding: 20px;
+    ${stageFace}
+    border: 2px solid transparent;
+    border-radius: ${({ theme }) => theme.borderRadius};
+    box-shadow: ${({ theme }) => theme.colors.story.raise};
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s,
+      transform 0.2s;
+
+    /* Under the pointer a closed stage rises to meet it. */
+    @media (hover: hover) {
+      &:hover {
+        box-shadow: ${({ theme }) => theme.colors.story.raiseHigh};
+        transform: translateY(-2px);
+      }
+    }
+
+    &:active {
+      transform: none;
+    }
+
+    &[data-open="true"] {
+      ${openCard}
+      cursor: default;
+    }
+
+    /* Before the browser has said how wide it is (the build's copy), the
+       first stage looks open. */
+    [data-settled="false"] &[data-first="true"] {
+      ${openCard}
+      ${openWords}
+    }
+
+    /* With reduced motion it changes at once and never moves: the shadow
+       alone marks the lift. */
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+
+      &,
+      &:hover,
+      &[data-open="true"],
+      [data-settled="false"] &[data-first="true"] {
+        transform: none;
+      }
+    }
+  }
+
+  /* In a column, the stage around it is the card. */
+  @media ${({ theme }) => inAColumn(theme)} {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "number phase"
+      "number title"
+      "number motto"
+      "number state";
+    column-gap: 20px;
+    justify-items: start;
+    padding: 20px;
+    border-radius: ${({ theme }) => theme.borderRadius};
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    padding: 16px;
+  }
+`;
+
+export const StageNumber = styled.span`
+  grid-area: number;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: ${({ theme }) => theme.colors.story.accent};
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    font-size: 24px;
+  }
+`;
+
+export const StagePhase = styled.span`
+  grid-area: phase;
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: ${({ theme }) => theme.colors.story.muted};
+
+  @media ${({ theme }) => inAColumn(theme)} {
+    margin-top: 0;
+  }
+`;
+
+export const StageTitle = styled.span`
+  grid-area: title;
+  margin-top: 4px;
+  font-family: ${({ theme }) => theme.fontDisplay};
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
   text-wrap: balance;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
@@ -263,21 +371,107 @@ export const StepTitle = styled.h3`
   }
 `;
 
-export const StepSummary = styled.p`
-  grid-area: summary;
-  margin: 10px 0 0;
-  font-size: 16px;
-  line-height: 1.6;
-  color: ${({ theme }) => theme.colors.story.body};
+export const StageMotto = styled.span`
+  grid-area: motto;
+  margin-top: 6px;
+  font-size: 15px;
+  font-style: italic;
+  line-height: 1.5;
+  color: ${({ theme }) => theme.colors.story.accent};
   text-wrap: pretty;
 `;
 
-export const StepPoints = styled.ul`
-  grid-area: points;
+// "Viewing details" on the open stage, "See details" with a chevron
+// pointing down on the others, at the foot, so the row's feet stand level;
+// which one shows is the button's to say (see openWords).
+export const StageState = styled.span`
+  grid-area: state;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 16px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: ${({ theme }) => theme.colors.story.muted};
+
+  [data-state="open"] {
+    color: ${({ theme }) => theme.colors.story.accent};
+  }
+
+  @media ${({ theme }) => inAColumn(theme)} {
+    padding-top: 10px;
+  }
+`;
+
+// The chevron after "See details": the details open below.
+export const StageChevron = styled(ChevronDown)`
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  transition: transform 0.2s;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`;
+
+// A stage's details: its checks on the left (two thirds), what it catches
+// and its tools on the right. In a row, all four share the cell under the
+// buttons, a card of their own, the closed ones hidden but still taking
+// their room, so the cell is as tall as the longest and nothing below
+// moves. In a column, they open inside their stage's card, on a band's tone
+// below the button (the user, 2026-12-01: no second box), and the closed
+// ones take no room.
+export const Panel = styled.div`
+  grid-row: 2;
+  grid-column: 1 / -1;
   display: grid;
-  align-content: start;
-  gap: 10px;
-  margin: 18px 0 0;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+  padding: 32px;
+  /* A card like the stages over it, raised by its shadow with no outline. */
+  background: ${({ theme }) => theme.colors.story.card};
+  border-radius: ${({ theme }) => theme.borderRadius};
+  box-shadow: ${({ theme }) => theme.colors.story.raise};
+
+  &[data-open="false"] {
+    visibility: hidden;
+  }
+
+  /* The build's copy, in a row: the first stage's details. */
+  @media ${({ theme }) => inARow(theme)} {
+    [data-settled="false"] &[data-first="true"] {
+      visibility: visible;
+    }
+  }
+
+  @media ${({ theme }) => inAColumn(theme)} {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 20px;
+    background: ${({ theme }) => theme.colors.story.note};
+    /* Inside the card: its bottom corners, and no shadow of its own. */
+    border-radius: 0 0 ${({ theme }) => theme.borderRadius}
+      ${({ theme }) => theme.borderRadius};
+    box-shadow: none;
+
+    &[data-open="false"] {
+      display: none;
+    }
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    padding: 16px;
+  }
+`;
+
+// The checks as plain lines parted by hairlines, with no mark in front
+// (twelve ticks on discs read as decoration until 2026-12-01).
+export const Checks = styled.ul`
+  margin: 0;
   padding: 0;
   list-style: none;
   font-size: 16px;
@@ -285,34 +479,76 @@ export const StepPoints = styled.ul`
   color: ${({ theme }) => theme.colors.story.body};
 
   li {
-    display: grid;
-    grid-template-columns: 30px minmax(0, 1fr);
+    padding: 12px 0;
   }
 
-  /* The tick on a small mint disc, the green of a passing test, which
-     reads on white as a bare mint tick could not. */
-  li::before {
-    /* Decorative: the empty alt keeps screen readers from saying "tick". */
-    content: "✓";
-    content: "✓" / "";
-    display: grid;
-    place-items: center;
-    width: 20px;
-    height: 20px;
-    margin-top: 2px;
-    font-size: 12px;
-    font-weight: 700;
-    line-height: 1;
-    color: ${({ theme }) => theme.colors.story.onTick};
-    background: ${({ theme }) => theme.colors.story.tick};
-    border-radius: 50%;
+  li:first-child {
+    padding-top: 0;
   }
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
-    margin-top: 0;
+  li:last-child {
+    padding-bottom: 0;
   }
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    margin-top: 16px;
+  li + li {
+    border-top: 1px solid ${({ theme }) => theme.colors.story.line};
+  }
+`;
+
+export const Aside = styled.div`
+  display: grid;
+  gap: 20px;
+`;
+
+// In a column the details already sit on the band's tone, so the note and
+// the tools take the card's colour there instead.
+export const Note = styled.div`
+  padding: 20px;
+  background: ${({ theme }) => theme.colors.story.note};
+  border-radius: ${({ theme }) => theme.borderRadiusSmall};
+
+  @media ${({ theme }) => inAColumn(theme)} {
+    padding: 16px;
+    background: ${({ theme }) => theme.colors.story.card};
+  }
+
+  p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.5;
+    color: ${({ theme }) => theme.colors.story.body};
+  }
+`;
+
+export const NoteLabel = styled.strong`
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: ${({ theme }) => theme.colors.story.accent};
+`;
+
+// The stage's tools as small labels in the system's monospace face.
+export const Tools = styled.ul`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 2px 10px;
+    font-family: ${({ theme }) => theme.fontMono};
+    font-size: 13px;
+    line-height: 1.6;
+    color: ${({ theme }) => theme.colors.muted};
+    background: ${({ theme }) => theme.colors.secondaryHover};
+    border-radius: ${({ theme }) => theme.borderRadiusSmall};
+
+    @media ${({ theme }) => inAColumn(theme)} {
+      background: ${({ theme }) => theme.colors.story.card};
+    }
   }
 `;

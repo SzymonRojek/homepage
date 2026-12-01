@@ -156,14 +156,15 @@ describe("the two themes", () => {
   });
 
   // One accent per theme on the page: the links, the main buttons, the
-  // call to action, the ticks and the marked words are all the same colour.
+  // call to action, How I test's numbers and mottos and the marked words are
+  // all the same colour.
   it.each(themes)("use one accent on the %s page", (_name, { colors }) => {
     expect(
       new Set([
         colors.primary,
         colors.brand.pop,
         colors.brand.highlight,
-        colors.story.tick,
+        colors.story.accent,
         colors.quoteMark.text,
         colors.qa.accent,
       ]).size,
@@ -293,7 +294,29 @@ const textPairs = ({ colors }: Theme): Pair[] => {
     ["words on a testing block", qa.onBlock, qa.block],
     ["How I test, its title", story.text, colors.storyBand],
     ["How I test, its text", story.body, colors.storyBand],
-    ["How I test, a tick on its disc", story.onTick, story.tick],
+    ["How I test, a stage's number and motto", story.accent, colors.storyBand],
+    ["How I test, a stage's phase", story.muted, colors.storyBand],
+    ["How I test, the open stage's title", story.text, story.card],
+    ["How I test, the open stage's accent", story.accent, story.card],
+    ["How I test, the open stage's phase", story.muted, story.card],
+    [
+      "How I test, a stage's title at its shaded foot",
+      story.text,
+      story.cardShade,
+    ],
+    [
+      "How I test, a stage's accent at its shaded foot",
+      story.accent,
+      story.cardShade,
+    ],
+    [
+      "How I test, a stage's state at its shaded foot",
+      story.muted,
+      story.cardShade,
+    ],
+    ["How I test, what a stage catches", story.body, story.note],
+    ["How I test, the note's label", story.accent, story.note],
+    ["How I test, a tool", colors.muted, colors.secondaryHover],
     ["How I use AI, its title", ai.text, colors.aiBand],
     ["How I use AI, its text", ai.body, colors.aiBand],
     ["How I use AI, the marked word", ai.onAccent, ai.accent],

@@ -1,52 +1,167 @@
+import { useEffect, useState } from "react";
+import { useTheme } from "styled-components";
 import { SectionLabel } from "../Section";
 import { howITest } from "../howITestData";
 import {
   Block,
-  Bug,
   Story,
   StoryTitle,
   StoryText,
-  Steps,
-  StepTitle,
-  StepSummary,
-  StepPoints,
+  Pipeline,
+  Stage,
+  StageHeading,
+  StageButton,
+  StageNumber,
+  StagePhase,
+  StageTitle,
+  StageMotto,
+  StageState,
+  StageChevron,
+  Panel,
+  Checks,
+  Aside,
+  Note,
+  NoteLabel,
+  Tools,
 } from "./styled";
 
-const { story } = howITest;
+const { story, stages } = howITest;
 const [titleStart, titleEnd] = story.title.split(story.highlight);
 
-// Professional evidence, first on the page, as one block on the page's own
-// colour: my story first, as what only I can say (the section's heading is
-// for screen readers only), then the method in three steps, each a line and
-// a few ticked points to skim.
-export const HowITest = () => (
-  <Block $band="story" aria-labelledby="how-i-test">
-    <SectionLabel id="how-i-test">{howITest.title}</SectionLabel>
-    <Bug aria-hidden="true" focusable="false" />
-    <Story aria-labelledby="how-i-test-story">
-      <StoryTitle id="how-i-test-story">
-        {titleStart}
-        <em>{story.highlight}</em>
-        {titleEnd}
-      </StoryTitle>
-      <StoryText>
-        {story.paragraphs.map((paragraph) => (
-          <p key={paragraph}>{paragraph}</p>
-        ))}
-      </StoryText>
-    </Story>
-    <Steps aria-label="How I test a data migration">
-      {howITest.steps.map(({ title, summary, points }) => (
-        <li key={title}>
-          <StepTitle>{title}</StepTitle>
-          <StepSummary>{summary}</StepSummary>
-          <StepPoints>
-            {points.map((point) => (
-              <li key={point}>{point}</li>
-            ))}
-          </StepPoints>
-        </li>
-      ))}
-    </Steps>
-  </Block>
-);
+// The stage's place as two digits, from "00".
+const stageNumber = (index: number) => String(index).padStart(2, "0");
+const buttonId = (index: number) => `how-i-test-stage-${stageNumber(index)}`;
+const panelId = (index: number) => `how-i-test-panel-${stageNumber(index)}`;
+
+// Whether the stages stand in a row: undefined until the browser is asked,
+// which the build cannot do, so the build's copy and the first render agree.
+const useStagesInARow = () => {
+  const theme = useTheme();
+  const [inARow, setInARow] = useState<boolean>();
+
+  useEffect(() => {
+    const media = window.matchMedia?.(
+      `(min-width: ${theme.breakpoints.tabletVerticalMax + 1}px)`,
+    );
+    if (!media) return;
+    const update = () => setInARow(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, [theme.breakpoints.tabletVerticalMax]);
+
+  return inARow;
+};
+
+// Professional evidence, first on the page, on the page's own colour: my
+// story first, as what only I can say (the section's heading is for screen
+// readers only), then the method as a pipeline of four stages, an accordion.
+// Each stage's details follow its button in the page. In a row (from
+// 992px), CSS lays the four buttons side by side and the details under the
+// row, all four in one cell, so nothing below moves when another opens; one
+// stage is always open, the first on load. In a column, every stage starts
+// closed, and a tap opens its details right under it or closes them again.
+// Every stage's details stay in the page, the closed ones hidden by CSS, so
+// search engines and the build's copy have all four.
+//
+// The build cannot know the width, so until the browser says (or the
+// visitor chooses), the pipeline is "unsettled" and CSS alone opens the
+// first stage in a row and none in a column; the browser then takes over
+// with what CSS already shows, so nothing moves on load.
+export const HowITest = () => {
+  const inARow = useStagesInARow();
+  // undefined: no choice yet; null: closed by the visitor (in a column).
+  const [chosen, setChosen] = useState<number | null>();
+  const open = inARow ? (chosen ?? 0) : (chosen ?? null);
+  const settled = inARow !== undefined || chosen !== undefined;
+
+  const toggle = (index: number) =>
+    setChosen(index === open && !inARow ? null : index);
+
+  return (
+    <Block $band="story" aria-labelledby="how-i-test">
+      <SectionLabel id="how-i-test">{howITest.title}</SectionLabel>
+      <Story aria-labelledby="how-i-test-story">
+        <StoryTitle id="how-i-test-story">
+          {titleStart}
+          <em>{story.highlight}</em>
+          {titleEnd}
+        </StoryTitle>
+        <StoryText>
+          {story.paragraphs.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+        </StoryText>
+      </Story>
+      <Pipeline data-settled={settled}>
+        {stages.map(
+          ({ phase, title, motto, checks, catches, tools }, index) => {
+            const isOpen = index === open;
+            const isFirst = index === 0;
+            return (
+              <Stage key={title} data-open={isOpen} data-first={isFirst}>
+                <StageHeading>
+                  {/* In a row one stage is always open, so the open one
+                    cannot be closed: aria-disabled says so, as the WAI-ARIA
+                    accordion pattern asks. Named by its own words (Label in
+                    Name); the number and the state are for the eye, since
+                    aria-expanded says whether it is open. */}
+                  <StageButton
+                    type="button"
+                    id={buttonId(index)}
+                    aria-expanded={isOpen}
+                    aria-controls={panelId(index)}
+                    aria-disabled={isOpen && inARow ? true : undefined}
+                    data-open={isOpen}
+                    data-first={isFirst}
+                    onClick={() => toggle(index)}
+                  >
+                    <StageNumber aria-hidden="true">
+                      {stageNumber(index)}
+                    </StageNumber>
+                    <StagePhase>{phase}</StagePhase>{" "}
+                    <StageTitle id={`${buttonId(index)}-title`}>
+                      {title}
+                    </StageTitle>{" "}
+                    <StageMotto>{motto}</StageMotto>
+                    {/* Both words are in the page and CSS shows one, so the
+                      build's copy can show the first stage open in a row. */}
+                    <StageState aria-hidden="true">
+                      <span data-state="open">Viewing details</span>
+                      <span data-state="closed">See details</span>
+                      <StageChevron focusable="false" />
+                    </StageState>
+                  </StageButton>
+                </StageHeading>
+                <Panel
+                  role="region"
+                  id={panelId(index)}
+                  aria-labelledby={`${buttonId(index)}-title`}
+                  data-open={isOpen}
+                  data-first={isFirst}
+                >
+                  <Checks>
+                    {checks.map((check) => (
+                      <li key={check}>{check}</li>
+                    ))}
+                  </Checks>
+                  <Aside>
+                    <Note>
+                      <NoteLabel>What I catch in practice</NoteLabel>
+                      <p>{catches}</p>
+                    </Note>
+                    <Tools aria-label="Tools and artefacts">
+                      {tools.map((tool) => (
+                        <li key={tool}>{tool}</li>
+                      ))}
+                    </Tools>
+                  </Aside>
+                </Panel>
+              </Stage>
+            );
+          },
+        )}
+      </Pipeline>
+    </Block>
+  );
+};

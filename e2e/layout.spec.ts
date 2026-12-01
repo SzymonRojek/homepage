@@ -217,41 +217,6 @@ test.describe("Layout", () => {
     }
   });
 
-  test("the bug stays next to the content however wide the window @desktop", async ({
-    page,
-  }) => {
-    await page.goto("./");
-
-    // The bug's distance from the content edge beside it, the right edge of
-    // the How I test steps. The rings that hung off the hero's and the
-    // footer's corners were measured here too, until they were removed on
-    // 2026-11-29.
-    const offset = () =>
-      page
-        .getByRole("region", { name: "How I test", exact: true })
-        .evaluate((section) => {
-          const bug = section.querySelector(":scope > svg");
-          const steps = section.querySelector("ol");
-          if (!bug || !steps) throw new Error("Element not found");
-          return (
-            bug.getBoundingClientRect().right -
-            steps.getBoundingClientRect().right
-          );
-        });
-
-    // From the column's full width (1256px) up the content stops growing,
-    // and the bug must stop moving with it.
-    await page.setViewportSize({ width: 1280, height: 900 });
-    const atColumnWidth = await offset();
-    for (const width of [1600, 1920, 2560]) {
-      await page.setViewportSize({ width, height: 900 });
-      expect(
-        Math.abs((await offset()) - atColumnWidth),
-        `the bug at ${width}px`,
-      ).toBeLessThan(1);
-    }
-  });
-
   test("the copy-address button sits on the right below desktops, under the note on desktops @desktop", async ({
     page,
   }) => {

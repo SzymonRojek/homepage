@@ -1,9 +1,38 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { ThemeProvider } from "styled-components";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { themeLight } from "../../../core/App/theme";
 import { howITest } from "../howITestData";
 import { HowITest } from ".";
+
+// The width the browser reports: the stages in a row (from 992px) or in a
+// column. Left out, the browser has said nothing, as in the build.
+const atWidth = (inARow: boolean) => {
+  let listener: (() => void) | undefined;
+  const media = {
+    matches: inARow,
+    addEventListener: vi.fn((_type: string, callback: () => void) => {
+      listener = callback;
+    }),
+    removeEventListener: vi.fn(),
+  };
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn(() => media),
+  );
+  return {
+    media,
+    turn: (toRow: boolean) =>
+      act(() => {
+        media.matches = toRow;
+        listener?.();
+      }),
+  };
+};
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 const renderHowITest = () =>
   render(
@@ -12,116 +41,258 @@ const renderHowITest = () =>
     </ThemeProvider>,
   );
 
+const stageTitles = [
+  "Static SQL audit",
+  "Rules & Gherkin",
+  "SQL reconciliation",
+  "Root-cause analysis",
+];
+
+// A stage's button is named by its phase, title and motto; found here by
+// its title.
+const stage = (title: string) =>
+  screen.getByRole("button", { name: (name) => name.includes(title) });
+// A stage's details, shown or not, reached through its button's
+// aria-controls (a hidden element has no accessible name to find it by).
+const details = (title: string) => {
+  const panel = document.getElementById(
+    stage(title).getAttribute("aria-controls") ?? "",
+  );
+  expect(panel).toHaveAttribute("role", "region");
+  return panel as HTMLElement;
+};
+
 describe("HowITest", () => {
-  it("is a named section with the steps of a migration test in order", () => {
-    renderHowITest();
-
-    const section = screen.getByRole("region", { name: "How I test" });
-    const steps = within(section).getByRole("list", {
-      name: "How I test a data migration",
-    });
-    expect(
-      within(steps)
-        .getAllByRole("heading", { level: 3 })
-        .map(({ textContent }) => textContent),
-    ).toEqual([
-      "Understand the rules, then design the tests",
-      "Reconcile with SQL and check the logic",
-      "Trace each defect to its root cause",
-    ]);
-  });
-
-  it("draws a bug behind the story, hidden from screen readers", () => {
-    renderHowITest();
-
-    const section = screen.getByRole("region", { name: "How I test" });
-    const bug = section.querySelector(":scope > svg");
-    expect(bug).toHaveAttribute("aria-hidden", "true");
-    expect(bug).toHaveAttribute("focusable", "false");
-  });
-
-  it("opens with my story, then the method", () => {
+  it("is a named section that opens with my story, then the pipeline", () => {
+    atWidth(true);
     renderHowITest();
 
     const section = screen.getByRole("region", { name: "How I test" });
     const story = within(section).getByRole("article", {
       name: "Beyond the obvious bugs",
     });
-    const steps = within(section).getByRole("list", {
-      name: "How I test a data migration",
-    });
-    expect(story.compareDocumentPosition(steps)).toBe(
+    expect(story.compareDocumentPosition(stage(stageTitles[0]))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
-    // The steps close the section: "Why it matters" was removed on purpose.
-    expect(steps.nextElementSibling).toBeNull();
-    expect(within(section).queryByText(/Why it matters/)).toBeNull();
-    // So was the yellow punchline under the story's title.
-    expect(within(section).queryByText(/The best bugs/)).toBeNull();
-    // And the case it opened on until 2026-11-30, at the user's word: the
-    // story starts on the bugs in the stored procedures.
-    expect(within(section).queryByText(/WHERE clause/)).toBeNull();
+    expect(within(story).getByText("obvious").tagName).toBe("EM");
     expect(
-      within(story).getByText(/^I’ve found bugs|^I've found bugs/),
+      within(story).getByText(/^I don’t just test|^I don't just test/),
     ).toBeInTheDocument();
+    // Removed on purpose: "Why it matters", the punchline under the title,
+    // the WHERE clause case, and the bug drawn behind the story.
+    expect(within(section).queryByText(/Why it matters/)).toBeNull();
+    expect(within(section).queryByText(/The best bugs/)).toBeNull();
+    expect(within(section).queryByText(/WHERE clause/)).toBeNull();
+    expect(section.querySelector(":scope > svg")).toBeNull();
   });
 
-  it("gives the stages in order without numbers", () => {
+  it("shows the four stages in order, numbered from 00, each a heading", () => {
+    atWidth(true);
     renderHowITest();
 
-    const steps = screen.getByRole("list", {
-      name: "How I test a data migration",
-    });
-    // An ordered list gives screen readers the order; the arrows between the
-    // stages show it on screen, so no numbers are drawn.
-    expect(steps.tagName).toBe("OL");
-    expect(steps).not.toHaveTextContent(/\b0[1-3]\b/);
-  });
-
-  it("gives each step a short line and a list of points to skim", () => {
-    renderHowITest();
-
-    const steps = Array.from(
-      screen.getByRole("list", { name: "How I test a data migration" })
-        .children,
-    ) as HTMLElement[];
-    // Counted from the data, not written in here: the points move between the
-    // stages and the story (the root-cause example went up into the story on
-    // 2026-10-23), and a hard-coded list of lengths only goes stale.
-    expect(
-      steps.map((step) => within(step).getAllByRole("listitem").length),
-    ).toEqual(howITest.steps.map((step) => step.points.length));
-    // Every stage still carries enough to skim.
-    steps.forEach((step) =>
-      expect(
-        within(step).getAllByRole("listitem").length,
-      ).toBeGreaterThanOrEqual(3),
+    const section = screen.getByRole("region", { name: "How I test" });
+    // The story's title first, then one heading per stage.
+    const headings = within(section)
+      .getAllByRole("heading", { level: 3 })
+      .slice(1);
+    expect(headings.map((heading) => heading.textContent?.slice(0, 2))).toEqual(
+      ["00", "01", "02", "03"],
     );
-    expect(
-      within(steps[1]).getByText("A number can match and still be wrong."),
-    ).toBeVisible();
+    // Each button is named by the words on it (Label in Name), the number
+    // and the state left out.
+    headings.forEach((heading, index) => {
+      const { phase, title, motto } = howITest.stages[index];
+      expect(within(heading).getByRole("button")).toHaveAccessibleName(
+        `${phase} ${title} ${motto}`,
+      );
+      expect(heading.querySelector("[aria-hidden]")).toHaveTextContent(
+        `0${index}`,
+      );
+    });
   });
 
-  it("names the reconciliation checks and the stored procedures", () => {
+  describe("in a row", () => {
+    it("opens the first stage, with its checks, catches and tools", () => {
+      atWidth(true);
+      renderHowITest();
+
+      const first = stage("Static SQL audit");
+      expect(first).toHaveAttribute("aria-expanded", "true");
+      // One stage is always open in a row: the open one can't be closed.
+      expect(first).toHaveAttribute("aria-disabled", "true");
+      expect(within(first).getByText("Viewing details")).toBeVisible();
+      expect(within(first).getByText("See details")).not.toBeVisible();
+      expect(
+        within(stage("SQL reconciliation")).getByText("See details"),
+      ).toBeVisible();
+      expect(
+        within(stage("SQL reconciliation")).getByText("Viewing details"),
+      ).not.toBeVisible();
+      stageTitles
+        .slice(1)
+        .forEach((title) =>
+          expect(stage(title)).toHaveAttribute("aria-expanded", "false"),
+        );
+
+      const panel = details("Static SQL audit");
+      expect(panel).toBeVisible();
+      expect(first).toHaveAttribute("aria-controls", panel.id);
+      expect(
+        within(panel)
+          .getAllByRole("listitem")
+          .slice(0, 4)
+          .map(({ textContent }) => textContent),
+      ).toEqual(howITest.stages[0].checks);
+      expect(within(panel).getByText("What I catch in practice")).toBeVisible();
+      expect(
+        within(within(panel).getByRole("list", { name: "Tools and artefacts" }))
+          .getAllByRole("listitem")
+          .map(({ textContent }) => textContent),
+      ).toEqual(["Stored procedures", "Mapping docs", "Design reviews"]);
+      expect(details("SQL reconciliation")).not.toBeVisible();
+    });
+
+    it.each([1, 2, 3])(
+      "opens stage %i on a click, closing the one before",
+      (index) => {
+        atWidth(true);
+        renderHowITest();
+
+        fireEvent.click(stage(stageTitles[index]));
+
+        expect(stage(stageTitles[index])).toHaveAttribute(
+          "aria-expanded",
+          "true",
+        );
+        expect(stage("Static SQL audit")).toHaveAttribute(
+          "aria-expanded",
+          "false",
+        );
+        expect(details(stageTitles[index])).toBeVisible();
+        expect(details("Static SQL audit")).not.toBeVisible();
+        expect(
+          within(details(stageTitles[index])).getByText(
+            howITest.stages[index].catches,
+          ),
+        ).toBeVisible();
+      },
+    );
+
+    it("keeps a stage open when it is clicked again", () => {
+      atWidth(true);
+      renderHowITest();
+
+      fireEvent.click(stage("Static SQL audit"));
+
+      expect(stage("Static SQL audit")).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+    });
+  });
+
+  describe("in a column", () => {
+    it("starts with every stage closed", () => {
+      atWidth(false);
+      renderHowITest();
+
+      stageTitles.forEach((title) => {
+        expect(stage(title)).toHaveAttribute("aria-expanded", "false");
+        expect(stage(title)).not.toHaveAttribute("aria-disabled");
+        expect(details(title)).not.toBeVisible();
+      });
+    });
+
+    it("opens a stage on a tap and closes it on another", () => {
+      atWidth(false);
+      renderHowITest();
+
+      fireEvent.click(stage("Rules & Gherkin"));
+      expect(stage("Rules & Gherkin")).toHaveAttribute("aria-expanded", "true");
+      expect(details("Rules & Gherkin")).toBeVisible();
+
+      // Another stage takes its place.
+      fireEvent.click(stage("SQL reconciliation"));
+      expect(stage("Rules & Gherkin")).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
+      expect(stage("SQL reconciliation")).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+
+      // The same stage again closes it, leaving none open.
+      fireEvent.click(stage("SQL reconciliation"));
+      stageTitles.forEach((title) =>
+        expect(stage(title)).toHaveAttribute("aria-expanded", "false"),
+      );
+    });
+
+    it("opens the first stage once the window widens into a row", () => {
+      const { turn, media } = atWidth(false);
+      const { unmount } = renderHowITest();
+
+      turn(true);
+      expect(stage("Static SQL audit")).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+
+      unmount();
+      expect(media.removeEventListener).toHaveBeenCalled();
+    });
+  });
+
+  it("still opens stages where the browser can't say how wide it is", () => {
+    // No matchMedia: CSS shows the first stage in a row, and a click works.
     renderHowITest();
 
-    expect(
-      screen.getByText(
-        "Source-to-target completeness: record counts, totals and field-by-field values",
-      ),
-    ).toBeVisible();
-    expect(
-      screen.getByText(/The stored procedures that transform the data/),
-    ).toBeVisible();
+    stageTitles.forEach((title) =>
+      expect(stage(title)).toHaveAttribute("aria-expanded", "false"),
+    );
+    fireEvent.click(stage("Root-cause analysis"));
+    expect(stage("Root-cause analysis")).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+  });
+
+  it("keeps every stage's details in the page, the closed ones hidden", () => {
+    atWidth(true);
+    renderHowITest();
+
+    // Search engines and the build's copy read all four.
+    howITest.stages.forEach(({ title, checks }) =>
+      expect(details(title)).toHaveTextContent(checks[0]),
+    );
+  });
+
+  it("keeps the facts confirmed in the user's words", () => {
+    atWidth(true);
+    renderHowITest();
+
+    expect(details("Rules & Gherkin")).toHaveTextContent(
+      "Positive, negative & boundary cases derived from mapping rules",
+    );
+    expect(details("SQL reconciliation")).toHaveTextContent(
+      "Source-to-target completeness: counts, totals & field values",
+    );
+    expect(details("Root-cause analysis")).toHaveTextContent(
+      "Anomalies chased with exploratory SQL, beyond scripted tests",
+    );
   });
 
   it("keeps clients and systems confidential", () => {
+    atWidth(true);
     renderHowITest();
 
     expect(
       screen.getByRole("article", { name: "Beyond the obvious bugs" }),
-    ).toHaveTextContent("in the stored procedures that move it");
+    ).toHaveTextContent("I test the logic that moves it");
     // No internal system names, only the approach.
-    expect(screen.queryByText(/SunStar|Sirius|\bAST\b/)).toBeNull();
+    expect(
+      screen.getByRole("region", { name: "How I test" }).textContent,
+    ).not.toMatch(/SunStar|Sirius|\bAST\b/);
   });
 });
