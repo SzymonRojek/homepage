@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { configureStore } from "@reduxjs/toolkit";
 import { ThemeProvider } from "styled-components";
@@ -27,10 +27,14 @@ describe("MainHeader", () => {
     expect(screen.queryByRole("term")).toBeNull();
     expect(screen.queryByRole("definition")).toBeNull();
     expect(screen.queryByText(/Test Automation roles/)).toBeNull();
-    // Closing the hero since 2026-11-10: where I am, and that I would move.
-    expect(
-      screen.getByText("Based in Hove, UK · Open to relocation"),
-    ).toBeInTheDocument();
+    // Closing the hero since 2026-11-10: where I am, and that I would move,
+    // the dot between them a span of its own, which gives way to a line
+    // break on phones and tablets.
+    const location = screen.getByText(/^Based in Hove, UK/);
+    expect(location).toHaveTextContent(
+      "Based in Hove, UK · Open to relocation",
+    );
+    expect(within(location).getByText("·")).toBeInTheDocument();
     // The day I can start closed the line until 2026-11-30, when the user
     // had it taken off.
     expect(screen.queryByText(/available from/i)).toBeNull();
@@ -49,10 +53,12 @@ describe("MainHeader", () => {
     });
     expect(headline.querySelector("svg")).toBeNull();
     expect(screen.getByText("green").parentElement).toBe(headline);
-    // No line with the title over it (removed on 2026-11-29): the title is
-    // only in the hidden start of the h1.
-    expect(screen.queryByText("Test Engineer", { exact: true })).toBeNull();
-    expect(headline.previousElementSibling).toBeNull();
+    // Over it, the job and the field, back on 2026-12-01 at the user's word
+    // (a title line stood there until 2026-11-29). Written in words, set in
+    // capitals by CSS, so screen readers read the words.
+    expect(headline.previousElementSibling).toHaveTextContent(
+      "Test Engineer · Data QA",
+    );
   });
 
   it("has no skill chips: the bio says it once", () => {
@@ -61,7 +67,7 @@ describe("MainHeader", () => {
     expect(screen.queryByRole("list", { name: "Key skills" })).toBeNull();
     // Spelled out since 2026-11-30 ("4 years" before).
     expect(
-      screen.getByText(/^Four years testing financial data/),
+      screen.getByText(/^Four years validating financial data/),
     ).toBeVisible();
   });
 

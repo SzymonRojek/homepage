@@ -10,7 +10,10 @@ export interface Recommendation {
   // while the card is closed (no "…" cut: on a card it read as text the
   // page had clipped, 2026-11-30): the card's two-second skim. Skill
   // and warmth mixed across the nine (the user's choice, 2026-11-30): what
-  // they say about me as a person as well as as a tester.
+  // they say about me as a person as well as as a tester. The same day
+  // David's, John's and Venkat's moved from warmth to the work (AI on real
+  // test cases, coverage and defects, SQL and migration), at the user's
+  // word after a review, so the featured three all speak to the work.
   pullQuote: string;
   // The key words, marked in the full text: a part of it, word for word.
   // Picked for a recruiter's skim: is he good at it, what does the team
@@ -68,7 +71,7 @@ export const recommendations: Recommendation[] = [
     date: "Nov 2026",
     source: "email",
     pullQuote:
-      "I hope he finds a challenge in the future suitably worthy of his level of effort and commitment.",
+      "More recently he has been focussing on harnessing AI to try to solve real work issues such as aligning previously AI generated test cases to the latest version of the functional requirements documentation.",
     fullText: [
       "Szymon has boundless enthusiasm and persistence for both learning and problem solving. He’s proved his ability to get to the root of complex issues. He has demonstrated abundant willingness to engage and support other members of the functional test team and has also fostered strong links within the development team during his employment.",
       "The rapid progression in his technical abilities over the past three years has been testament to the amount of effort and energy he has invested. More recently he has been focussing on harnessing AI to try to solve real work issues such as aligning previously AI generated test cases to the latest version of the functional requirements documentation.",
@@ -103,7 +106,7 @@ export const recommendations: Recommendation[] = [
     date: "Oct 2026",
     source: "linkedin",
     pullQuote:
-      "He has a very friendly, helpful and approachable personality and is always willing to provide help, advice and assistance to others on the team and always contributes in team discussions/meetings.",
+      "This results in excellent test coverage and the exposure of a high percentage of defects, and he is not afraid to question anything he does not understand or thinks may  be incorrect.",
     fullText: [
       "I have had the pleasure of working with Szymon for over three years and in that time, he has proved that he is very passionate in his work, his thirst for knowledge and the constant desire to improve himself. As a tester, he is very thorough  and meticulous in his approach which enables him to create clear an concise test cases. This results in excellent test coverage and the exposure of a high percentage of defects, and he is not afraid to question anything he does not understand or thinks may  be incorrect.",
       "He has a very friendly, helpful and approachable personality and is always willing to provide help, advice and assistance to others on the team and always contributes in team discussions/meetings.",
@@ -121,7 +124,7 @@ export const recommendations: Recommendation[] = [
     date: "Oct 2026",
     source: "linkedin",
     pullQuote:
-      "He always took the time to ask how you were doing, both at work and outside it, and that made him a pleasure to work with every day.",
+      "He has solid hands-on skills in SQL and a clear understanding of the data migration flow, and he was always ready to help colleagues whenever they needed guidance.",
     fullText: [
       "I had the pleasure of working with Szymon on Data Migration projects, and he was a real asset to the team. He is strong in both deconversion and conversion work and has valuable experience on AST projects. He has solid hands-on skills in SQL and a clear understanding of the data migration flow, and he was always ready to help colleagues whenever they needed guidance.",
       "Szymon is very proactive. He takes ownership across projects and doesn’t wait to be asked, which made a real difference to the team.",

@@ -99,6 +99,25 @@ export const Details = styled.div`
   }
 `;
 
+// The small line over the headline, "Test Engineer · Data QA", in small
+// spaced capitals in the testing colour, the accent (5.3:1 on the light
+// band, 12.5:1 on the dark one). Capitals by CSS, so screen readers read
+// the words.
+export const Eyebrow = styled.p`
+  margin: 0 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: ${({ theme }) => theme.colors.qa.accent};
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    margin-bottom: 12px;
+    font-size: 13px;
+  }
+`;
+
 // The start of the h1, for screen readers and search engines only: sighted
 // visitors see the name in the navigation right above, and no title.
 export const NameAndTitle = styled.span`
@@ -154,6 +173,17 @@ export const Location = styled.p`
     padding-bottom: ${({ theme }) => theme.layout.section.mobile}px;
     font-size: 14px;
     line-height: 1.6;
+  }
+`;
+
+// The dot between the two facts of the location line: on phones and
+// tablets it gives way to a line break, so "Open to relocation" starts its
+// own line on the left (the user, 2026-12-01).
+export const LocationBreak = styled.span`
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
+    display: block;
+    height: 0;
+    overflow: hidden;
   }
 `;
 

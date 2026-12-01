@@ -7,11 +7,13 @@ import {
   Band,
   BandInner,
   Details,
+  Eyebrow,
   NameAndTitle,
   Headline,
   Highlight,
   Summary,
   Location,
+  LocationBreak,
 } from "./styled";
 
 // The tagline is the big headline, its last words on a tilted green block.
@@ -23,14 +25,14 @@ const [before, after] = profile.tagline.split(profile.taglineHighlight);
 // its own, and no link either (one down to the recommendations stood under
 // the location until 2026-11-30). The headline is the
 // h1 and starts with my name and title, which only screen readers and search
-// engines get: on screen the top bar shows my name, and the title is not
-// shown here at all (it stood over the headline until 2026-11-29; the bio
-// and the roles under it say what I do).
+// engines get: on screen the top bar shows my name, and the small line over
+// the headline the title and the field (since 2026-12-01).
 export const MainHeader = () => (
   <Wrapper id="top">
     <Band>
       <BandInner>
         <Details>
+          <Eyebrow>{profile.eyebrow}</Eyebrow>
           <Headline>
             {/* The space stays outside the hidden part: a trailing space inside
                 it is dropped from the heading's accessible name. */}
@@ -40,7 +42,11 @@ export const MainHeader = () => (
             {after}
           </Headline>
           <Summary>{profile.bio}</Summary>
-          <Location>{profile.locationLine}</Location>
+          <Location>
+            {profile.locationParts[0]}
+            <LocationBreak> · </LocationBreak>
+            {profile.locationParts[1]}
+          </Location>
         </Details>
         <Portrait
           src={szymonRojekCutout}

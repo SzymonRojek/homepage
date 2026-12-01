@@ -1,5 +1,6 @@
 import styled, { css, keyframes } from "styled-components";
 import { Button, secondaryButton } from "../ButtonLink";
+import { cornerCircle } from "../Section";
 import ChevronDown from "./chevron.svg?react";
 
 // What opens (the six cards, a card's full text) fades in and rises a few
@@ -108,12 +109,32 @@ export const List = styled.ul`
 // One of the six stays in the page until "Show all", for search engines
 // and AI tools that read the HTML, hidden with CSS, not the hidden
 // attribute, which some of them skip (as a closed case study is).
+//
+// A faint circle of the accent sits in each card's bottom-right corner, cut
+// by its edges, in the same place and size as the one in the website's
+// project card (the user, 2026-12-01: there, like the projects', and
+// quiet): a
+// pale olive on white, a whisper of Wasabi on the dark card. Decoration
+// only; the source line over it keeps AA (7.8:1, 6.0:1).
 export const Item = styled.li<{ $shown: boolean }>`
   display: ${({ $shown }) => ($shown ? "flex" : "none")};
   flex-direction: column;
   padding: 32px;
-  background: ${({ theme }) => theme.colors.quoteCard};
+  background-color: ${({ theme }) => theme.colors.quoteCard};
+  background-image: ${({ theme }) =>
+    cornerCircle(
+      theme.colors.quoteCardMark,
+      90,
+      "calc(100% - 40px)",
+      "calc(100% - 20px)",
+    )};
+  background-repeat: no-repeat;
   border-radius: ${({ theme }) => theme.borderRadius};
+
+  /* Forced colours would paint the circle as a disc of the text colour. */
+  @media (forced-colors: active) {
+    background-image: none;
+  }
 
   /* Focus lands on the first of the six when "Show all" reveals them: the
      ring follows the card's corners, just inside them. */
@@ -123,6 +144,13 @@ export const Item = styled.li<{ $shown: boolean }>`
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
     padding: 24px 20px;
+    background-image: ${({ theme }) =>
+      cornerCircle(
+        theme.colors.quoteCardMark,
+        60,
+        "calc(100% - 18px)",
+        "calc(100% - 6px)",
+      )};
   }
 `;
 

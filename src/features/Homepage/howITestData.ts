@@ -1,9 +1,15 @@
-export interface TestingStep {
+export interface TestingStage {
+  // When in the pipeline the stage happens, a few words over its title.
+  phase: string;
   title: string;
-  // One short line under the title: what the step is about.
-  summary: string;
-  // What the step covers, as short ticked points to skim.
-  points: string[];
+  // The principle behind the stage, one line in italics.
+  motto: string;
+  // What the stage checks: the points of its detail panel.
+  checks: string[];
+  // What the stage catches in practice, one sentence beside the checks.
+  catches: string;
+  // The tools and artefacts the stage uses.
+  tools: string[];
 }
 
 // How I test, from the experience section and my own description.
@@ -22,50 +28,91 @@ export const howITest = {
     // A case led it from 2026-10-23 ("A report that ran and produced its
     // numbers was still missing accounts: one misspelt word in a WHERE
     // clause.") until 2026-11-30, when the user had that sentence removed:
-    // don't put it back unless he asks. No client, no system, no figures.
+    // don't put it back unless he asks. Rewritten in his words the same day
+    // for a tighter rhythm. On 2026-12-01 cut to one sentence, the claim,
+    // at his word: its details (the stored procedures read against the
+    // mapping documents, the solution designers questioned, the edge cases
+    // walked through with the developers) are stage 00's checks, and the
+    // page says each fact once. No client, no system, no figures.
     paragraphs: [
-      "I've found bugs not only in the migrated data but in the stored procedures that move it. When there was no data to test yet, I read them against the requirements and mapping documents, questioned the solution designers, and walked through tricky cases with the developer who wrote them.",
+      "I don't just test the migrated data – I test the logic that moves it, starting before the first row is loaded.",
     ],
   },
-  // Shortened on 2026-10-17 from a paragraph each into a line and a few
-  // points, so a recruiter can skim them; same facts, nothing added.
-  steps: [
+  // Since 2026-12-01 the method is a pipeline of four stages, numbered from
+  // 00, an accordion: in a row on wide screens with the first open, in a
+  // column on narrow ones with all closed (the user's brief, in his words; headings and tools in sentence case, as on the rest of the
+  // page). Before then: three stages of a title, a motto and a few points,
+  // shortened on 2026-10-17 from a paragraph each and tightened on
+  // 2026-12-01, when "boundary" and the exploratory point came in at his
+  // word.
+  stages: [
     {
-      title: "Understand the rules, then design the tests",
-      summary:
-        "Requirements, mapping documents and transformation rules become test cases.",
-      points: [
-        "Positive and negative cases",
-        // From the CV (2026-11-21): the page named Gherkin nowhere, and it
-        // is a word recruiters search for.
-        "Written in Gherkin, in Azure DevOps",
-        "Each traced back to the rule it checks",
-        "One test per logical branch, not several outcomes joined by OR in one test",
-        "Peer-reviewed before anything is run",
+      phase: "Before data exists",
+      title: "Static SQL audit",
+      motto: "Catching logic flaws at the source.",
+      checks: [
+        "Stored procedures reviewed directly against mapping specs",
+        // Confirmed by the user on 2026-12-01: NULLs set on text fields,
+        // among others, found in the stored procedures themselves.
+        "NULL handling & data type mismatches flagged before first test load",
+        "Requirements challenged with solution designers early",
+        "Tricky transformation branches walked through with SQL developers",
       ],
+      // What he found in the procedures, in his words (2026-12-01): joins the
+      // spec documents didn't call for, NULLs set on text fields, wrong field
+      // names. The brief's "ambiguous business rules" went: not confirmed.
+      catches:
+        "Joins the spec never called for, NULLs set on text fields and wrong field names – before a single row is migrated.",
+      tools: ["Stored procedures", "Mapping docs", "Design reviews"],
     },
     {
-      title: "Reconcile with SQL and check the logic",
-      summary: "A number can match and still be wrong.",
-      points: [
-        // Named as recruiters search for them since 2026-11-27; the same
-        // checks as before, nothing added.
-        "Source-to-target completeness: record counts, totals and field-by-field values",
-        "Unexpected nulls, duplicates and referential integrity",
-        "Results checked against the business rules",
-        "The stored procedures that transform the data",
-        "A report that was produced is not a report that is right: record counts, column names and false matches",
+      phase: "Test design",
+      title: "Rules & Gherkin",
+      motto: "Ambiguous rules create silent data bugs.",
+      checks: [
+        "Positive, negative & boundary cases derived from mapping rules",
+        // Gherkin came from the CV (2026-11-21): the page named it nowhere,
+        // and it is a word recruiters search for.
+        "Written in Gherkin (Azure DevOps) and traced to requirements",
+        "One test per logical branch (no OR-chained outcomes)",
+        "Peer-reviewed before execution",
       ],
+      // All three confirmed by the user on 2026-12-01.
+      catches:
+        "Untested edge branches, conflicting acceptance criteria, and false-positive test scenarios.",
+      tools: ["Gherkin", "Azure DevOps", "Peer review"],
     },
     {
-      title: "Trace each defect to its root cause",
-      summary:
-        "I find where it comes from: the data, the transformation logic, a stored procedure or the requirement itself.",
-      points: [
-        "Logged in Azure DevOps",
-        "Reproduction steps and evidence attached",
-        "The fix retested with the developers",
+      phase: "Execution",
+      title: "SQL reconciliation",
+      motto: "A number can match and still be wrong.",
+      checks: [
+        // Named as recruiters search for them since 2026-11-27.
+        "Source-to-target completeness: counts, totals & field values",
+        "Unexpected nulls, duplicates & referential integrity",
+        "Transformation logic & business rules validation",
+        "Power BI reports reconciled against underlying SQL data",
       ],
+      // All four confirmed by the user on 2026-12-01.
+      catches:
+        "Silent truncation, duplicate records, rounding errors, and Power BI visuals masking bad underlying queries.",
+      tools: ["T-SQL", "Stored procedures", "Power BI"],
     },
-  ] satisfies TestingStep[],
+    {
+      phase: "Diagnostics",
+      title: "Root-cause analysis",
+      motto: "Fixing a symptom only delays the failure.",
+      checks: [
+        "Anomalies chased with exploratory SQL, beyond scripted tests",
+        "Traced to data, transformation logic, SQL, or requirement",
+        "Logged in Azure DevOps with full repro steps & evidence",
+        "Fix retested directly with the developers",
+      ],
+      // Confirmed by the user on 2026-12-01: causes found further back, in
+      // the source data or an earlier step, affecting many records.
+      catches:
+        "Systemic pipeline defects and upstream data corruption rather than isolated surface symptoms.",
+      tools: ["Root-cause analysis", "Exploratory SQL", "Repro steps"],
+    },
+  ] satisfies TestingStage[],
 };

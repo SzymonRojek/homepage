@@ -29,12 +29,12 @@ const navLinks = [
 
 // The header, after the reference page's (findfusion.org.uk): a strip
 // across the window with the wordmark on the left and, on wide screens,
-// "Hire me" over the section links on the right. At the top of the page it
+// "Let’s talk" over the section links on the right. At the top of the page it
 // has no fill; scrolling down slides all of it away, and scrolling back up
 // brings the same header back on a filled strip. On phones and tablets it is
 // one filled row, the wordmark and a square menu button, and the links and
-// "Hire me" move into a panel across the window under it: the links, then
-// "Hire me". It scrolls to the contact card at the
+// "Let’s talk" move into a panel across the window under it: the links, then
+// "Let’s talk". It scrolls to the contact card at the
 // end of the page, like the section links: it is a way to the contact, not
 // the contact itself. The footer shows the address and copies it on a click.
 // The theme switch is in the footer.
@@ -94,7 +94,7 @@ export const TopBar = () => {
           </NavList>
           <MenuFooter>
             <ContactLink href="#contact" onClick={() => setMenuOpen(false)}>
-              Hire me
+              Let’s talk
             </ContactLink>
           </MenuFooter>
         </Nav>

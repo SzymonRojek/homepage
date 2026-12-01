@@ -79,7 +79,7 @@ export const Bar = styled.div<{
 `;
 
 // The bar's contents, on the page's content column: the wordmark on the
-// left; on the right, on wide screens, "Hire me" over the section links, as
+// left; on the right, on wide screens, "Let’s talk" over the section links, as
 // the reference page sets its button over its menu.
 export const Inner = styled.div`
   ${contentColumn}
@@ -139,9 +139,9 @@ export const Wordmark = styled(WordmarkSvg)`
   }
 `;
 
-// On wide screens: "Hire me" over the links, both ending on the page's
+// On wide screens: "Let’s talk" over the links, both ending on the page's
 // right edge. On phones and tablets a panel across the window under the
-// bar, shown by the menu button: the links, then "Hire me".
+// bar, shown by the menu button: the links, then "Let’s talk".
 export const Nav = styled.nav<{ $open: boolean }>`
   display: flex;
   flex-direction: column-reverse;
@@ -231,7 +231,7 @@ export const NavLink = styled.a`
   }
 `;
 
-// "Hire me": over the links on wide screens; on phones and tablets under the
+// "Let’s talk": over the links on wide screens; on phones and tablets under the
 // menu links.
 export const MenuFooter = styled.div`
   display: flex;
@@ -256,7 +256,7 @@ export const ContactLink = styled(ButtonLink)`
   /* The arrow nudges forward under the pointer or keyboard focus, pointing
      on to the contact; still with reduced motion. */
   &::after {
-    /* Decorative: the link's name stays "Hire me". */
+    /* Decorative: the link's name stays "Let’s talk". */
     content: "→";
     content: "→" / "";
     display: inline-block;

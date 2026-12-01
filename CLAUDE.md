@@ -103,7 +103,7 @@ src/
     MainHeader/sizes.ts       # the headline's size, its one-line width and the photo's height, as CSS expressions from the band's width, so they stay in balance
     TopBar/, MainHeader/ (incl. Portrait/), Experience/, Skills/, Recommendations/, Footer/
     BackToTop/                # a round link to the top, fixed on the right; its ring fills with the scroll (progress.ts holds the sums)
-    HowITest/, HowIUseAI/     # HowIUseAI reuses HowITest's styles, and HowITest the Story timeline's
+    HowITest/, HowIUseAI/     # HowITest: the story, then four pipeline stages as an accordion (a row with one open on desktops, a closed column below); HowIUseAI reuses its title's styles
     Section/, ButtonLink/     # shared primitives (Section also has BandSection, SectionLabel, sectionOpening, BigLine, Card, Chip, Chips, SectionIntro)
     Wave/                     # the wave edges (under the hero, How I use AI and Experience, over the footer): one shape, its places and colours in styled.ts
     Footer/SocialIcons/social.ts  # CONTENT: the GitHub and LinkedIn links
@@ -128,7 +128,7 @@ e2e/
 - **Selectors:** each slice defines a private `selectXState` and exports `selectX` helpers built on it.
 - **Types:** strict TypeScript, no `any`. Type props with an interface next to the component. Unused function arguments are prefixed with `_`.
 - **Theme tokens only:** never hard-code colours or breakpoints.
-  - Use `theme.colors.*` (including `brand`, `dev`, `qa`, `primary` / `primaryHover` / `onPrimary`, `heroBand`, `terminal`), `theme.breakpoints.mobileMax | tabletVerticalMax | tabletHorizontalMax`, `theme.boxShadow` ("none": the design is flat, and only the filled header, `brand.barShadow`, and the back-to-top button, `brand.pillShadow`, have a shadow), `theme.borderRadius` (24px: cards, panels, the photo), `theme.borderRadiusSmall` (8px: buttons, links, marked words), `theme.fontBody` and `theme.fontDisplay` (both Poppins; h1–h4 take `fontDisplay` and semibold globally) and `theme.fontMono` (the system's monospace, no web font: the CI terminal).
+  - Use `theme.colors.*` (including `brand`, `dev`, `qa`, `primary` / `primaryHover` / `onPrimary`, `heroBand`, `terminal`), `theme.breakpoints.mobileMax | tabletVerticalMax | tabletHorizontalMax`, `theme.boxShadow` ("none": the design is flat, and only the filled header, `brand.barShadow`, the back-to-top button, `brand.pillShadow`, and How I test's four stages, `story.raise` / `story.raiseHigh`, have a shadow), `theme.borderRadius` (24px: cards, panels, the photo), `theme.borderRadiusSmall` (8px: buttons, links, marked words), `theme.fontBody` and `theme.fontDisplay` (both Poppins; h1–h4 take `fontDisplay` and semibold globally) and `theme.fontMono` (the system's monospace, no web font: the CI terminal).
   - Two colours (Plum Noir + Wasabi, since 2026-11-30): Plum Noir is the neutral base, Wasabi the **one accent** for links, buttons, the call to action, ticks, marked words and testing (`primary`, `brand.pop`, `brand.highlight`, `story.tick`, `quoteMark.text` and `qa.*` are one colour per theme; `theme.test.ts` checks it). The light theme takes the accent as an olive (`#4D6B14`, white on it), since Wasabi cannot be read on a light page; every dark block (the footer, the featured card, How I use AI) takes Wasabi (`#D9E436`, `#140E12` on it) in both themes, since the olive cannot be read on Plum Noir. Code (`dev`) is the ink. `brand` is one set per theme (`brandLight`, `brandDark`); `brand.photo` is the muted plum of the photo's panel, the menu button and the arrows in How I test. Don't bring back a second accent colour.
   - To add a colour, put it in `colorNames` in `theme.ts` and add the key to **both** themes. `themeDark` is typed as `typeof themeLight`, so a missing key is a type error.
   - Text colours must pass WCAG AA (4.5:1). The axe e2e test enforces this.
@@ -175,14 +175,15 @@ What is forbidden in a test, the conventions and the audit are in `.claude/rules
 
 Each file below loads only when it is needed, which is why this one stays short.
 
-| File                              | Holds                                                                         | Loads when                                                                               |
-| --------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `.claude/rules/page-design.md`    | the page part by part, colour roles, bands, decorations, rhythm, fonts, icons | you touch `src/features/Homepage/**`, `src/core/App/**`, `src/common/**` or `index.html` |
-| `.claude/rules/e2e-tests.md`      | the suite's conventions, what is forbidden, the audit                         | you touch `e2e/**` or `playwright.config.ts`                                             |
-| `.claude/rules/ci-and-release.md` | the five workflows and what each gates                                        | you touch `.github/**`                                                                   |
-| `.claude/rules/prerender.md`      | the static copy, the head, the structured data, the content security policy   | you touch `scripts/**`, `src/entry-server.tsx` or `index.html`                           |
-| `docs/open-items.md`              | the to-do list in priority order                                              | you ask what is left to do                                                               |
-| `docs/e2e-workflow.md`            | how the suite is run and audited, for a reader new to it                      | someone new reads the repository                                                         |
-| `/fix-issue <n>`                  | the flow for a bug reported as a GitHub issue                                 | you invoke it                                                                            |
+| File                                 | Holds                                                                         | Loads when                                                                                            |
+| ------------------------------------ | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `.claude/rules/page-design.md`       | the page part by part, colour roles, bands, decorations, rhythm, fonts, icons | you touch `src/features/Homepage/**`, `src/core/App/**`, `src/common/**` or `index.html`              |
+| `.claude/rules/no-ai-boilerplate.md` | what reads as AI-made (badges, stripes, chips, stock words) and was dropped   | you touch `src/features/Homepage/**`, `src/core/App/**`, `src/common/**`, `index.html` or `README.md` |
+| `.claude/rules/e2e-tests.md`         | the suite's conventions, what is forbidden, the audit                         | you touch `e2e/**` or `playwright.config.ts`                                                          |
+| `.claude/rules/ci-and-release.md`    | the five workflows and what each gates                                        | you touch `.github/**`                                                                                |
+| `.claude/rules/prerender.md`         | the static copy, the head, the structured data, the content security policy   | you touch `scripts/**`, `src/entry-server.tsx` or `index.html`                                        |
+| `docs/open-items.md`                 | the to-do list in priority order                                              | you ask what is left to do                                                                            |
+| `docs/e2e-workflow.md`               | how the suite is run and audited, for a reader new to it                      | someone new reads the repository                                                                      |
+| `/fix-issue <n>`                     | the flow for a bug reported as a GitHub issue                                 | you invoke it                                                                                         |
 
 A path rule loads on a Read, Write or Edit of a matching file, and on `cat`, `head` or `sed -n` of a single one — **not** on an edit made through a script. So when a change touches the page, the suite, CI or the build and you have not read a matching file, open the rule yourself first.

@@ -13,10 +13,14 @@ const specialism = "Data QA, ETL & Data Migration Testing";
 
 export const profile = {
   name: "Szymon Rojek",
-  // Not on screen in the hero since 2026-11-29 (it was a small line over the
-  // headline): it leads the h1 for screen readers and search engines, and
-  // goes into the page's <title> and the structured data.
+  // It leads the h1 for screen readers and search engines, and goes into
+  // the page's <title> and the structured data.
   title,
+  // The small line over the headline, in capitals on screen (CSS, so screen
+  // readers read words, not letters): the job and the field. Back on
+  // 2026-12-01 at the user's word, as "Test Engineer · Data QA"; a title
+  // line over the headline stood there until 2026-11-29 and was removed.
+  eyebrow: `${title} \u00b7 Data QA`,
   specialism,
   // My own words: passing checks are where I start, not where I stop.
   tagline: "I don’t stop at green",
@@ -40,6 +44,9 @@ export const profile = {
   // until 2026-11-30, when the user had it taken off: don't put a date back
   // unless he asks.
   locationLine: `Based in ${basedIn} \u00b7 Open to relocation`,
+  // The same two facts, which the hero puts on two lines on phones and
+  // tablets (the user, 2026-12-01) and on one, with the dot, above.
+  locationParts: [`Based in ${basedIn}`, "Open to relocation"],
   basedIn,
   // "Four years", spelled out since 2026-11-30, at the user's word; it was
   // the digit "4" from 2026-11-21, for a scanning eye that stops on
@@ -58,7 +65,11 @@ export const profile = {
   // runs about 4% wider than the Mac's, and "too." still landed alone on a
   // fourth line (CI's trace shows it). Without it the bio keeps three lines
   // at 360, 390 and 412px with the fallback up to 7% wider.
-  bio: "Four years testing financial data migrations and ETL with SQL at Equiniti. I taught myself to code, so I can automate tests.",
+  // One sentence since 2026-12-01, in the user's words ("validating … and
+  // ETL pipelines"): the second, "I taught myself to code, so I can
+  // automate tests.", went the same day; Skills and Projects show the
+  // automation.
+  bio: "Four years validating financial data migrations and ETL pipelines with SQL at Equiniti.",
   // The footer's heading: the question a team asks, in the page's theme.
   contactHeading: "Let’s ship something that doesn’t break",
   // What matters to me in a team, in my own words, and the one invite to get

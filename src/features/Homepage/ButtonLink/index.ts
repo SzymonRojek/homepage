@@ -73,7 +73,7 @@ export const SecondaryButtonLink = styled(ButtonLink)`
 // words (16.6:1) in the light theme, and white with black words in the dark
 // one, where navy would vanish (colors.ctaHover), all of it fading over
 // 0.3 s, as the reference's does ("all 0.3s ease-in"). The header's
-// "Hire me" wears it. The edge is 2px,
+// "Let’s talk" wears it. The edge is 2px,
 // so a button keeps its size: its padding is 2px less than a plain
 // button's.
 export const popButton = css`

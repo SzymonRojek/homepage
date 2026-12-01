@@ -30,6 +30,9 @@ const colorNames = {
   inkMuted: "#574850",
   // Thin lines on the light page.
   line: "#DDD3D9",
+  // The foot of How I test's raised stages, which shade from white down to
+  // it: the ink on it 15.9:1, the olive 5.3:1, the muted ink 7.5:1.
+  cardShade: "#F3EEF1",
   // The accent on the light page: links, main buttons, ticks, the marked
   // words: 5.8:1 on the page, 5.3:1 on a band, 6.1:1 on white; white on it
   // 6.1:1. Never on Plum Noir (2.97:1): Wasabi takes its place there.
@@ -49,8 +52,6 @@ const colorNames = {
   wasabiMarkerNight: "rgba(217, 228, 54, 0.22)",
   wasabiSoftNight: "rgba(217, 228, 54, 0.1)",
   wasabiBorderNight: "rgba(217, 228, 54, 0.35)",
-  wasabiFaint: "rgba(77, 107, 20, 0.1)",
-  wasabiFaintNight: "rgba(217, 228, 54, 0.1)",
   // The dark page: the deepest Plum Noir. Its text 17.5:1, muted 8.6:1.
   night: "#140E12",
   // The dark theme's bands (the hero, Experience, References): 1.10:1
@@ -59,6 +60,12 @@ const colorNames = {
   // Its cards, its raised top bar and the featured card: 1.23:1 against the
   // page. Muted text on them 7.0:1.
   nightCard: "#2E2029",
+  // The faint circle in a reference card's corner in the dark theme: 6% of
+  // Wasabi over the card (1.15:1 against it), the muted text on it 6.0:1.
+  nightCardMark: "#382C2A",
+  // The foot of How I test's raised stages in the dark theme, a step under
+  // the card: its text 15.1:1, Wasabi 11.9:1, the muted text 7.4:1.
+  nightCardShade: "#281B23",
   // Lines, and the photo's panel and the menu button (white on it 13.3:1).
   nightLine: "#3A2B34",
   // The How I use AI band in the dark theme: 1.18:1 against the page, white
@@ -99,7 +106,7 @@ const common = {
     maxWidth: 1160,
     gutter: { mobile: 16, tablet: 32, desktop: 48 },
     // The header's height; the hero starts this far up, under it. "desktop"
-    // is the two-row header from 992px (24px above and below "Hire me", 50px
+    // is the two-row header from 992px (24px above and below "Let’s talk", 50px
     // tall, over the links); "mobile" the one row up to tablets (16px above
     // and below the 48px menu button).
     topBar: { mobile: 80, desktop: 144 },
@@ -165,7 +172,7 @@ const brandLight = {
   // The panel the hero's photo stands on, the menu button and the arrows
   // in How I test: the muted plum, white on it 8.6:1.
   photo: colorNames.inkMuted,
-  // The one call to action ("Hire me" in the top bar), the "Next" tag, the
+  // The one call to action ("Let’s talk" in the top bar), the "Next" tag, the
   // dots in Experience and the decorative circles: the accent, white on it.
   pop: colorNames.olive,
   onPop: colorNames.white,
@@ -253,10 +260,29 @@ export const themeLight = {
       text: colorNames.ink,
       body: colorNames.ink,
       line: colorNames.line,
-      // The ticks: an olive disc with a white tick (6.1:1).
-      tick: colorNames.olive,
-      onTick: colorNames.white,
-      bug: colorNames.wasabiFaint,
+      // A stage's number, motto and open border in the accent: 5.8:1 on the
+      // page, 6.1:1 on the open stage's card. Its phase and the quiet words
+      // in the muted ink: 8.2:1 on the page, 8.6:1 on the card.
+      accent: colorNames.olive,
+      muted: colorNames.inkMuted,
+      // The four stages stand on white cards that shade a step down to
+      // their foot, so they read as slabs with a lit top.
+      card: colorNames.white,
+      cardShade: colorNames.cardShade,
+      // Their relief (the user, 2026-12-01: the page is flat, and these
+      // tiles alone stand off it, visibly and in three dimensions): a close
+      // shadow, a far one and a lit top; higher under the open stage and the
+      // one under the pointer. Plum-tinted, as the header's and the
+      // back-to-top button's. A faint 1px ring round each went the same day,
+      // as it read as a border, and so did a darker bottom edge, which
+      // looked wrong.
+      raise:
+        "0 2px 4px rgba(30, 18, 24, 0.08), 0 10px 24px rgba(30, 18, 24, 0.12), inset 0 1px 0 rgba(255, 255, 255, 1)",
+      raiseHigh:
+        "0 4px 8px rgba(30, 18, 24, 0.1), 0 18px 40px rgba(30, 18, 24, 0.18), inset 0 1px 0 rgba(255, 255, 255, 1)",
+      // "What I catch in practice" beside the checks: a band's tone, the
+      // ink on it 15.7:1.
+      note: colorNames.surface,
     },
     // "How I use AI", the second section and the page's one strong band:
     // Plum Noir. White on it 18.2:1; the marked word is Wasabi, since the
@@ -276,13 +302,16 @@ export const themeLight = {
       cardText: colorNames.ink,
       cardBody: colorNames.ink,
     },
-    // "Hire me" under the pointer: Plum Noir with white words (18.2:1).
+    // "Let’s talk" under the pointer: Plum Noir with white words (18.2:1).
     ctaHover: { background: colorNames.ink, text: colorNames.white },
     // The marked words of a big line: the olive, no marker behind them
     // (5.8:1 on the page, 5.3:1 on a band).
     quoteMark: { text: colorNames.olive, background: "transparent" },
     // The recommendation cards: white on the band.
     quoteCard: colorNames.white,
+    // The faint circle in each reference card's corner: the pale olive,
+    // 1.11:1 against the white card, the muted text on it 7.8:1.
+    quoteCardMark: colorNames.oliveSoft,
     // The key phrase in each recommendation: a pale Wasabi marker.
     quoteHighlight: colorNames.oliveMarker,
     // The filled header and its menu panel: white, which is no band's
@@ -349,9 +378,21 @@ export const themeDark: typeof themeLight = {
       text: colorNames.nightText,
       body: colorNames.nightText,
       line: colorNames.nightLine,
-      tick: colorNames.wasabi,
-      onTick: colorNames.night,
-      bug: colorNames.wasabiFaintNight,
+      // The accent 13.7:1 on the page, 11.2:1 on the card; the muted words
+      // 8.6:1 and 7.0:1.
+      accent: colorNames.wasabi,
+      muted: colorNames.nightMuted,
+      card: colorNames.nightCard,
+      cardShade: colorNames.nightCardShade,
+      // A shadow barely shows on the dark page, so a light edge along the
+      // top carries the lift too (a faint ring round the card went on
+      // 2026-12-01: it read as a border).
+      raise:
+        "0 2px 4px rgba(0, 0, 0, 0.5), 0 10px 24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1)",
+      raiseHigh:
+        "0 4px 8px rgba(0, 0, 0, 0.55), 0 18px 40px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12)",
+      // The note: the dark bands' tone, the text on it 15.9:1.
+      note: colorNames.nightBand,
     },
     // The page's one strong band: a Plum Noir a step up from the page,
     // white text (16.2:1), with my side of each pair on the page's own dark.
@@ -367,7 +408,7 @@ export const themeDark: typeof themeLight = {
       cardText: colorNames.nightText,
       cardBody: colorNames.nightText,
     },
-    // "Hire me" under the pointer: white with black words (21:1), the
+    // "Let’s talk" under the pointer: white with black words (21:1), the
     // footer button's resting look. Plum Noir would vanish on this theme's
     // dark header and page.
     ctaHover: { background: colorNames.white, text: colorNames.black },
@@ -376,6 +417,7 @@ export const themeDark: typeof themeLight = {
     quoteMark: { text: colorNames.wasabi, background: "transparent" },
     // The recommendation cards on the dark References band: the card colour.
     quoteCard: colorNames.nightCard,
+    quoteCardMark: colorNames.nightCardMark,
     quoteHighlight: colorNames.wasabiMarkerNight,
     // The card colour, with a thin even edge that parts it from the dark
     // page. No band takes it.

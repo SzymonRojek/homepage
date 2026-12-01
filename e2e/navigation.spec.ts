@@ -83,7 +83,7 @@ test.describe("Navigation", () => {
   });
 
   test("the contact button scrolls to the contact card", async ({ page }) => {
-    await (await sectionLink(page, "Hire me")).click();
+    await (await sectionLink(page, "Let’s talk")).click();
 
     await expect(page).toHaveURL(/#contact$/);
     await expect(
@@ -299,12 +299,12 @@ test.describe("Navigation", () => {
       expect(overflow).toBeLessThanOrEqual(0);
     });
 
-    await test.step("Hire me is hidden until it opens, in a panel across the window under the bar", async () => {
+    await test.step("Let’s talk is hidden until it opens, in a panel across the window under the bar", async () => {
       const nav = page.getByRole("navigation", { name: "Sections" });
-      await expect(nav.getByRole("link", { name: "Hire me" })).toBeHidden();
+      await expect(nav.getByRole("link", { name: "Let’s talk" })).toBeHidden();
 
       await menu.click();
-      await expect(nav.getByRole("link", { name: "Hire me" })).toBeVisible();
+      await expect(nav.getByRole("link", { name: "Let’s talk" })).toBeVisible();
       // The panel is the navigation itself: from one edge of the window to
       // the other, right under the bar's 80px row, in the bar's own white
       // (#FFFFFF), once it has slid into place.
@@ -346,12 +346,12 @@ test.describe("Navigation", () => {
     });
   });
 
-  test("on a desktop the six links sit in the bar under “Hire me”, bare or raised @desktop", async ({
+  test("on a desktop the six links sit in the bar under “Let’s talk”, bare or raised @desktop", async ({
     page,
   }) => {
     const bar = topBar(page);
     const nav = page.getByRole("navigation", { name: "Sections" });
-    const contact = nav.getByRole("link", { name: "Hire me" });
+    const contact = nav.getByRole("link", { name: "Let’s talk" });
     const first = nav.getByRole("link", { name: "How I test" });
     const last = nav.getByRole("link", { name: "References" });
 
@@ -391,7 +391,7 @@ test.describe("Navigation", () => {
         linksToEdge: Math.round(content - (end.x + end.width)),
       };
     };
-    // A strip of 144px: “Hire me”, 50px tall, 24px over one row of links,
+    // A strip of 144px: “Let’s talk”, 50px tall, 24px over one row of links,
     // both ending on the content's right edge, as far in as the wordmark
     // starts on the left.
     const expected = {
@@ -415,12 +415,12 @@ test.describe("Navigation", () => {
     await expect.poll(layout).toEqual(expected);
   });
 
-  test("“Hire me” is the bar's olive button, Plum Noir with white words under the pointer @desktop", async ({
+  test("“Let’s talk” is the bar's olive button, Plum Noir with white words under the pointer @desktop", async ({
     page,
   }) => {
     const contact = page
       .getByRole("navigation", { name: "Sections" })
-      .getByRole("link", { name: "Hire me" });
+      .getByRole("link", { name: "Let’s talk" });
 
     // The olive (#4D6B14) with white words, and the buttons' 8px corners.
     await expect(contact).toHaveCSS("background-color", "rgb(77, 107, 20)");
@@ -670,13 +670,13 @@ test.describe("Navigation in the dark theme", () => {
     );
   });
 
-  test("“Hire me” turns white with black words under the pointer, where Plum Noir would vanish @desktop", async ({
+  test("“Let’s talk” turns white with black words under the pointer, where Plum Noir would vanish @desktop", async ({
     page,
   }) => {
     await page.goto("./");
     const hire = page
       .getByRole("navigation", { name: "Sections" })
-      .getByRole("link", { name: "Hire me" });
+      .getByRole("link", { name: "Let’s talk" });
 
     // The accent at rest: Wasabi here, where the light theme has the olive.
     await expect(hire).toHaveCSS("background-color", "rgb(217, 228, 54)");

@@ -33,11 +33,18 @@ test.describe("Header and footer", () => {
       })
       .toBe(2.1);
     await expect(headline).toBeVisible();
-    // No line with the title over the headline (removed on 2026-11-29): it
-    // is only in the hidden start of the h1.
-    await expect(
-      page.getByRole("banner").getByText("Test Engineer", { exact: true }),
-    ).toHaveCount(0);
+    // Over the headline, the job and the field in small spaced capitals in
+    // the accent (back on 2026-12-01; a title line stood there until
+    // 2026-11-29).
+    const eyebrow = page
+      .getByRole("banner")
+      .getByText("Test Engineer · Data QA", { exact: true });
+    await expect(eyebrow).toBeVisible();
+    await expect(eyebrow).toHaveCSS("text-transform", "uppercase");
+    await expect(eyebrow).toHaveCSS("color", "rgb(77, 107, 20)");
+    expect((await eyebrow.boundingBox())!.y).toBeLessThan(
+      (await headline.boundingBox())!.y,
+    );
   });
 
   test("tells recruiters at a glance where I am, with no roles line", async ({
@@ -62,7 +69,7 @@ test.describe("Header and footer", () => {
     await expect(header.getByText(/right to work/i)).toHaveCount(0);
     await expect(header.getByText(/available from/i)).toHaveCount(0);
     await expect(
-      header.getByText(/^Four years testing financial data/),
+      header.getByText(/^Four years validating financial data/),
     ).toBeVisible();
     await expect(header.getByRole("list", { name: "Key skills" })).toHaveCount(
       0,
@@ -76,7 +83,7 @@ test.describe("Header and footer", () => {
     const hero = page.getByRole("banner");
     await expect(hero.getByRole("link")).toHaveCount(0);
     await expect(hero.getByRole("button")).toHaveCount(0);
-    // Up to 991px (phones, an upright tablet) "Hire me" sits in the menu.
+    // Up to 991px (phones, an upright tablet) "Let’s talk" sits in the menu.
     // eslint-disable-next-line playwright/no-conditional-in-test -- one test covers both projects: up to tabletVerticalMax the link is behind the menu button
     if (page.viewportSize()!.width <= 991) {
       await page.getByRole("button", { name: "Menu" }).click();
@@ -84,7 +91,7 @@ test.describe("Header and footer", () => {
     // The bar's button is a way to the contact card, not the contact
     // itself; the footer holds the address.
     await expect(
-      page.getByRole("link", { name: "Hire me", exact: true }),
+      page.getByRole("link", { name: "Let’s talk", exact: true }),
     ).toHaveAttribute("href", "#contact");
     await expect(
       page.getByRole("contentinfo").getByRole("button", {
