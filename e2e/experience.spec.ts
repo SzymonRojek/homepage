@@ -10,7 +10,7 @@ test.describe("Experience", () => {
     await expect(
       experience.getByRole("heading", { name: "Test Engineer" }),
     ).toBeVisible();
-    await expect(experience.getByText("Nov 2022 – Nov 2026")).toBeVisible();
+    await expect(experience.getByText("Nov 2022 – Dec 2026")).toBeVisible();
     await expect(experience.getByText("Equiniti, Worthing")).toBeVisible();
     // Six: the Power BI point came over from the CV on 2026-11-21, and the
     // regulatory one from the Data QA CV on 2026-11-27.
@@ -48,7 +48,7 @@ test.describe("Experience", () => {
     );
     // The period is a small rounded label in the card colour, no longer
     // bold.
-    const period = experience.getByText("Nov 2022 – Nov 2026");
+    const period = experience.getByText("Nov 2022 – Dec 2026");
     await expect(period).toHaveCSS("background-color", "rgb(255, 255, 255)");
     await expect(period).toHaveCSS("border-top-left-radius", "12px");
     await expect(period).toHaveCSS("font-weight", "400");
