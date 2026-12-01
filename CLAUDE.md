@@ -175,14 +175,15 @@ What is forbidden in a test, the conventions and the audit are in `.claude/rules
 
 Each file below loads only when it is needed, which is why this one stays short.
 
-| File                              | Holds                                                                         | Loads when                                                                               |
-| --------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `.claude/rules/page-design.md`    | the page part by part, colour roles, bands, decorations, rhythm, fonts, icons | you touch `src/features/Homepage/**`, `src/core/App/**`, `src/common/**` or `index.html` |
-| `.claude/rules/e2e-tests.md`      | the suite's conventions, what is forbidden, the audit                         | you touch `e2e/**` or `playwright.config.ts`                                             |
-| `.claude/rules/ci-and-release.md` | the five workflows and what each gates                                        | you touch `.github/**`                                                                   |
-| `.claude/rules/prerender.md`      | the static copy, the head, the structured data, the content security policy   | you touch `scripts/**`, `src/entry-server.tsx` or `index.html`                           |
-| `docs/open-items.md`              | the to-do list in priority order                                              | you ask what is left to do                                                               |
-| `docs/e2e-workflow.md`            | how the suite is run and audited, for a reader new to it                      | someone new reads the repository                                                         |
-| `/fix-issue <n>`                  | the flow for a bug reported as a GitHub issue                                 | you invoke it                                                                            |
+| File                                 | Holds                                                                         | Loads when                                                                                            |
+| ------------------------------------ | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `.claude/rules/page-design.md`       | the page part by part, colour roles, bands, decorations, rhythm, fonts, icons | you touch `src/features/Homepage/**`, `src/core/App/**`, `src/common/**` or `index.html`              |
+| `.claude/rules/no-ai-boilerplate.md` | what reads as AI-made (badges, stripes, chips, stock words) and was dropped   | you touch `src/features/Homepage/**`, `src/core/App/**`, `src/common/**`, `index.html` or `README.md` |
+| `.claude/rules/e2e-tests.md`         | the suite's conventions, what is forbidden, the audit                         | you touch `e2e/**` or `playwright.config.ts`                                                          |
+| `.claude/rules/ci-and-release.md`    | the five workflows and what each gates                                        | you touch `.github/**`                                                                                |
+| `.claude/rules/prerender.md`         | the static copy, the head, the structured data, the content security policy   | you touch `scripts/**`, `src/entry-server.tsx` or `index.html`                                        |
+| `docs/open-items.md`                 | the to-do list in priority order                                              | you ask what is left to do                                                                            |
+| `docs/e2e-workflow.md`               | how the suite is run and audited, for a reader new to it                      | someone new reads the repository                                                                      |
+| `/fix-issue <n>`                     | the flow for a bug reported as a GitHub issue                                 | you invoke it                                                                                         |
 
 A path rule loads on a Read, Write or Edit of a matching file, and on `cat`, `head` or `sed -n` of a single one — **not** on an edit made through a script. So when a change touches the page, the suite, CI or the build and you have not read a matching file, open the rule yourself first.
