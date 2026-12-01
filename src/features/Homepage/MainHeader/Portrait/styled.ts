@@ -28,10 +28,12 @@ export const Frame = styled.div`
      Just under 768px it is as tall as just above, and it shrinks with the
      screen from about 680px down. */
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    /* The third row, beside the location line: the headline and the bio
-       are the two before it. */
+    /* Beside the location line, under the bio: the second column, in the
+       row the location line opens. No row number: the grid places it after
+       the full-width lines, however many stand above (a fixed third row
+       pushed it up between the headline and the bio once the small line
+       over the headline came, 2026-12-01). */
     grid-column: 2;
-    grid-row: 3;
     height: ${inWindowWidth(phoneHeight)};
     height: ${phoneHeight};
     width: min(200px, calc(0.8 * ${inWindowWidth(phoneHeight)}));

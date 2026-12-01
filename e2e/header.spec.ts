@@ -33,11 +33,18 @@ test.describe("Header and footer", () => {
       })
       .toBe(2.1);
     await expect(headline).toBeVisible();
-    // No line with the title over the headline (removed on 2026-11-29): it
-    // is only in the hidden start of the h1.
-    await expect(
-      page.getByRole("banner").getByText("Test Engineer", { exact: true }),
-    ).toHaveCount(0);
+    // Over the headline, the job and the field in small spaced capitals in
+    // the accent (back on 2026-12-01; a title line stood there until
+    // 2026-11-29).
+    const eyebrow = page
+      .getByRole("banner")
+      .getByText("Test Engineer · Data QA", { exact: true });
+    await expect(eyebrow).toBeVisible();
+    await expect(eyebrow).toHaveCSS("text-transform", "uppercase");
+    await expect(eyebrow).toHaveCSS("color", "rgb(77, 107, 20)");
+    expect((await eyebrow.boundingBox())!.y).toBeLessThan(
+      (await headline.boundingBox())!.y,
+    );
   });
 
   test("tells recruiters at a glance where I am, with no roles line", async ({
@@ -62,7 +69,7 @@ test.describe("Header and footer", () => {
     await expect(header.getByText(/right to work/i)).toHaveCount(0);
     await expect(header.getByText(/available from/i)).toHaveCount(0);
     await expect(
-      header.getByText(/^Four years testing financial data/),
+      header.getByText(/^Four years validating financial data/),
     ).toBeVisible();
     await expect(header.getByRole("list", { name: "Key skills" })).toHaveCount(
       0,
