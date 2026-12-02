@@ -20,9 +20,15 @@ const fade = keyframes`
   }
 `;
 
+// Its end written out rather than left to the browser: in Safari the
+// first gate's time stayed hidden once its fade was over (the Safari
+// workflow, 2026-12-02).
 const reveal = keyframes`
   from {
     opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 `;
 
