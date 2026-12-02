@@ -1,4 +1,4 @@
-import { test as base, type Page } from "@playwright/test";
+import { test as base, type Locator, type Page } from "@playwright/test";
 
 // The projects section is static. Any call to the GitHub API is a regression,
 // because unauthenticated calls are rate-limited and would break the page.
@@ -37,3 +37,32 @@ export const pageErrors = (page: Page) => {
   page.on("pageerror", (error) => errors.push(error.message));
   return errors;
 };
+
+// clock.install() leaves the page's clock running on in real time, so an
+// animation can start and end while an assertion waits, and a check for its
+// absence passes once it is over. This stops the clock half a second on;
+// only clock.runFor() moves it after. Called before page.goto(), it stops
+// the clock for the page about to open too.
+export const pauseClock = async (page: Page) =>
+  page.clock.pauseAt(await page.evaluate(() => Date.now() + 500));
+
+// Resolves once the browser counts `ratio` of the element in view. An
+// observer the page made earlier is told in the same round or an earlier
+// one, so whatever the page starts on seeing the element has begun by then.
+export const inView = (locator: Locator, ratio: number) =>
+  locator.evaluate(
+    (element, ratio) =>
+      new Promise<void>((done) => {
+        const watch = new IntersectionObserver(
+          (entries) => {
+            if (entries.some((entry) => entry.intersectionRatio >= ratio)) {
+              watch.disconnect();
+              done();
+            }
+          },
+          { threshold: ratio },
+        );
+        watch.observe(element);
+      }),
+    ratio,
+  );

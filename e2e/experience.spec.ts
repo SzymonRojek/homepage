@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect, inView, pauseClock } from "./fixtures";
 
 test.describe("Experience", () => {
   test.beforeEach(async ({ page }) => {
@@ -150,8 +150,13 @@ test.describe("Experience's label", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.clock.install();
     await page.goto("./");
+    await pauseClock(page);
 
     await label(page).scrollIntoViewIfNeeded();
+    // Half of it in view, when it would start to decode. With the clock
+    // stopped, a decoding that ran against the setting could not end while
+    // the check below waits.
+    await inView(label(page), 0.5);
     await page.clock.runFor(300);
     await expect(label(page)).not.toHaveAttribute("data-shown");
     await expect(label(page)).toHaveText(words);
