@@ -106,14 +106,14 @@ test.describe("Navigation", () => {
     await expect(footer).toBeVisible();
     expect(await footer.evaluate((element) => element.scrollTop)).toBe(0);
     const heading = page.getByRole("heading", {
-      name: "Let’s ship something that doesn’t break",
+      name: "Let’s ship something that users can trust",
     });
     expect((await heading.boundingBox())!.y).toBeGreaterThan(
       (await footer.boundingBox())!.y + 20,
     );
   });
 
-  test("the top bar shows nothing of itself at the top of a wide screen, takes its fill and goes with scrolling down, and returns raised on scroll up", async ({
+  test("the top bar shows nothing of itself at the top of the page, takes its fill and goes with scrolling down, and returns raised on scroll up", async ({
     page,
   }) => {
     const bar = topBar(page);
@@ -124,15 +124,15 @@ test.describe("Navigation", () => {
       atTop: "rgba(0, 0, 0, 0)",
       raised: "rgba(255, 255, 255, 0.94)",
     };
-    // Up to 991px it is one row of 80px, filled with that white from the
-    // start, since its contents would sit on the hero's own text otherwise:
-    // only its shadow waits for the page to move.
+    // Up to 991px it is one row of 80px, with no fill at the top either, so
+    // the hero's grid runs on behind it (the user, 2026-12-02; it was
+    // filled from the start until then), and solid white once filled.
     const narrow = {
       height: 80,
-      atTop: "rgb(255, 255, 255)",
+      atTop: "rgba(0, 0, 0, 0)",
       raised: "rgb(255, 255, 255)",
     };
-    // eslint-disable-next-line playwright/no-conditional-in-test -- the strip differs by project: one filled row of 80px up to tabletVerticalMax (991px), 144px with no fill at the top of the page above it
+    // eslint-disable-next-line playwright/no-conditional-in-test -- the strip differs by project: one row of 80px, solid once filled, up to tabletVerticalMax (991px), 144px and a little see-through once filled above it
     const strip = page.viewportSize()!.width <= 991 ? narrow : wide;
 
     await test.step("at the top: across the window, over the hero, with no shadow", async () => {
@@ -195,7 +195,7 @@ test.describe("Navigation", () => {
       await expect(bar).not.toHaveCSS("box-shadow", "none");
     });
 
-    await test.step("back where it started: the shadow goes, and on a wide screen the fill", async () => {
+    await test.step("back where it started: the shadow and the fill go", async () => {
       await page.evaluate(() =>
         window.scrollTo({ top: 0, behavior: "instant" }),
       );
@@ -688,18 +688,33 @@ test.describe("Navigation in the dark theme", () => {
     await expect(hire).toHaveCSS("color", "rgb(0, 0, 0)");
   });
 
-  test("up to tablets the top bar is the card colour from the start, solid @mobile", async ({
+  test("up to tablets the top bar lets the hero's grid show at the top, and is the card colour once filled, solid @mobile", async ({
     page,
   }) => {
     await page.goto("./");
     const bar = topBar(page);
 
-    // Filled at the top of the page already (#2E2029), with near-white words
-    // and no shadow yet.
-    await expect(bar).toHaveCSS("background-color", "rgb(46, 32, 41)");
+    // At the top of the page it shows nothing of itself: the hero's band,
+    // which starts under it, runs on behind the wordmark and the menu button
+    // with its grid (the user, 2026-12-02). Near-white words, no shadow.
+    await expect(bar).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await expect(bar).toHaveCSS("color", "rgb(247, 244, 246)");
     await expect(bar).toHaveCSS("box-shadow", "none");
-    // Down, then a little back up: it returns with its shadow, as solid.
+    await expect
+      .poll(() =>
+        page.getByRole("banner").evaluate((header) => {
+          const band = header.firstElementChild!;
+          return {
+            top: Math.round(band.getBoundingClientRect().top),
+            grid: getComputedStyle(band).backgroundImage.startsWith(
+              "linear-gradient(",
+            ),
+          };
+        }),
+      )
+      .toEqual({ top: 0, grid: true });
+    // Down, then a little back up: it returns filled (#2E2029), solid, with
+    // its shadow.
     await scrollBy(page, 800);
     await scrollBy(page, -150);
     await expect(bar).toBeInViewport();

@@ -47,11 +47,18 @@ describe("Footer", () => {
   it("reads like a letter: a question, then my note and one invite", () => {
     renderFooter();
 
-    expect(
-      screen.getByRole("heading", {
-        name: "Let’s ship something that doesn’t break",
-      }),
-    ).toBeInTheDocument();
+    const heading = screen.getByRole("heading", {
+      name: "Let’s ship something that users can trust",
+    });
+    expect(heading).toBeInTheDocument();
+    // Its last words set apart, in the accent (since 2026-12-02), and never
+    // anything else in the page: the typing is drawn over them.
+    expect(heading.querySelector("em")).toHaveTextContent(/^users can trust$/);
+    // "that" kept on the same line as the ending.
+    expect(heading.querySelector("span")).toHaveTextContent(
+      /^that users can trust$/,
+    );
+    expect(heading).not.toHaveTextContent(/doesn’t break/);
     // The invite ends the note, in the same paragraph.
     expect(
       screen.getByText(/^Communication matters most to me in a team/),
@@ -88,7 +95,7 @@ describe("Footer", () => {
     expect(
       wave.compareDocumentPosition(
         screen.getByRole("heading", {
-          name: "Let’s ship something that doesn’t break",
+          name: "Let’s ship something that users can trust",
         }),
       ) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();

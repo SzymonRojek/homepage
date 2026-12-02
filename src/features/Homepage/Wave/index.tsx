@@ -1,5 +1,6 @@
 import { Strip } from "./styled";
 import type { WavePlace } from "./styled";
+import HeroShape from "./wave-hero.svg?react";
 
 export { waveHeight } from "./styled";
 
@@ -17,6 +18,8 @@ interface WaveProps {
 // screen readers and the keyboard pass it by.
 export const Wave = ({ at, className }: WaveProps) => (
   <Strip
+    // The hero's swell is turned the other way: a file of its own.
+    as={at === "hero" ? HeroShape : undefined}
     $at={at}
     className={className}
     aria-hidden="true"

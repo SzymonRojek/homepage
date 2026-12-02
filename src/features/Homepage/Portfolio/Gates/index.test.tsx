@@ -5,7 +5,11 @@ import { themeLight } from "../../../../core/App/theme";
 import { Gates } from ".";
 
 const gates = {
-  checks: ["npm audit", "Production build"],
+  checks: [
+    { name: "npm audit", seconds: 0.5 },
+    { name: "Production build", seconds: 1 },
+    { name: "Playwright + axe", seconds: 120 },
+  ],
   result: "Deploy to GitHub Pages",
 };
 
@@ -78,10 +82,33 @@ describe("Gates", () => {
       )
         .getAllByRole("listitem")
         .map(({ textContent }) => textContent),
-    ).toEqual(["✓npm audit", "✓Production build"]);
+    ).toEqual([
+      "✓npm audit<1s, under a second",
+      "✓Production build~1s, about 1 second",
+      "✓Playwright + axe~2 min, about 2 minutes",
+    ]);
     expect(screen.getByText("Deploy to GitHub Pages")).toBeInTheDocument();
     // No IntersectionObserver here, so nothing waits: all have passed.
     expect(wrapper()).not.toHaveAttribute("data-state");
+  });
+
+  it("shows about how long each gate takes, and says it in words", () => {
+    renderGates();
+
+    const playwright = screen.getByText("Playwright + axe").parentElement!;
+    // For the eye, short and marked as about: a typical time, not one
+    // run's.
+    expect(within(playwright).getByText("~2 min")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    // For a screen reader, words it can say, after the gate's name.
+    expect(
+      within(playwright).getByText(", about 2 minutes"),
+    ).not.toHaveAttribute("aria-hidden");
+    expect(
+      within(screen.getByText("npm audit").parentElement!).getByText("<1s"),
+    ).toBeInTheDocument();
   });
 
   it("hides the ticks from screen readers", () => {

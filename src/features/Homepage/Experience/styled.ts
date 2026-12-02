@@ -1,5 +1,25 @@
 import styled from "styled-components";
 import { BigLine } from "../Section";
+import { decoding } from "../../../common/decoding";
+
+// The small label over the big line (since 2026-12-02): the section's name
+// and the job's period, in the system's monospace, spaced capitals in the
+// accent, which decode into place once (useDecode).
+export const Label = styled.p`
+  --ink: ${({ theme }) => theme.colors.qa.accent};
+  ${decoding}
+  margin: 0 0 14px;
+  font-family: ${({ theme }) => theme.fontMono};
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    margin-bottom: 10px;
+    font-size: 13px;
+  }
+`;
 
 // The section's big line, with room under it before the job's rule.
 export const Headline = styled(BigLine)`
@@ -29,50 +49,13 @@ export const Job = styled.article`
   }
 `;
 
-// When and where. On phones the period moves to the right of the company,
-// on the same line; the HTML keeps it first, so it is still read first.
-export const Meta = styled.div`
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    column-gap: 16px;
-    align-items: baseline;
-
-    & > :nth-child(1) {
-      grid-column: 2;
-      grid-row: 1;
-      white-space: nowrap;
-      font-size: 14px;
-      padding: 0 12px;
-    }
-
-    & > :nth-child(2) {
-      grid-column: 1;
-      grid-row: 1;
-      margin-top: 0;
-    }
-
-    & > :nth-child(3) {
-      grid-column: 1 / -1;
-    }
-  }
-`;
-
-// The period as a small rounded label, as the reference page labels its
-// headings: the card colour on the band, with quiet words.
-export const Period = styled.p`
-  width: fit-content;
-  margin: 0;
-  padding: 0 16px;
-  font-size: 16px;
-  line-height: 1.75;
-  color: ${({ theme }) => theme.colors.muted};
-  background: ${({ theme }) => theme.colors.boxBackground};
-  border-radius: 12px;
-`;
+// Where: the company and its sector. The period stood over them as a small
+// rounded label until 2026-12-02, when the user had it taken out, as the
+// label over the section gives the dates.
+export const Meta = styled.div``;
 
 export const Company = styled.p`
-  margin: 8px 0 0;
+  margin: 0;
   font-family: ${({ theme }) => theme.fontDisplay};
   font-size: 24px;
   font-weight: 600;
@@ -81,6 +64,21 @@ export const Company = styled.p`
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
     font-size: 18px;
+  }
+`;
+
+// Where, under the company's name, in its face and weight, a little
+// smaller (since 2026-12-02).
+export const Location = styled.p`
+  margin: 2px 0 0;
+  font-family: ${({ theme }) => theme.fontDisplay};
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: ${({ theme }) => theme.colors.textPrimary};
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    font-size: 16px;
   }
 `;
 

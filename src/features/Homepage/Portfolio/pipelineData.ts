@@ -3,10 +3,11 @@ import type { Gates, Pipeline } from "./projectsData";
 const repositoryURL = "https://github.com/SzymonRojek/homepage";
 
 // The CI gates of this site, shown in the homepage case study's tester view.
-// The test counts are floors, so they stay true as tests are added: 325
-// unit tests and 142 Playwright tests (244 runs across the desktop and
-// mobile projects) when counted on 2026-11-30, after the References
-// redesign and the Plum Noir + Wasabi palette. Count the unit tests from a
+// The test counts are floors, so they stay true as tests are added: 376
+// unit tests and 161 Playwright tests (274 runs across the desktop and
+// mobile projects) when counted on 2026-12-02, after the proposals that
+// brought the page to life and the footer's typing (325 and 142 on
+// 2026-11-30). Count the unit tests from a
 // real run (`vitest list` leaves out the cases of it.each). Count again
 // when either changes by much, here, in siteGates, in projectsData and in
 // the README.
@@ -14,8 +15,8 @@ export const sitePipeline: Pipeline = {
   name: ".github/workflows/ci.yml",
   checks: [
     "ESLint, Prettier and a strict TypeScript type check",
-    "300+ Vitest unit and component tests with a 90% coverage gate",
-    "130+ Playwright tests on desktop and mobile, with axe scans of both themes",
+    "350+ Vitest unit and component tests with a 90% coverage gate",
+    "150+ Playwright tests on desktop and mobile, with axe scans of both themes",
     "Lighthouse budgets on the median of three runs",
     "npm audit on every push and weekly Dependabot updates",
     "A fixture that fails any test calling the GitHub API",
@@ -29,14 +30,24 @@ export const sitePipeline: Pipeline = {
 // The same gates, short, on this site's project card, in the order ci.yml
 // runs them: the 90% gate is the coverage threshold in vite.config.ts and
 // the median of 3 is numberOfRuns in lighthouserc.json.
+//
+// Beside each, about how long it takes (since 2026-12-02, at the user's
+// word, with a spinner while a gate runs): the median of its steps over the
+// 15 successful runs on main from 2026-11-06 to 2026-12-01, which the card
+// rounds. The ranges, for when they drift: the audit 0 to 1 second; lint,
+// the formatting check and the type check together 10 to 16 (median 12);
+// Vitest 5 to 12 (8); the build 1 to 2 (1); Playwright 74 to 128 (95,
+// "~2 min", and growing with the suite); Lighthouse 34 to 50 (45). The page asks GitHub nothing, so these are written
+// down, not fetched: work them out again, from several runs and never from
+// one, when the pipeline changes by much, as with the counts above.
 export const siteGates: Gates = {
   checks: [
-    "npm audit",
-    "ESLint + Prettier + TypeScript",
-    "Vitest · 300+ tests · 90% coverage gate",
-    "Production build",
-    "Playwright + axe · 130+ tests · desktop & mobile",
-    "Lighthouse budgets · median of 3",
+    { name: "npm audit", seconds: 0.5 },
+    { name: "ESLint + Prettier + TypeScript", seconds: 12 },
+    { name: "Vitest · 350+ tests · 90% coverage gate", seconds: 8 },
+    { name: "Production build", seconds: 1 },
+    { name: "Playwright + axe · 150+ tests · desktop & mobile", seconds: 95 },
+    { name: "Lighthouse budgets · median of 3", seconds: 45 },
   ],
   result: "Deploy to GitHub Pages",
 };

@@ -1,13 +1,26 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTheme } from "styled-components";
 import { SectionLabel } from "../Section";
-import { howITest } from "../howITestData";
+import { howITest, type TestingStage } from "../howITestData";
+import { useStageTrack } from "./useStageTrack";
+import AuditIcon from "./icons/audit.svg?react";
+import DesignIcon from "./icons/design.svg?react";
+import ReconcileIcon from "./icons/reconcile.svg?react";
+import DiagnoseIcon from "./icons/diagnose.svg?react";
 import {
   Block,
   Story,
   StoryTitle,
   StoryText,
   Pipeline,
+  Track,
+  TrackLine,
+  TrackFill,
+  TrackPoint,
+  TrackDot,
+  Rail,
+  RailDot,
+  RailPoint,
   Stage,
   StageHeading,
   StageButton,
@@ -15,6 +28,7 @@ import {
   StagePhase,
   StageTitle,
   StageMotto,
+  StageIcon,
   StageState,
   StageChevron,
   Panel,
@@ -26,6 +40,13 @@ import {
 } from "./styled";
 
 const { story, stages } = howITest;
+
+const icons: Record<TestingStage["icon"], typeof AuditIcon> = {
+  audit: AuditIcon,
+  design: DesignIcon,
+  reconcile: ReconcileIcon,
+  diagnose: DiagnoseIcon,
+};
 const [titleStart, titleEnd] = story.title.split(story.highlight);
 
 // The stage's place as two digits, from "00".
@@ -78,6 +99,13 @@ export const HowITest = () => {
   const toggle = (index: number) =>
     setChosen(index === open && !inARow ? null : index);
 
+  // The track over the stages (since 2026-12-02): a line with a point for
+  // each stage and a dot that travels along it as the page scrolls, over
+  // the row, or down the left margin in a column. Decoration: the order of
+  // the page gives the stages' order.
+  const pipeline = useRef<HTMLDivElement>(null);
+  useStageTrack(pipeline, inARow);
+
   return (
     <Block $band="story" aria-labelledby="how-i-test">
       <SectionLabel id="how-i-test">{howITest.title}</SectionLabel>
@@ -93,13 +121,40 @@ export const HowITest = () => {
           ))}
         </StoryText>
       </Story>
-      <Pipeline data-settled={settled}>
+      <Pipeline ref={pipeline} data-settled={settled}>
+        <Track data-track aria-hidden="true">
+          <TrackLine />
+          <TrackFill />
+          {stages.map(({ title }, index) => (
+            <TrackPoint
+              key={title}
+              data-step={index}
+              data-testid="stage-point"
+              style={{ left: `${(index / (stages.length - 1)) * 100}%` }}
+            />
+          ))}
+          <TrackDot />
+        </Track>
+        <Rail aria-hidden="true">
+          <RailDot />
+        </Rail>
         {stages.map(
-          ({ phase, title, motto, checks, catches, tools }, index) => {
+          ({ phase, title, motto, checks, catches, tools, icon }, index) => {
             const isOpen = index === open;
             const isFirst = index === 0;
+            const Icon = icons[icon];
             return (
-              <Stage key={title} data-open={isOpen} data-first={isFirst}>
+              <Stage
+                key={title}
+                data-stage={index}
+                data-open={isOpen}
+                data-first={isFirst}
+              >
+                <RailPoint
+                  data-step={index}
+                  data-testid="stage-point"
+                  aria-hidden="true"
+                />
                 <StageHeading>
                   {/* In a row one stage is always open, so the open one
                     cannot be closed: aria-disabled says so, as the WAI-ARIA
@@ -119,6 +174,9 @@ export const HowITest = () => {
                     <StageNumber aria-hidden="true">
                       {stageNumber(index)}
                     </StageNumber>
+                    <StageIcon aria-hidden="true">
+                      <Icon focusable="false" />
+                    </StageIcon>
                     <StagePhase>{phase}</StagePhase>{" "}
                     <StageTitle id={`${buttonId(index)}-title`}>
                       {title}
@@ -129,7 +187,10 @@ export const HowITest = () => {
                     <StageState aria-hidden="true">
                       <span data-state="open">Viewing details</span>
                       <span data-state="closed">See details</span>
-                      <StageChevron focusable="false" />
+                      <StageChevron
+                        focusable="false"
+                        data-testid="stage-chevron"
+                      />
                     </StageState>
                   </StageButton>
                 </StageHeading>

@@ -1,4 +1,4 @@
-import { useRef, useState, type Ref } from "react";
+import { useCallback, useRef, useState, type Ref } from "react";
 import {
   recommendationsButtons,
   recommendationsSources,
@@ -6,6 +6,7 @@ import {
 } from "../recommendationsData";
 import { Byline } from "./Byline";
 import { useKeepInView } from "./useKeepInView";
+import { useGrow } from "./useGrow";
 import {
   Item,
   Quote,
@@ -35,6 +36,19 @@ export const Card = ({ recommendation, shown, ref }: CardProps) => {
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   useKeepInView(toggle, open);
+  // The card grows to its full text and back, rather than jumping (since
+  // 2026-12-02). After useKeepInView, so a closing card's button is
+  // brought into sight where it will end up.
+  const card = useRef<HTMLLIElement | null>(null);
+  const grow = useGrow(card, open);
+  const setCard = useCallback(
+    (node: HTMLLIElement | null) => {
+      card.current = node;
+      if (typeof ref === "function") ref(node);
+      else if (ref) ref.current = node;
+    },
+    [ref],
+  );
 
   const fullTextId = `recommendation-${id}-full`;
   const nameId = `recommendation-${id}-name`;
@@ -43,7 +57,7 @@ export const Card = ({ recommendation, shown, ref }: CardProps) => {
     // Focusable from script alone, and only the card that takes focus.
     // data-open lets the cards beside an open one keep their own height.
     <Item
-      ref={ref}
+      ref={setCard}
       tabIndex={ref ? -1 : undefined}
       data-open={open || undefined}
       $shown={shown}
@@ -79,7 +93,10 @@ export const Card = ({ recommendation, shown, ref }: CardProps) => {
           aria-expanded={open}
           aria-controls={fullTextId}
           aria-describedby={nameId}
-          onClick={() => setOpen(!open)}
+          onClick={() => {
+            grow();
+            setOpen(!open);
+          }}
         >
           {open
             ? recommendationsButtons.readLess

@@ -25,7 +25,7 @@ const expectOneEdge = async (page: Page, smallestGutter: number) => {
     footer: (
       await box(
         page.getByRole("heading", {
-          name: "Let’s ship something that doesn’t break",
+          name: "Let’s ship something that users can trust",
         }),
       )
     ).x,
@@ -293,7 +293,7 @@ test.describe("Layout", () => {
     const footer = await box(page.getByRole("contentinfo"));
     const heading = await box(
       page.getByRole("heading", {
-        name: "Let’s ship something that doesn’t break",
+        name: "Let’s ship something that users can trust",
       }),
     );
     const heroWave = await wave("hero");

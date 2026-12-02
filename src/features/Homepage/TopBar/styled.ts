@@ -22,9 +22,9 @@ const raised = css`
 // slides it out of sight, all of it; scrolling back up brings it back with
 // the same contents on a filled strip (useBarState), and so does a key that
 // moves focus into it. The hero starts under it: its negative margin is its
-// own height. Up to tablets it is one row and always filled, as the
-// reference's phone header is. Bare, only its contents take clicks; filled,
-// the whole strip does.
+// own height. Up to tablets it is one row, bare at the top of the page too
+// and solid once filled. Bare, only its contents take clicks on wide
+// screens; filled, the whole strip does.
 export const Bar = styled.div<{
   $state: BarState;
   $smooth: boolean;
@@ -67,13 +67,15 @@ export const Bar = styled.div<{
     transition: none;
   }
 
-  /* One row, and filled from the start: on a narrow screen the wordmark
-     and the menu button would sit on the hero's own text otherwise. The
-     shadow still comes only once the page has moved. */
+  /* One row. Like the wide strip it shows nothing of itself at the very
+     top of the page, so the hero's grid runs on behind the wordmark and the
+     menu button (the user, 2026-12-02; it was filled from the start until
+     then, as the reference's phone header is), and the hero's text starts
+     clear of it there. Filled, everywhere else, it is solid, as it was. */
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
     height: ${({ theme }) => theme.layout.topBar.mobile}px;
     margin-bottom: -${({ theme }) => theme.layout.topBar.mobile}px;
-    background: ${({ theme }) => theme.colors.topBar};
+    ${({ $filled, theme }) => $filled && `background: ${theme.colors.topBar};`}
     pointer-events: auto;
   }
 `;

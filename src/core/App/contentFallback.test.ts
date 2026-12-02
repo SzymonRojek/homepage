@@ -21,8 +21,12 @@ describe("content with an alternative text", () => {
     });
   });
 
+  // A floor, so a broken search can't pass for an empty page: 10 rules on
+  // 2026-12-02, when the arrows between How I test's stages (→ and ↓) gave
+  // way to the track and the decoding labels added one. Set it again when
+  // rules come or go.
   it("is used, so this check has something to check", () => {
-    expect(rules.length).toBeGreaterThan(10);
+    expect(rules.length).toBeGreaterThanOrEqual(10);
   });
 
   it("always comes after the same content without it, for older Safari", () => {

@@ -10,6 +10,10 @@ export interface TestingStage {
   catches: string;
   // The tools and artefacts the stage uses.
   tools: string[];
+  // The small drawing at the card's top-right (HowITest/icons), since
+  // 2026-12-02: a table read against its spec, a test case, two tables
+  // side by side, a lens. Decoration, drawn from a table's own parts.
+  icon: "audit" | "design" | "reconcile" | "diagnose";
 }
 
 // How I test, from the experience section and my own description.
@@ -49,6 +53,7 @@ export const howITest = {
     {
       phase: "Before data exists",
       title: "Static SQL audit",
+      icon: "audit",
       motto: "Catching logic flaws at the source.",
       checks: [
         "Stored procedures reviewed directly against mapping specs",
@@ -68,6 +73,7 @@ export const howITest = {
     {
       phase: "Test design",
       title: "Rules & Gherkin",
+      icon: "design",
       motto: "Ambiguous rules create silent data bugs.",
       checks: [
         "Positive, negative & boundary cases derived from mapping rules",
@@ -85,6 +91,7 @@ export const howITest = {
     {
       phase: "Execution",
       title: "SQL reconciliation",
+      icon: "reconcile",
       motto: "A number can match and still be wrong.",
       checks: [
         // Named as recruiters search for them since 2026-11-27.
@@ -101,6 +108,7 @@ export const howITest = {
     {
       phase: "Diagnostics",
       title: "Root-cause analysis",
+      icon: "diagnose",
       motto: "Fixing a symptom only delays the failure.",
       checks: [
         "Anomalies chased with exploratory SQL, beyond scripted tests",

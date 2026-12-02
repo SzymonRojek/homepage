@@ -145,7 +145,7 @@ test.describe("How I test in a row", () => {
     await expect(audit.getByText("Viewing details")).toBeVisible();
     await expect(audit.getByText("See details")).toBeHidden();
     // It stays open in a row, so it has no chevron to close it.
-    await expect(audit.locator("svg")).toBeHidden();
+    await expect(audit.getByTestId("stage-chevron")).toBeHidden();
     // The open stage: a card with the accent's 2px edge.
     await expect(audit).toHaveCSS("border-top-color", "rgb(77, 107, 20)");
     await expect(audit).toHaveCSS("border-top-width", "2px");
@@ -178,8 +178,11 @@ test.describe("How I test in a row", () => {
     await expect(reconciliation.getByText("See details")).toBeVisible();
     await expect(reconciliation.getByText("Viewing details")).toBeHidden();
     // The chevron points down: the details open below.
-    await expect(reconciliation.locator("svg")).toBeVisible();
-    await expect(reconciliation.locator("svg")).toHaveCSS("transform", "none");
+    await expect(reconciliation.getByTestId("stage-chevron")).toBeVisible();
+    await expect(reconciliation.getByTestId("stage-chevron")).toHaveCSS(
+      "transform",
+      "none",
+    );
     // No outline on a closed stage: its shadow alone lifts it.
     await expect(reconciliation).toHaveCSS(
       "border-top-color",
@@ -275,7 +278,7 @@ test.describe("How I test in a column", () => {
     ).toBeVisible();
     // The chevron turns up: a second tap closes it.
     // (A half turn, as Chrome writes it, with rounding in the middle.)
-    await expect(rules.locator("svg")).toHaveCSS(
+    await expect(rules.getByTestId("stage-chevron")).toHaveCSS(
       "transform",
       /^matrix\(-1, [^,]+, [^,]+, -1, 0, 0\)$/,
     );
@@ -372,3 +375,82 @@ for (const width of [360, 375, 390, 412, 430, 600, 767]) {
     });
   });
 }
+
+// The track over the stages (since 2026-12-02): a point per stage on a line,
+// lit as a dot that follows the scroll reaches it. Each layout shows its own
+// four points (over the row, or down the margin beside a column), so only
+// the visible ones count.
+const points = (page: Page) =>
+  section(page).getByTestId("stage-point").filter({ visible: true });
+const lit = (page: Page) => () =>
+  points(page).evaluateAll((found) =>
+    found.map((point) => point.getAttribute("data-lit")),
+  );
+// Scrolls so the first stage's top stands this far down the window.
+const firstStageAt = async (page: Page, fromTop: number) => {
+  await stage(page, "Static SQL audit").evaluate((button, offset) => {
+    window.scrollTo({
+      top: button.getBoundingClientRect().top + window.scrollY - offset,
+      behavior: "instant",
+    });
+  }, fromTop);
+};
+
+test.describe("The track over the stages", () => {
+  test("lights each stage's point as the dot reaches it, over the row @desktop", async ({
+    page,
+  }) => {
+    await page.goto("./");
+
+    // Low in the window, the dot waits at the first stage.
+    await firstStageAt(page, 880);
+    await expect(points(page)).toHaveCount(4);
+    await expect.poll(lit(page)).toEqual(["true", "false", "false", "false"]);
+    // Under a third of the way down the window, it has crossed all four.
+    await firstStageAt(page, 150);
+    await expect.poll(lit(page)).toEqual(["true", "true", "true", "true"]);
+    // Back down, and it goes back with the scroll.
+    await firstStageAt(page, 880);
+    await expect.poll(lit(page)).toEqual(["true", "false", "false", "false"]);
+  });
+
+  test("runs down the margin beside the cards, following the reading line @mobile", async ({
+    page,
+  }) => {
+    await page.goto("./");
+
+    await firstStageAt(page, 700);
+    await expect(points(page)).toHaveCount(4);
+    await expect.poll(lit(page)).toEqual(["true", "false", "false", "false"]);
+    // Each point beside its card, in the 16px margin on its left.
+    const card = await stage(page, "Static SQL audit").boundingBox();
+    const point = await points(page).first().boundingBox();
+    expect(point!.x + point!.width).toBeLessThanOrEqual(card!.x);
+    expect(point!.x).toBeGreaterThanOrEqual(0);
+    // The last card's middle above the reading line: all four reached.
+    await stage(page, "Root-cause analysis").evaluate((button) => {
+      const { top, height } = button.getBoundingClientRect();
+      window.scrollTo({
+        top: window.scrollY + top + height / 2 - window.innerHeight * 0.4,
+        behavior: "instant",
+      });
+    });
+    await expect.poll(lit(page)).toEqual(["true", "true", "true", "true"]);
+  });
+
+  test("stands full, every point lit, with reduced motion", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("./");
+
+    await firstStageAt(page, 880);
+    await expect(points(page)).toHaveCount(4);
+    // Nothing marks a point unreached, so all show lit: the accent.
+    await expect.poll(lit(page)).toEqual([null, null, null, null]);
+    await expect(points(page).first()).toHaveCSS(
+      "background-color",
+      "rgb(77, 107, 20)",
+    );
+  });
+});

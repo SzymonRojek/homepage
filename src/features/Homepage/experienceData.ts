@@ -1,7 +1,13 @@
 export interface Job {
   role: string;
   company: string;
+  // Where, on its own line under the company, a little smaller (since
+  // 2026-12-02; it followed the company's name after a comma until then).
+  location: string;
   details: string;
+  // Shown once, in the label over the section (experienceLabel), not by
+  // the job itself since 2026-12-02: a second job would need its own place
+  // for it again.
   period: string;
   // Only what "How I test" and "How I use AI" don't already
   // say: mapping, SQL and root cause live in the first, every AI claim in the
@@ -10,18 +16,21 @@ export interface Job {
 }
 
 // The section's big line, a fact where the other sections open on a line of
-// mine: someone scrolling fast reads the large type alone, and this is the
-// one place it says how long and at what. "data migration" is set in the
-// brand blue. Keep the years in step with the bio in profile.ts.
+// mine: someone scrolling fast reads the large type alone, and this is what
+// the work was. "data migration" is set in the accent. It said how long too,
+// "4 years in financial data migration", until 2026-12-02, when the user had
+// the years taken out: the bio says "Four years", and the label over this
+// line gives the dates.
 export const experienceHeadline = {
-  text: "4 years in financial data migration",
+  text: "Financial data migration",
   highlight: "data migration",
 };
 
 export const jobs: Job[] = [
   {
     role: "Test Engineer",
-    company: "Equiniti, Worthing",
+    company: "Equiniti",
+    location: "Worthing, UK",
     details: "Financial services and shareholder registry",
     period: "Nov 2022 – Dec 2026",
     points: [
@@ -75,3 +84,11 @@ export const education: EducationItem[] = [
     year: "2022",
   },
 ];
+
+// The small label over the section's big line since 2026-12-02 (the user's
+// pick from a mock-up of proposals, "proposal 4"): the section's name and
+// the job's period, in the system's monospace, which decodes into place as
+// it comes into view. Every other section opens on its big line alone (the
+// small labels over them went on 2026-11-29); this one and the hero's are
+// the two left. Built from the job, so the dates cannot drift apart.
+export const experienceLabel = `Experience \u00b7 ${jobs[0].period}`;

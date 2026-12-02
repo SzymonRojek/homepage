@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import a from "color-alpha";
 import { inWindowWidth, photoHeight } from "../sizes";
 
 // How far down the photo's square the panel starts: the top of the head
@@ -108,6 +109,50 @@ export const Panel = styled.div`
     inset: ${panelTop} 0 0;
     background: ${({ theme }) => theme.colors.brand.photo};
     border-radius: ${({ theme }) => theme.borderRadius};
+  }
+`;
+
+// Since 2026-12-02 (the user's pick from a mock-up of proposals, "proposal
+// 5", with the hero's grid): three rows of a table drawn across the panel,
+// behind the photo, so they show only where the cut-out leaves the panel
+// bare. Each a hairline with its id over it at the left, in the system's
+// monospace; the middle row has passed, in the accent with a tick. On the
+// panel's muted plum in both themes, so white and Wasabi read on it.
+export const Rows = styled.div`
+  position: absolute;
+  inset: ${panelTop} 0 0;
+  pointer-events: none;
+
+  @media (forced-colors: active) {
+    display: none;
+  }
+`;
+
+export const Row = styled.span<{ $passed?: boolean }>`
+  position: absolute;
+  left: 0;
+  right: 0;
+  padding: 0 10px;
+  font-family: ${({ theme }) => theme.fontMono};
+  font-size: 10px;
+  line-height: 14px;
+  color: ${({ theme, $passed }) =>
+    $passed ? theme.colors.brand.accent : a(theme.colors.brand.text, 0.8)};
+  /* The line under the words. */
+  border-bottom: 1px solid
+    ${({ theme, $passed }) =>
+      $passed ? theme.colors.brand.accent : a(theme.colors.brand.text, 0.4)};
+
+  &:nth-child(1) {
+    top: calc(16% - 15px);
+  }
+
+  &:nth-child(2) {
+    top: calc(46% - 15px);
+  }
+
+  &:nth-child(3) {
+    top: calc(76% - 15px);
   }
 `;
 

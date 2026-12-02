@@ -107,4 +107,13 @@ export const GlobalStyle = createGlobalStyle`
         outline: 2px solid ${({ theme }) => theme.colors.primary};
         outline-offset: 3px;
     }
+
+    /* The theme switch's circle (ThemeSwitch/spread.ts): the new page is
+       shown through the growing circle over the old one, so neither fades,
+       as the browser's own transition would. */
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation: none;
+        mix-blend-mode: normal;
+    }
 `;

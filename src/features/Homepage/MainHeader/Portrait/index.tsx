@@ -1,5 +1,5 @@
 import { useTheme } from "styled-components";
-import { Frame, Stage, Circle, Panel, Photo } from "./styled";
+import { Frame, Stage, Circle, Panel, Rows, Row, Photo } from "./styled";
 
 interface PortraitProps {
   src: string;
@@ -24,6 +24,13 @@ export const Portrait = ({ src, smallSrc, name }: PortraitProps) => {
         <Circle $at="top" aria-hidden="true" />
         <Circle $at="side" aria-hidden="true" />
         <Panel>
+          {/* Three rows of a table drawn across the panel, behind the
+              photo, the middle one passed. Decoration alone. */}
+          <Rows aria-hidden="true">
+            <Row>row 1042</Row>
+            <Row $passed>row 1043 ✓</Row>
+            <Row>row 1044</Row>
+          </Rows>
           {/* The page's largest paint: fetched ahead of everything else, and
               React gives the preload it writes for the <head> the same
               priority and choice of sizes. The square photo fills its panel,

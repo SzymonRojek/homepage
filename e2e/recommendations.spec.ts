@@ -463,4 +463,45 @@ test.describe("Recommendations", () => {
       expect(Math.abs(button.x - list.x)).toBeLessThanOrEqual(1);
     });
   });
+
+  // Since 2026-12-02 a card grows to its full text and shrinks back, rather
+  // than jumping. The page's animations are frozen for a moment, through
+  // Chrome's own tools, so the card can be caught at the start of each.
+  test("grows a card to its full text, and back, rather than jumping @chromium @desktop", async ({
+    page,
+  }) => {
+    await page.goto("./");
+    const david = card(page, "David Puttock");
+    const height = async () => (await david.boundingBox())!.height;
+    const changing = () =>
+      david.evaluate((item) =>
+        item
+          .getAnimations()
+          .some(
+            (animation) =>
+              animation instanceof CSSTransition &&
+              animation.transitionProperty === "height",
+          ),
+      );
+    const closed = await height();
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Animation.enable");
+
+    await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
+    await readMore(page, "David Puttock").click();
+    // Caught at the start: growing, and still as tall as it was.
+    await expect.poll(changing).toBe(true);
+    expect(Math.abs((await height()) - closed)).toBeLessThanOrEqual(1);
+    await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
+    await expect.poll(height).toBeGreaterThan(closed + 100);
+    await expect.poll(changing).toBe(false);
+    const open = await height();
+
+    await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
+    await david.getByRole("button", { name: "Show less" }).click();
+    await expect.poll(changing).toBe(true);
+    expect(Math.abs((await height()) - open)).toBeLessThanOrEqual(1);
+    await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
+    await expect.poll(height).toBeLessThanOrEqual(closed + 1);
+  });
 });

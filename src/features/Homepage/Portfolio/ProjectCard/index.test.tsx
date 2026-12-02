@@ -62,7 +62,10 @@ describe("ProjectCard", () => {
 
   it("shows the CI gates in place of the facts when it has them", () => {
     renderCard({
-      gates: { checks: ["npm audit"], result: "Deploy to GitHub Pages" },
+      gates: {
+        checks: [{ name: "npm audit", seconds: 0.5 }],
+        result: "Deploy to GitHub Pages",
+      },
     });
 
     expect(
