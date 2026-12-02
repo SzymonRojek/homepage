@@ -70,9 +70,12 @@ describe("CaseStudy", () => {
     const toggle = screen.getByText("Technical details");
     const details = toggle.closest("details");
     // Safari doesn't scroll to a focused element by itself (jsdom has no
-    // scrollIntoView at all).
+    // scrollIntoView at all), and its smooth scroll stopped short of the
+    // toggle on small screens, so the page goes there at once and the focus
+    // leaves the scrolling to it.
     const scrollIntoView = vi.fn();
     toggle.scrollIntoView = scrollIntoView;
+    const focus = vi.spyOn(toggle, "focus");
     fireEvent.click(toggle);
 
     fireEvent.click(
@@ -81,7 +84,11 @@ describe("CaseStudy", () => {
 
     expect(details).not.toHaveAttribute("open");
     expect(toggle).toHaveFocus();
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: "center" });
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(scrollIntoView).toHaveBeenCalledWith({
+      block: "center",
+      behavior: "instant",
+    });
   });
 
   it("has every part of the case study", () => {

@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect, inView, pauseClock } from "./fixtures";
 
 const address = "sz.rojek@proton.me";
 
@@ -484,7 +484,11 @@ test.describe("The line over the headline", () => {
 
   test("shows its words at once with reduced motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
+    // The clock stopped before the page opens, as the line would decode as
+    // soon as it is drawn: a decoding that ran against the setting could
+    // not end while the check below waits.
     await page.clock.install();
+    await pauseClock(page);
     await page.goto("./");
 
     await page.clock.runFor(300);
@@ -550,30 +554,6 @@ test.describe("The footer heading's ending", () => {
         name: "Let’s ship something that users can trust",
       })
       .getByText("users can trust", { exact: true });
-  // clock.install() leaves the page's clock running on in real time, which
-  // would add the test's own round trips to every wait: this stops it, half
-  // a second on, and only runFor() moves it after.
-  const pause = async (page: import("@playwright/test").Page) =>
-    page.clock.pauseAt(await page.evaluate(() => Date.now() + 500));
-  // Resolves once the browser counts the words wholly in view. The page's
-  // own observer is told in the same round or an earlier one, and its wait
-  // starts then, so the clock is run only after the wait has begun.
-  const inView = (page: import("@playwright/test").Page) =>
-    ending(page).evaluate(
-      (element) =>
-        new Promise<void>((done) => {
-          const watch = new IntersectionObserver(
-            (entries) => {
-              if (entries.some((entry) => entry.intersectionRatio >= 0.98)) {
-                watch.disconnect();
-                done();
-              }
-            },
-            { threshold: 0.98 },
-          );
-          watch.observe(element);
-        }),
-    );
   // Runs the clock 40 ms at a time, shorter than any step stays, until the
   // typing shows `text`.
   const until = (page: import("@playwright/test").Page, text: string) =>
@@ -592,12 +572,12 @@ test.describe("The footer heading's ending", () => {
   }) => {
     await page.clock.install();
     await page.goto("./");
-    await pause(page);
+    await pauseClock(page);
 
     // Below the window, it waits as its own words.
     await expect(ending(page)).not.toHaveAttribute("data-shown");
     await ending(page).scrollIntoViewIfNeeded();
-    await inView(page);
+    await inView(ending(page), 0.98);
     // In view, the line stays as it is while it is read.
     await page.clock.runFor(1900);
     await expect(ending(page)).not.toHaveAttribute("data-shown");
@@ -653,9 +633,9 @@ test.describe("The footer heading's ending", () => {
   test("plays again each time the footer is reached", async ({ page }) => {
     await page.clock.install();
     await page.goto("./");
-    await pause(page);
+    await pauseClock(page);
     await ending(page).scrollIntoViewIfNeeded();
-    await inView(page);
+    await inView(ending(page), 0.98);
     await page.clock.runFor(2050);
     await expect(ending(page)).toHaveAttribute("data-shown", "w");
 
@@ -665,7 +645,7 @@ test.describe("The footer heading's ending", () => {
 
     // Back down: the line as it is for 2 s, then typed from the start.
     await ending(page).scrollIntoViewIfNeeded();
-    await inView(page);
+    await inView(ending(page), 0.98);
     await page.clock.runFor(1900);
     await expect(ending(page)).not.toHaveAttribute("data-shown");
     await page.clock.runFor(150);
@@ -676,9 +656,14 @@ test.describe("The footer heading's ending", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.clock.install();
     await page.goto("./");
+    await pauseClock(page);
 
     await ending(page).scrollIntoViewIfNeeded();
-    await page.clock.runFor(9000);
+    await inView(ending(page), 0.98);
+    // Past the 2 s left to read the line, when the typing would begin. With
+    // the clock stopped there, a typing that ran against the setting would
+    // still be on screen while the check waits.
+    await page.clock.runFor(2050);
     await expect(ending(page)).not.toHaveAttribute("data-shown");
     await expect(ending(page)).toHaveCSS("color", "rgb(217, 228, 54)");
   });

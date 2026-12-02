@@ -107,11 +107,17 @@ export const CaseStudy = ({
 
   // The full write-up is long, so it also closes from its end. Focus goes
   // back to its toggle, which brings the reader back to where it opened.
-  // Safari moves the focus there but doesn't scroll to it, so it scrolls too.
+  // Safari moves the focus there but doesn't scroll to it, so it scrolls
+  // too, and at once: Safari's smooth scroll left the toggle out of sight
+  // on an iPhone SE and an iPad held sideways (the Safari workflow,
+  // 2026-12-02), so the focus doesn't scroll on its own either.
   const closeDetails = () => {
     if (detailsRef.current) detailsRef.current.open = false;
-    toggleRef.current?.focus();
-    toggleRef.current?.scrollIntoView?.({ block: "center" });
+    toggleRef.current?.focus({ preventScroll: true });
+    toggleRef.current?.scrollIntoView?.({
+      block: "center",
+      behavior: "instant",
+    });
   };
 
   return (

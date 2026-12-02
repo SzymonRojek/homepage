@@ -200,6 +200,7 @@ test.describe("Recommendations", () => {
 
   test("shows the rest from the keyboard and moves focus to the first of them", async ({
     page,
+    browserName,
   }) => {
     await page.goto("./");
 
@@ -211,7 +212,10 @@ test.describe("Recommendations", () => {
     // Focus goes to the first card revealed, so the next Tab reaches its
     // button rather than the footer.
     await expect(card(page, "Meena Yuvaraj")).toBeFocused();
-    await page.keyboard.press("Tab");
+    // Safari's Tab skips buttons unless "Press Tab to highlight each item"
+    // is on in its settings; Option+Tab reaches them (the Safari workflow,
+    // 2026-12-02).
+    await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
     await expect(readMore(page, "Meena Yuvaraj")).toBeFocused();
 
     // Closing folds the six away above the button, and brings the button

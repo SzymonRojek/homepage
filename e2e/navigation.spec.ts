@@ -369,10 +369,12 @@ test.describe("Navigation", () => {
     );
     // The content's edge, as far in from the window's as the wordmark
     // starts on the left (the layout spec checks that one against the
-    // gutters): 60px at this project's 1280px, 12px of centring and the
-    // 48px gutter.
+    // gutters): half of what the page's width leaves beside the 1160px of
+    // content, which takes in 12px of centring and the 48px gutter. 60px
+    // in Chrome's 1280px; 55px in Safari, whose scrollbar takes 10px of the
+    // page's width (the Safari workflow, 2026-12-02).
     const edge = Math.round((await wordmark(page).boundingBox())!.x);
-    expect(edge).toBe(60);
+    expect(edge).toBe(Math.round((content - 1160) / 2));
     // Measured against the strip's own edges, so it holds while the strip
     // slides back into the window.
     const layout = async () => {
