@@ -622,6 +622,9 @@ test.describe("The footer heading's ending", () => {
       });
     await until(page, "is tested");
     await until(page, "users can trust");
+    // The last letter stays one keystroke (95 ms) before the cursor starts
+    // to blink, and the clock is stopped, so it is moved on by hand.
+    await page.clock.runFor(100);
     // Typed in full, the cursor blinks once at the end of the line and
     // stays off at the end of it, until the typing goes and the words stay:
     // no fade, no flash back on, and all of it within 5 s.
