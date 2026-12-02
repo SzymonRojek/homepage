@@ -16,6 +16,20 @@ for (const colorScheme of ["light", "dark"] as const) {
       ).toBeVisible();
 
       const scan = async () => {
+        // The pointer off every control first, and two frames for the page
+        // to notice: a click leaves it over the button it pressed, and as a
+        // case study opens and the page shifts, it can land on a "Case
+        // study" button whose colours then fade for 0.2 s, which axe caught
+        // half-way (3.7:1) on 2026-12-02. The fade a hover starts is no
+        // part of what this scan checks; the hover colours themselves are
+        // in theme.test.ts.
+        await page.mouse.move(0, 0);
+        await page.evaluate(
+          () =>
+            new Promise((done) =>
+              requestAnimationFrame(() => requestAnimationFrame(done)),
+            ),
+        );
         // Text still fading in (the site's CI gates tick in one by one as they
         // come into view) reads as too faint mid-way; axe checks it once in
         // place. An endless one would never finish, so it is left out (the
