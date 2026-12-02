@@ -207,22 +207,45 @@ test.describe("with a light OS theme", () => {
     // The other waves carry none.
     const grid =
       "linear-gradient(rgba(30, 18, 24, 0.07) 1px, rgba(0, 0, 0, 0) 1px), linear-gradient(90deg, rgba(30, 18, 24, 0.07) 1px, rgba(0, 0, 0, 0) 1px)";
-    const heroGrid = () =>
-      page.getByRole("banner").evaluate((header) => {
-        const { backgroundImage, backgroundPosition, backgroundSize } =
-          getComputedStyle(header.firstElementChild!);
-        return { backgroundImage, backgroundPosition, backgroundSize };
-      });
     // Two layers, the rows' lines and the columns', each laid the same way.
-    await expect.poll(heroGrid).toEqual({
-      backgroundImage: grid,
-      backgroundPosition: "0% 100%, 0% 100%",
-      backgroundSize: "96px 32px, 96px 32px",
-    });
-    const heroWave = page.getByTestId("hero-wave");
-    await expect(heroWave).toHaveCSS("background-image", grid);
-    await expect(heroWave).toHaveCSS("background-position", "0% 0%, 0% 0%");
-    await expect(heroWave).toHaveCSS("background-size", "96px 32px, 96px 32px");
+    // The page writes one position and one size, which CSS repeats for every
+    // layer. Chromium reported the value once per layer until the build that
+    // came with Playwright 1.65, and reports it as written since, so each
+    // layer's own value is what is compared, however the browser lists it.
+    // The hero's grid is on the banner's first child, the band.
+    const gridOf = (
+      element: import("@playwright/test").Locator,
+      onFirstChild: boolean,
+    ) =>
+      element.evaluate((node, firstChild) => {
+        const style = getComputedStyle(
+          firstChild ? node.firstElementChild! : node,
+        );
+        const perLayer = (list: string) => {
+          const values = list.split(/,\s*/);
+          return [0, 1].map((layer) => values[layer % values.length]);
+        };
+        return {
+          backgroundImage: style.backgroundImage,
+          backgroundPosition: perLayer(style.backgroundPosition),
+          backgroundSize: perLayer(style.backgroundSize),
+        };
+      }, onFirstChild);
+    const cells = ["96px 32px", "96px 32px"];
+    await expect
+      .poll(() => gridOf(page.getByRole("banner"), true))
+      .toEqual({
+        backgroundImage: grid,
+        backgroundPosition: ["0% 100%", "0% 100%"],
+        backgroundSize: cells,
+      });
+    await expect
+      .poll(() => gridOf(page.getByTestId("hero-wave"), false))
+      .toEqual({
+        backgroundImage: grid,
+        backgroundPosition: ["0% 0%", "0% 0%"],
+        backgroundSize: cells,
+      });
     await expect(page.getByTestId("ai-wave")).toHaveCSS(
       "background-image",
       "none",
