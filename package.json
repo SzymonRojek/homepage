@@ -28,12 +28,12 @@
     "skills:refresh": "playwright-cli install --skills claude --global && rm -rf \"$HOME\"/.claude/skills/playwright-trace \"$HOME\"/.claude/skills/playwright-component-testing && cp -R node_modules/playwright-core/lib/tools/skills/playwright-trace node_modules/playwright-core/lib/tools/skills/playwright-component-testing \"$HOME\"/.claude/skills/"
   },
   "dependencies": {
-    "@reduxjs/toolkit": "^2.13.0",
+    "@reduxjs/toolkit": "^2.15.0",
     "color-alpha": "^2.1.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-redux": "^9.3.0",
-    "styled-components": "^6.6.0",
+    "styled-components": "^6.7.0",
     "styled-normalize": "^8.1.1"
   },
   "devDependencies": {
@@ -43,7 +43,7 @@
     "@playwright/cli": "^0.1.25",
     "@playwright/test": "^1.65.1",
     "@stryker-mutator/core": "^10.1.1",
-    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.7",
     "@types/react": "^19.3.1",
@@ -57,7 +57,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.14.0",
-    "jsdom": "^30.1.3",
+    "jsdom": "^31.0.1",
     "prettier": "^3.10.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
