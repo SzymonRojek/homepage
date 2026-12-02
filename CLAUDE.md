@@ -88,6 +88,8 @@ src/
     useSystemTheme.ts         # listens to prefers-color-scheme changes (used in App)
     usePrerenderCleanup.ts    # after the first render: removes the static copy's styles and its dark-theme mark
     decodeHash.ts             # a #hash read that survives "#%"; both readers run before React draws
+    useDecode.ts, decoding.ts # a small label's words decoding into place once in view (the hero's line, Experience's label)
+    useTypewriter.ts          # the footer heading's ending typed 2 s after it comes into view, each time the footer is reached
     useInitialScroll.ts       # saves the position while scrolling (not only on pagehide, which an iPhone may skip: issue #26); a reload returns to it, a link visit jumps to its #section, both instant
     ThemeSwitch/              # square icon button "Dark mode" (aria-pressed): a moon in light, a sun in dark
   features/Homepage/
@@ -105,7 +107,7 @@ src/
     BackToTop/                # a round link to the top, fixed on the right; its ring fills with the scroll (progress.ts holds the sums)
     HowITest/, HowIUseAI/     # HowITest: the story, then four pipeline stages as an accordion (a row with one open on desktops, a closed column below); HowIUseAI reuses its title's styles
     Section/, ButtonLink/     # shared primitives (Section also has BandSection, SectionLabel, sectionOpening, BigLine, Card, Chip, Chips, SectionIntro)
-    Wave/                     # the wave edges (under the hero, How I use AI and Experience, over the footer): one shape, its places and colours in styled.ts
+    Wave/                     # the wave edges (under the hero, How I use AI and Experience, over the footer): one swell (the hero's turned, wave-hero.svg, carrying the hero's grid), its places and colours in styled.ts
     Footer/SocialIcons/social.ts  # CONTENT: the GitHub and LinkedIn links
     Portfolio/
       githubUserName.ts       # CONTENT: the GitHub user and profile URL

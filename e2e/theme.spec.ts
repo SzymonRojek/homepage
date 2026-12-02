@@ -142,48 +142,91 @@ test.describe("with a light OS theme", () => {
     await page.goto("./");
     const background = (locator: import("@playwright/test").Locator) =>
       locator.evaluate((element) => getComputedStyle(element).backgroundColor);
-    // The strip continues one block and the shape drawn over it is the
-    // colour of the other, so the two seem to run into each other along the
-    // wave. "band" is the section the strip continues, "shape" reads the
-    // colour of the block on the wave's other side.
+    // The strip continues the block over it, and the shape drawn over the
+    // strip is the colour of the block under it, rising into it, so the two
+    // seem to run into each other along the wave. "band" reads the colour
+    // of the block the strip continues, "shape" the colour of the block on
+    // the wave's other side.
+    // The header itself is bare: its band is the block that is coloured.
+    const heroBand = () =>
+      page
+        .getByRole("banner")
+        .evaluate(
+          (header) =>
+            getComputedStyle(header.firstElementChild!).backgroundColor,
+        );
     const waves = [
       {
+        // Since 2026-12-02 the hero's strip continues the hero, with its
+        // grid, and How I test's colour rises into it.
         wave: page.getByTestId("hero-wave"),
-        band: page.getByRole("region", { name: "How I test", exact: true }),
-        // The header itself is bare: its band is the block that is coloured.
+        band: heroBand,
         shape: () =>
-          page
-            .getByRole("banner")
-            .evaluate(
-              (header) =>
-                getComputedStyle(header.firstElementChild!).backgroundColor,
-            ),
+          background(
+            page.getByRole("region", { name: "How I test", exact: true }),
+          ),
       },
       {
         wave: page.getByTestId("ai-wave"),
-        band: page.getByRole("region", { name: "How I use AI", exact: true }),
+        band: () =>
+          background(
+            page.getByRole("region", { name: "How I use AI", exact: true }),
+          ),
         // Projects, under it, lies on the page's own colour.
         shape: () => background(page.locator("body")),
       },
       {
         wave: page.getByTestId("experience-wave"),
-        band: page.getByRole("region", { name: "Experience", exact: true }),
+        band: () =>
+          background(
+            page.getByRole("region", { name: "Experience", exact: true }),
+          ),
         // Skills, under it, lies on the page's own colour as well.
         shape: () => background(page.locator("body")),
       },
       {
         wave: page.getByTestId("footer-wave"),
-        band: page.getByRole("region", { name: "References", exact: true }),
+        band: () =>
+          background(
+            page.getByRole("region", { name: "References", exact: true }),
+          ),
         shape: () => background(page.getByRole("contentinfo")),
       },
     ];
 
     const lightBands: string[] = [];
     for (const { wave, band, shape } of waves) {
-      lightBands.push(await background(band));
+      lightBands.push(await band());
       await expect(wave).toHaveCSS("background-color", lightBands.at(-1)!);
       await expect(wave).toHaveCSS("color", await shape());
     }
+
+    // The hero's grid (since 2026-12-02) runs on through its wave to the
+    // wave's edge: the band lays it from its bottom edge and the strip from
+    // its top, so a line falls where the two meet and the cells carry on.
+    // The other waves carry none.
+    const grid =
+      "linear-gradient(rgba(30, 18, 24, 0.07) 1px, rgba(0, 0, 0, 0) 1px), linear-gradient(90deg, rgba(30, 18, 24, 0.07) 1px, rgba(0, 0, 0, 0) 1px)";
+    const heroGrid = () =>
+      page.getByRole("banner").evaluate((header) => {
+        const { backgroundImage, backgroundPosition, backgroundSize } =
+          getComputedStyle(header.firstElementChild!);
+        return { backgroundImage, backgroundPosition, backgroundSize };
+      });
+    // Two layers, the rows' lines and the columns', each laid the same way.
+    await expect.poll(heroGrid).toEqual({
+      backgroundImage: grid,
+      backgroundPosition: "0% 100%, 0% 100%",
+      backgroundSize: "96px 32px, 96px 32px",
+    });
+    const heroWave = page.getByTestId("hero-wave");
+    await expect(heroWave).toHaveCSS("background-image", grid);
+    await expect(heroWave).toHaveCSS("background-position", "0% 0%, 0% 0%");
+    await expect(heroWave).toHaveCSS("background-size", "96px 32px, 96px 32px");
+    await expect(page.getByTestId("ai-wave")).toHaveCSS(
+      "background-image",
+      "none",
+    );
 
     await clickThemeSwitch(page);
     await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "true");
@@ -193,8 +236,8 @@ test.describe("with a light OS theme", () => {
       "rgb(20, 14, 18)",
     );
     for (const [index, { wave, band, shape }] of waves.entries()) {
-      await expect(band).not.toHaveCSS("background-color", lightBands[index]);
-      await expect(wave).toHaveCSS("background-color", await background(band));
+      await expect.poll(band).not.toBe(lightBands[index]);
+      await expect(wave).toHaveCSS("background-color", await band());
       await expect(wave).toHaveCSS("color", await shape());
     }
   });
@@ -309,4 +352,47 @@ test.describe("when the OS theme changes while the page is open", () => {
 
     await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "true");
   });
+});
+
+// The theme switch opens the new theme as a circle from itself (since
+// 2026-12-02), where the browser has view transitions. The page's
+// animations are frozen for a moment, through Chrome's own tools, so the
+// circle can be caught growing.
+test("opens the new theme as a circle from the switch @chromium", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Animation.enable");
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
+
+  await themeSwitch(page).click();
+  // The new page shown through a circle, growing from the switch.
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        document
+          .getAnimations()
+          .some(
+            (animation) =>
+              animation.effect instanceof KeyframeEffect &&
+              animation.effect.pseudoElement ===
+                "::view-transition-new(root)" &&
+              animation.effect
+                .getKeyframes()
+                .some((frame) =>
+                  String(frame.clipPath).startsWith("circle(0px"),
+                ),
+          ),
+      ),
+    )
+    .toBe(true);
+
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
+  // And the theme has changed underneath, once the circle has covered it.
+  await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(20, 14, 18)",
+  );
 });

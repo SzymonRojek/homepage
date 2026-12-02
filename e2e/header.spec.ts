@@ -368,11 +368,21 @@ test.describe("Header and footer", () => {
     await expect(footer).toContainText(
       "Communication matters most to me in a team",
     );
-    await expect(
-      footer.getByRole("heading", {
-        name: "Let’s ship something that doesn’t break",
-      }),
-    ).toBeVisible();
+    const heading = footer.getByRole("heading", {
+      name: "Let’s ship something that users can trust",
+    });
+    await expect(heading).toBeVisible();
+    // "users can trust" in the accent, Wasabi, the rest of the line white
+    // (since 2026-12-02), once its typing is done; "that" on its line.
+    await expect(heading).toHaveCSS("color", "rgb(255, 255, 255)");
+    const ending = heading.getByText("users can trust", { exact: true });
+    await expect(ending).not.toHaveAttribute("data-shown");
+    await expect(ending).toHaveCSS("color", "rgb(217, 228, 54)");
+    // A box with the line's own metrics, so the typing drawn over it sits
+    // on its words' baseline: as an inline box it sat 4px higher.
+    await expect(ending).toHaveCSS("display", "inline-block");
+    const kept = heading.getByText("that users can trust", { exact: true });
+    await expect(kept).toHaveCSS("white-space", "nowrap");
   });
 
   // The footer's button is the reference page's footer button: white with
@@ -424,15 +434,62 @@ test.describe("Header and footer", () => {
       .getByRole("button", { name: `Copy my email address, ${address}` })
       .click();
 
-    // What a screen reader hears; the pill beside it is decorative.
+    // What a screen reader hears; the bar over the button is decorative.
     await expect(footer.getByRole("status")).toHaveText(
       "Email address copied.",
     );
+    // For the eye, since 2026-12-02: the button turns Wasabi for a moment,
+    // its address still readable, then white again. The pointer moved off
+    // it first, so its hover colour doesn't stand in the way.
+    const button = footer.getByRole("button", {
+      name: `Copy my email address, ${address}`,
+    });
+    await page.mouse.move(0, 0);
+    await expect(button).toHaveCSS("background-color", "rgb(217, 228, 54)");
+    await expect(button).toContainText(address);
+    await expect(button).toHaveCSS("background-color", "rgb(255, 255, 255)");
     // The effect itself. Without this the test passes on a handler that
     // reports success and copies nothing.
     await expect
       .poll(() => page.evaluate(() => navigator.clipboard.readText()))
       .toBe(address);
+  });
+});
+
+// The small line over the headline decodes into place as the page opens
+// (since 2026-12-02): glyphs drawn over its words for a moment
+// (data-shown), the words in the page throughout. The page's clock is run
+// by hand, so the moment can be caught.
+test.describe("The line over the headline", () => {
+  const words = "Test Engineer · Data QA";
+  const line = (page: import("@playwright/test").Page) =>
+    page.getByRole("banner").getByText(words, { exact: true });
+
+  test("decodes into its words as the page opens", async ({ page }) => {
+    await page.clock.install();
+    await page.goto("./");
+
+    await expect(async () => {
+      await page.clock.runFor(50);
+      await expect(line(page)).toHaveAttribute("data-shown", /^.{23}$/, {
+        timeout: 100,
+      });
+    }).toPass();
+    // The words stay for screen readers and search engines meanwhile.
+    await expect(line(page)).toHaveText(words);
+    await page.clock.runFor(1500);
+    await expect(line(page)).not.toHaveAttribute("data-shown");
+    await expect(line(page)).toHaveCSS("color", "rgb(77, 107, 20)");
+  });
+
+  test("shows its words at once with reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.clock.install();
+    await page.goto("./");
+
+    await page.clock.runFor(300);
+    await expect(line(page)).not.toHaveAttribute("data-shown");
+    await expect(line(page)).toHaveText(words);
   });
 });
 
@@ -475,3 +532,154 @@ for (const { screen, viewport, scale, file } of [
     });
   });
 }
+
+// The footer heading's ending is typed each time the footer is reached
+// (since 2026-12-02): "works", then "is tested", each typed and deleted,
+// then "users can trust", all in Wasabi with a cursor after the letters. It
+// starts 2 s after the words come into view, so the line is read as it is
+// first (the user, the same day: started at once, the words changed before
+// anyone had read them). The words "users can trust" are in the page
+// throughout; the typing is drawn over them (data-shown). The page's clock
+// is stopped once the page has loaded and run by hand, so each step can be
+// caught and each wait measured to the millisecond.
+test.describe("The footer heading's ending", () => {
+  const ending = (page: import("@playwright/test").Page) =>
+    page
+      .getByRole("contentinfo")
+      .getByRole("heading", {
+        name: "Let’s ship something that users can trust",
+      })
+      .getByText("users can trust", { exact: true });
+  // clock.install() leaves the page's clock running on in real time, which
+  // would add the test's own round trips to every wait: this stops it, half
+  // a second on, and only runFor() moves it after.
+  const pause = async (page: import("@playwright/test").Page) =>
+    page.clock.pauseAt(await page.evaluate(() => Date.now() + 500));
+  // Resolves once the browser counts the words wholly in view. The page's
+  // own observer is told in the same round or an earlier one, and its wait
+  // starts then, so the clock is run only after the wait has begun.
+  const inView = (page: import("@playwright/test").Page) =>
+    ending(page).evaluate(
+      (element) =>
+        new Promise<void>((done) => {
+          const watch = new IntersectionObserver(
+            (entries) => {
+              if (entries.some((entry) => entry.intersectionRatio >= 0.98)) {
+                watch.disconnect();
+                done();
+              }
+            },
+            { threshold: 0.98 },
+          );
+          watch.observe(element);
+        }),
+    );
+  // Runs the clock 40 ms at a time, shorter than any step stays, until the
+  // typing shows `text`.
+  const until = (page: import("@playwright/test").Page, text: string) =>
+    expect
+      .poll(
+        async () => {
+          await page.clock.runFor(40);
+          return ending(page).getAttribute("data-shown");
+        },
+        { intervals: [0] },
+      )
+      .toBe(text);
+
+  test("types what a developer says, what a tester checks, then what users get", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.goto("./");
+    await pause(page);
+
+    // Below the window, it waits as its own words.
+    await expect(ending(page)).not.toHaveAttribute("data-shown");
+    await ending(page).scrollIntoViewIfNeeded();
+    await inView(page);
+    // In view, the line stays as it is while it is read.
+    await page.clock.runFor(1900);
+    await expect(ending(page)).not.toHaveAttribute("data-shown");
+    await until(page, "works");
+    // Typed in Wasabi, with the cursor after the letters, over its own
+    // words, which turn clear meanwhile.
+    await expect
+      .poll(() =>
+        ending(page).evaluate((element) => {
+          const after = getComputedStyle(element, "::after");
+          return {
+            colour: after.color,
+            cursor: after.borderRightStyle,
+            words: getComputedStyle(element).color,
+          };
+        }),
+      )
+      .toEqual({
+        colour: "rgb(217, 228, 54)",
+        cursor: "solid",
+        words: "rgba(0, 0, 0, 0)",
+      });
+    await until(page, "is tested");
+    await until(page, "users can trust");
+    // The last letter stays one keystroke (95 ms) before the cursor starts
+    // to blink, and the clock is stopped, so it is moved on by hand.
+    await page.clock.runFor(100);
+    // Typed in full, the cursor blinks once at the end of the line and
+    // stays off at the end of it, until the typing goes and the words stay:
+    // no fade, no flash back on, and all of it within 5 s.
+    await expect(ending(page)).toHaveAttribute("data-idle", "");
+    await expect
+      .poll(() =>
+        ending(page).evaluate((element) => {
+          const after = getComputedStyle(element, "::after");
+          return {
+            times: after.animationIterationCount,
+            stays: after.animationFillMode,
+          };
+        }),
+      )
+      .toEqual({ times: "1", stays: "forwards" });
+    await page.clock.runFor(1100);
+    await expect(ending(page)).not.toHaveAttribute("data-shown");
+    await expect(ending(page)).not.toHaveAttribute("data-idle");
+    await expect(ending(page)).toHaveCSS("color", "rgb(217, 228, 54)");
+  });
+
+  // The visitor coming back to the footer sees it again: each time the
+  // words come into view, 2 s later it types, and leaving puts the words
+  // back at once (the user, 2026-12-02: played once a visit, it read as
+  // broken when he scrolled back down).
+  test("plays again each time the footer is reached", async ({ page }) => {
+    await page.clock.install();
+    await page.goto("./");
+    await pause(page);
+    await ending(page).scrollIntoViewIfNeeded();
+    await inView(page);
+    await page.clock.runFor(2050);
+    await expect(ending(page)).toHaveAttribute("data-shown", "w");
+
+    // Up the page while it types: the words are back at once.
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    await expect(ending(page)).not.toHaveAttribute("data-shown");
+
+    // Back down: the line as it is for 2 s, then typed from the start.
+    await ending(page).scrollIntoViewIfNeeded();
+    await inView(page);
+    await page.clock.runFor(1900);
+    await expect(ending(page)).not.toHaveAttribute("data-shown");
+    await page.clock.runFor(150);
+    await expect(ending(page)).toHaveAttribute("data-shown", "w");
+  });
+
+  test("shows its words at once with reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.clock.install();
+    await page.goto("./");
+
+    await ending(page).scrollIntoViewIfNeeded();
+    await page.clock.runFor(9000);
+    await expect(ending(page)).not.toHaveAttribute("data-shown");
+    await expect(ending(page)).toHaveCSS("color", "rgb(217, 228, 54)");
+  });
+});

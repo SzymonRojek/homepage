@@ -61,10 +61,20 @@ export interface CaseStudy {
   quality: { area: QualityArea; text: string }[];
 }
 
+// One CI gate: what it checks, and about how long it takes on GitHub's
+// runners, in seconds. Runs differ (the end-to-end tests took from 74 to
+// 128 seconds over the 15 runs to 2026-12-01), so this is a typical time,
+// never one run's, and the card shows it rounded and marked as about
+// ("~15s", "~2 min", "<1s" under a second): see took.ts beside the list.
+export interface Gate {
+  name: string;
+  seconds: number;
+}
+
 // CI gates in the order the workflow runs them, and what follows when all
 // pass. Each one must be a check CI really enforces.
 export interface Gates {
-  checks: string[];
+  checks: Gate[];
   result: string;
 }
 
@@ -208,9 +218,9 @@ const homepageCaseStudy: CaseStudy = {
         "Commit on dev",
         "Dependency audit",
         "Lint and type check",
-        "300+ unit tests with a 90% coverage gate",
+        "350+ unit tests with a 90% coverage gate",
         "Production build",
-        "130+ Playwright tests and axe on desktop and mobile",
+        "150+ Playwright tests and axe on desktop and mobile",
         "Lighthouse budgets",
         "Pull request to main, merged by me",
         "Deploy to GitHub Pages",

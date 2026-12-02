@@ -40,6 +40,12 @@ describe("CopyEmail", () => {
         "Email address copied.",
       ),
     );
+    // For the eye, the button itself turns Wasabi for a moment (since
+    // 2026-12-02), the address still on it and readable; no words over it
+    // or above it.
+    expect(button()).toHaveAttribute("data-copied");
+    expect(button()).toHaveTextContent(email);
+    expect(screen.queryByText(/Copied/)).toBeNull();
   });
 
   it("tells the visitor to select it when the clipboard refuses", async () => {

@@ -88,7 +88,7 @@ export const StoryText = styled.div`
 `;
 
 // The method under the story: a pipeline of four stages, "00" to "03",
-// joined by arrows, as an accordion (the user's brief, 2026-12-01). Each
+// joined by the track, as an accordion (the user's brief, 2026-12-01). Each
 // stage holds its heading, with its button, and its details. From 992px the
 // buttons stand in a row and the details of all four share one cell under
 // it; below that each stage is one card in a column, and its details open
@@ -112,6 +112,7 @@ const inAColumn = (theme: DefaultTheme) =>
   `(max-width: ${theme.breakpoints.tabletVerticalMax}px)`;
 
 export const Pipeline = styled.div`
+  position: relative;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: ${stageGap}px;
@@ -163,8 +164,10 @@ export const Stage = styled.div`
   }
 `;
 
+// The stage's heading, holding its button. The arrows that stood between
+// the stages (→ in a row, ↓ in a column) gave way on 2026-12-02 to the
+// track, whose line says the same.
 export const StageHeading = styled.h3`
-  position: relative;
   grid-row: 1;
   display: flex;
   margin: 0;
@@ -172,37 +175,8 @@ export const StageHeading = styled.h3`
   font-weight: inherit;
   line-height: inherit;
 
-  /* The arrow from the stage before, in the middle of the gap. Decorative:
-     the order of the page gives it. */
-  [data-first="false"] > &::before {
-    content: "→";
-    content: "→" / "";
-    position: absolute;
-    top: 50%;
-    left: ${-stageGap}px;
-    width: ${stageGap}px;
-    transform: translateY(-50%);
-    font-size: 18px;
-    line-height: 1;
-    text-align: center;
-    color: ${({ theme }) => theme.colors.story.muted};
-  }
-
   @media ${({ theme }) => inAColumn(theme)} {
     grid-row: auto;
-
-    /* Above the card, in the gap. */
-    [data-first="false"] > &::before {
-      content: "↓";
-      content: "↓" / "";
-      top: -24px;
-      left: 0;
-      width: 100%;
-      height: 24px;
-      transform: none;
-      display: grid;
-      place-items: center;
-    }
   }
 `;
 
@@ -238,6 +212,7 @@ const openCard = css`
 `;
 
 export const StageButton = styled.button`
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -327,6 +302,204 @@ export const StageButton = styled.button`
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
     padding: 16px;
+  }
+`;
+
+// The track (since 2026-12-02, the user's pick from a mock-up of
+// proposals, "proposal 2"): a line with a point for each stage and a dot
+// that travels along it as the page scrolls (useStageTrack). In a row it
+// runs over the cards, in the room above them, from the first card's middle
+// to the last one's; in a column it runs down the left margin, the points
+// beside each card's middle. The dot and the line's filled part follow
+// --track-p, through transforms alone, so nothing around them moves; each
+// point lights as the dot reaches it (data-lit). Without it (the build's
+// copy, reduced motion) the track is full and every point lit.
+const trackColours = css`
+  --line: ${({ theme }) => theme.colors.story.line};
+  --lit: ${({ theme }) => theme.colors.story.accent};
+  --ground: ${({ theme }) => theme.colors.storyBand};
+`;
+
+const point = css`
+  width: 10px;
+  height: 10px;
+  background: var(--lit);
+  border: 2px solid var(--lit);
+  border-radius: 50%;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+
+  &[data-lit="false"] {
+    background: var(--ground);
+    border-color: var(--line);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`;
+
+const dot = css`
+  position: absolute;
+  background: var(--lit);
+  border: 3px solid var(--ground);
+  border-radius: 50%;
+`;
+
+export const Track = styled.div`
+  ${trackColours}
+  position: absolute;
+  top: -32px;
+  left: calc((100% - ${3 * stageGap}px) / 8);
+  right: calc((100% - ${3 * stageGap}px) / 8);
+  height: 12px;
+  pointer-events: none;
+
+  @media ${({ theme }) => inAColumn(theme)} {
+    display: none;
+  }
+
+  @media (forced-colors: active) {
+    display: none;
+  }
+`;
+
+export const TrackLine = styled.span`
+  position: absolute;
+  top: 5px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--line);
+  border-radius: 1px;
+`;
+
+export const TrackFill = styled(TrackLine)`
+  background: var(--lit);
+  transform: scaleX(var(--track-p, 1));
+  transform-origin: left;
+`;
+
+export const TrackPoint = styled.span`
+  ${point}
+  position: absolute;
+  top: 1px;
+  margin-left: -5px;
+`;
+
+// At the line's end until the script places it (--dot-from, --dot-x), in
+// pixels: Safari before 16 has no container units to give it a share.
+export const TrackDot = styled.span`
+  ${dot}
+  top: -3px;
+  left: calc(var(--dot-from, 100%) - 9px);
+  width: 18px;
+  height: 18px;
+  transform: translateX(var(--dot-x, 0px));
+`;
+
+// The column's line, down the left margin: 16px on phones, 32px on
+// tablets, so it runs in the middle of it.
+const railX = css`
+  left: -17px;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    left: -9px;
+  }
+`;
+
+export const Rail = styled.span`
+  ${trackColours}
+  display: none;
+
+  @media ${({ theme }) => inAColumn(theme)} {
+    ${railX}
+    display: block;
+    position: absolute;
+    top: var(--rail-top, 72px);
+    width: 2px;
+    height: var(--rail-length, calc(100% - 144px));
+    background: var(--line);
+    border-radius: 1px;
+    pointer-events: none;
+
+    /* Its filled part, down to the dot. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--lit);
+      transform: scaleY(var(--track-p, 1));
+      transform-origin: top;
+    }
+  }
+
+  @media (forced-colors: active) {
+    display: none;
+  }
+`;
+
+// At the line's end until the script places it (--dot-from, --dot-y).
+export const RailDot = styled.span`
+  ${dot}
+  top: calc(var(--dot-from, 100%) - 7px);
+  left: -6px;
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+  transform: translateY(var(--dot-y, 0px));
+`;
+
+// A stage's point on the column's line, beside the card's middle.
+export const RailPoint = styled.span`
+  ${trackColours}
+  display: none;
+
+  @media ${({ theme }) => inAColumn(theme)} {
+    ${point}
+    display: block;
+    position: absolute;
+    top: 50%;
+    left: -21px;
+    margin-top: -5px;
+
+    @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+      left: -13px;
+    }
+  }
+
+  @media (forced-colors: active) {
+    display: none;
+  }
+`;
+
+// The stage's small drawing at the card's top-right (since 2026-12-02,
+// "proposal 5"), drawn from a table's own parts: in the stage's muted
+// colour, one stroke in the accent.
+export const StageIcon = styled.span`
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 34px;
+  height: 34px;
+  color: ${({ theme }) => theme.colors.story.muted};
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .accent {
+    stroke: ${({ theme }) => theme.colors.story.accent};
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    top: 14px;
+    right: 14px;
+    width: 28px;
+    height: 28px;
   }
 `;
 

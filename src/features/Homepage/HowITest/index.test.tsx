@@ -111,6 +111,30 @@ describe("HowITest", () => {
     });
   });
 
+  it("draws a track over the stages, and a small drawing on each, for the eye alone", () => {
+    atWidth(true);
+    renderHowITest();
+
+    // Since 2026-12-02 (proposals 2 and 5 of the user's list). Before the
+    // browser has scrolled, the build's copy shows the track full: no
+    // point marked unreached.
+    const section = screen.getByRole("region", { name: "How I test" });
+    const points = section.querySelectorAll("[data-step]");
+    // A point per stage on the line over the row, and one per card beside
+    // the line down a column; each layout shows its own.
+    expect(points).toHaveLength(stageTitles.length * 2);
+    for (const point of points) {
+      expect(point.closest("[aria-hidden='true']")).not.toBeNull();
+    }
+    // A drawing on each stage, hidden from screen readers, so each button
+    // keeps its own words as its name.
+    for (const title of stageTitles) {
+      const drawing = stage(title).querySelector("svg");
+      expect(drawing).not.toBeNull();
+      expect(drawing!.closest("[aria-hidden='true']")).not.toBeNull();
+    }
+  });
+
   describe("in a row", () => {
     it("opens the first stage, with its checks, catches and tools", () => {
       atWidth(true);

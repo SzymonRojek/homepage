@@ -60,18 +60,22 @@ describe("Portrait", () => {
     expect(unset).toContain(style.getPropertyValue("-webkit-mask-image"));
   });
 
-  it("stands the photo on a panel, alone in it", () => {
+  it("stands the photo on a panel, over the rows drawn on it", () => {
     renderPortrait();
 
     const photo = screen.getByRole("img", { name: "Szymon Rojek" });
     const panel = photo.parentElement;
     expect(panel?.tagName).toBe("DIV");
-    expect(panel?.children).toHaveLength(1);
+    // The rows of a table first (since 2026-12-02), hidden from screen
+    // readers; the photo last, so it is drawn over them. Nothing else.
+    expect(panel?.children).toHaveLength(2);
+    expect(panel?.firstElementChild).toHaveAttribute("aria-hidden", "true");
+    expect(panel?.lastElementChild).toBe(photo);
     expect(panel).not.toHaveAttribute("aria-hidden");
   });
 
   it("puts two decorative circles behind the panel, hidden from screen readers", () => {
-    const { container } = renderPortrait();
+    renderPortrait();
 
     // In the photo's frame, before the panel: the two circles, both empty
     // and hidden; the photo is the only image.
@@ -80,7 +84,9 @@ describe("Portrait", () => {
     // The stage the panel and its circles stand on, in from the frame's
     // right edge.
     const frame = panel.parentElement!;
-    const circles = container.querySelectorAll("[aria-hidden='true']");
+    const circles = Array.from(frame.children).filter(
+      (child) => child.getAttribute("aria-hidden") === "true",
+    );
     expect(circles).toHaveLength(2);
     expect(Array.from(frame.children)).toEqual([...circles, panel]);
     for (const circle of circles) {
@@ -90,5 +96,21 @@ describe("Portrait", () => {
     // Two different ones: the large one over the corner, the small one at
     // the side.
     expect(circles[0].className).not.toBe(circles[1].className);
+  });
+
+  it("draws three rows of a table behind the photo, the middle one passed", () => {
+    const { container } = renderPortrait();
+
+    // Since 2026-12-02: in the panel, before the photo, so the photo is
+    // drawn over them. Decoration alone.
+    const photo = screen.getByRole("img", { name: "Szymon Rojek" });
+    const rows = photo.previousElementSibling!;
+    expect(rows.parentElement).toBe(photo.parentElement);
+    expect(rows).toHaveAttribute("aria-hidden", "true");
+    expect(
+      Array.from(rows.children).map(({ textContent }) => textContent),
+    ).toEqual(["row 1042", "row 1043 ✓", "row 1044"]);
+    // Nothing of them reaches a screen reader.
+    expect(container.querySelectorAll("img")).toHaveLength(1);
   });
 });

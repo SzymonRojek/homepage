@@ -1,4 +1,5 @@
-import styled from "styled-components";
+import styled, { keyframes } from "styled-components";
+import { cursor } from "../../../common/useTypewriter";
 import { contentColumn } from "../../../core/App/contentColumn";
 import { Wave as WaveStrip, waveHeight } from "../Wave";
 
@@ -28,13 +29,23 @@ export const Wrapper = styled.footer`
      lie behind "© 2026. All rights reserved.", whose letters turn dark
      where it does (see Bottom). --margin is the content's left margin,
      measured from the footer's own width (it is a container), so the © line
-     knows how far the corner is. */
+     knows how far the corner is. Safari before 16 has no container units:
+     there it is measured from the window's width (100vw), which a Mac's
+     overlay scrollbar leaves the same; without the fallback the © line's
+     letters lost their colour there and vanished. */
   container-type: inline-size;
   --margin: max(
     ${({ theme }) => theme.layout.gutter.desktop}px,
-    (100cqw - ${({ theme }) => theme.layout.maxWidth}px) / 2
+    (100vw - ${({ theme }) => theme.layout.maxWidth}px) / 2
   );
   --circle: ${circle.desktop}px;
+
+  @supports (width: 1cqw) {
+    --margin: max(
+      ${({ theme }) => theme.layout.gutter.desktop}px,
+      (100cqw - ${({ theme }) => theme.layout.maxWidth}px) / 2
+    );
+  }
   background-image: radial-gradient(
     circle var(--circle) at 0 100%,
     ${({ theme }) => theme.colors.brand.accent} calc(var(--circle) - 0.5px),
@@ -106,6 +117,16 @@ export const Letter = styled.section`
   }
 `;
 
+// The typing cursor's blink in the heading (see Heading): on for the first
+// half, off for the second, and off at the very end too, so a blink that
+// ends stays off.
+const blink = keyframes`
+  50%,
+  100% {
+    border-right-color: transparent;
+  }
+`;
+
 // Smaller than the hero's headline (it was 46px and broke into four lines in
 // its column on large screens), so the question reads in two or three.
 export const Heading = styled.h2`
@@ -116,6 +137,62 @@ export const Heading = styled.h2`
   letter-spacing: -0.01em;
   color: ${({ theme }) => theme.colors.brand.text};
   text-wrap: balance;
+
+  /* "that users can trust" on one line, so the line breaks before "that"
+     and never inside the ending (the user, 2026-12-02). */
+  span {
+    white-space: nowrap;
+  }
+
+  /* "users can trust" in the accent: Wasabi on the dark footer, 13:1, in
+     both themes (since 2026-12-02). While it is typed (useTypewriter), its
+     own words turn clear and the typing is drawn over them in the same
+     Wasabi, a cursor after the letters; screen readers keep the last
+     words. */
+  em {
+    position: relative;
+    /* A block of its own line, not an inline box: an inline box is as tall
+       as the font's ascent and descent (1.4em in Poppins, more than the
+       1.2 line), so the typing drawn from its top sat 0.1em higher than
+       its own words and jumped down as they came back (the user saw it,
+       2026-12-02). As an inline-block it has the line's own metrics, the
+       same as the typing over it, and its words keep their baseline. */
+    display: inline-block;
+    font-style: normal;
+    white-space: nowrap;
+    color: ${({ theme }) => theme.colors.brand.accent};
+  }
+
+  /* Only where the typing can be hidden from screen readers (the empty
+     text after the slash): elsewhere the words show as they are. */
+  @supports (content: "a" / "") {
+    em[data-shown] {
+      color: transparent;
+    }
+
+    em[data-shown]::after {
+      content: attr(data-shown);
+      content: attr(data-shown) / "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      padding-right: 0.06em;
+      color: ${({ theme }) => theme.colors.brand.accent};
+      white-space: pre;
+      /* The cursor: a thin bar after the letters, solid as it types. */
+      border-right: 0.07em solid currentColor;
+    }
+
+    /* Then a blink at the end of the line, gone at the end of its "off",
+       held there (forwards) until the typing is taken away (cursor and
+       timing.rest in useTypewriter): no fade, the user's word, and no
+       flash, as a blink that ended came back solid for a moment until
+       2026-12-02. One blink, so all of it, typing and blink, ends within
+       5 s, past which WCAG 2.2.2 wants a way to stop it. */
+    em[data-idle]::after {
+      animation: ${blink} ${cursor.blink}ms steps(1) ${cursor.blinks} forwards;
+    }
+  }
 
   /* Narrower column on small laptops and landscape tablets, before the
      footer goes to one column. */
@@ -185,6 +262,17 @@ export const CopyAction = styled.button`
     border-color: ${({ theme }) => theme.colors.brand.photo};
   }
 
+  /* Copied: Wasabi with the dark ink (15:1) for a moment, a tick in place
+     of the copy icon, the address still readable, under the pointer too
+     (since 2026-12-02, the user's pick from a mock-up of proposals,
+     "proposal 6": a bar saying "Copied" over the whole button hid the
+     address for 1.6 s for a few hours). */
+  &[data-copied] {
+    color: ${({ theme }) => theme.colors.brand.onAccent};
+    background: ${({ theme }) => theme.colors.brand.accent};
+    border-color: ${({ theme }) => theme.colors.brand.accent};
+  }
+
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
@@ -209,15 +297,15 @@ export const AddressText = styled.span`
   user-select: text;
 `;
 
-// "Copied" as a small pill above the button, the pattern GitHub, Stripe and
-// Linear all use for a copy control: the confirmation sits next to the
-// action, and because it is positioned out of the flow nothing on the page
-// moves. Mint with the footer's dark text (14.7:1), the colour of "green" in the
-// hero: on a tester's page, green means passing, so a copy that worked wears
-// the site's own colour for success. Kept mounted and toggled, so it fades
-// both ways; hidden it is out of the way of the keyboard and screen readers,
-// which hear the live region instead.
-export const CopiedNote = styled.span<{ $shown: boolean; $failed?: boolean }>`
+// When the clipboard refuses: "Select it to copy" in a small white pill
+// above the button, out of the flow, so nothing on the page moves; white,
+// never the accent, as a copy that did not work must not wear the colour
+// this site uses for passing. Kept mounted and toggled, so it fades both
+// ways; hidden it is out of the way of the keyboard and screen readers,
+// which hear the live region instead. A copy that worked turns the button
+// itself Wasabi since 2026-12-02 (CopyAction); until then this pill said
+// "Copied" too, in the accent.
+export const FailedNote = styled.span<{ $shown: boolean }>`
   position: absolute;
   bottom: calc(100% + 8px);
   left: 50%;
@@ -225,13 +313,8 @@ export const CopiedNote = styled.span<{ $shown: boolean; $failed?: boolean }>`
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
-  /* The accent for a copy that worked (Wasabi, as on every dark block);
-     a copy that did not must not wear the colour this site uses for
-     passing, so it goes white instead. */
-  color: ${({ theme, $failed }) =>
-    $failed ? theme.colors.brand.onLight : theme.colors.brand.onAccent};
-  background: ${({ theme, $failed }) =>
-    $failed ? theme.colors.brand.text : theme.colors.brand.accent};
+  color: ${({ theme }) => theme.colors.brand.onLight};
+  background: ${({ theme }) => theme.colors.brand.text};
   border-radius: ${({ theme }) => theme.borderRadiusSmall};
   opacity: ${({ $shown }) => ($shown ? 1 : 0)};
   visibility: ${({ $shown }) => ($shown ? "visible" : "hidden")};
@@ -250,8 +333,7 @@ export const CopiedNote = styled.span<{ $shown: boolean; $failed?: boolean }>`
     width: 0;
     height: 0;
     border: 5px solid transparent;
-    border-top-color: ${({ theme, $failed }) =>
-      $failed ? theme.colors.brand.text : theme.colors.brand.accent};
+    border-top-color: ${({ theme }) => theme.colors.brand.text};
     transform: translateX(-50%);
   }
 

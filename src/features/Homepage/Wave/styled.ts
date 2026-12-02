@@ -1,5 +1,6 @@
 import styled, { css } from "styled-components";
 import type { DefaultTheme } from "styled-components";
+import { heroGrid } from "../MainHeader/grid";
 import WaveShape from "./wave.svg?react";
 
 // How tall a wave is: it grows with the window, from 24px on a phone to 64px
@@ -12,11 +13,6 @@ interface Place {
   // The colours of the blocks over and under the wave.
   upper: (colors: Colours) => string;
   lower: (colors: Colours) => string;
-  // The file draws the lower block rising into the upper one. Turned half a
-  // circle, the same shape is the upper block hanging into the lower one.
-  // The hero's is turned, so the two ends of the page mirror each other and
-  // the hero's band hangs lowest under the photo.
-  turned: boolean;
   // Inside the page's column, between two sections, and so let out of it to
   // the window's edges as the bands are.
   inColumn: boolean;
@@ -30,33 +26,29 @@ const places = {
   hero: {
     upper: (colors) => colors.heroBand,
     lower: (colors) => colors.storyBand,
-    turned: true,
     inColumn: false,
   },
   ai: {
     upper: (colors) => colors.aiBand,
     lower: (colors) => colors.site.background,
-    turned: false,
     inColumn: true,
   },
   experience: {
     upper: (colors) => colors.cardBand,
     lower: (colors) => colors.site.background,
-    turned: false,
     inColumn: true,
   },
   footer: {
     upper: (colors) => colors.quoteBand,
     lower: (colors) => colors.brand.dark,
-    turned: false,
     inColumn: false,
   },
 } as const satisfies Record<string, Place>;
 
 export type WavePlace = keyof typeof places;
 
-// A strip in one block's colour with the other block's drawn over it as the
-// shape, both from the theme, so it turns with it. A strip of its own, not a
+// A strip in the upper block's colour with the lower block's drawn over it,
+// rising into it as the shape, both from the theme, so it turns with it. A strip of its own, not a
 // shape hung from a neighbour: the hero and the footer clip what hangs out of
 // them. Its edges are box edges like the blocks it lies between, and the
 // shape runs past its own block's edge (see overflow below), so no hairline
@@ -65,10 +57,8 @@ export const Strip = styled(WaveShape)<{ $at: WavePlace }>`
   display: block;
   width: 100%;
   height: ${waveHeight};
-  color: ${({ theme, $at }) =>
-    places[$at][places[$at].turned ? "upper" : "lower"](theme.colors)};
-  background: ${({ theme, $at }) =>
-    places[$at][places[$at].turned ? "lower" : "upper"](theme.colors)};
+  color: ${({ theme, $at }) => places[$at].lower(theme.colors)};
+  background-color: ${({ theme, $at }) => places[$at].upper(theme.colors)};
   /* The shape is drawn 2px past the strip's top and bottom, into the block
      of its own colour, and no further sideways than the strip. An SVG cuts
      its drawing at its exact edge, which may fall on a fraction of a pixel,
@@ -79,21 +69,16 @@ export const Strip = styled(WaveShape)<{ $at: WavePlace }>`
   clip-path: inset(-2px 0);
   pointer-events: none;
 
-  /* The shape is turned inside the strip, about the middle of the file's
-     1440 x 80 drawing, and the strip itself stays unturned. Turning the
-     whole strip made it a layer of its own, which the browser does not snap
-     to whole pixels as it does the blocks around it: where the hero ended
-     on a fraction of a pixel (at 816px wide on a 2x screen, for one) the
-     page's colour showed between the two as a hairline right across the
-     hero, over the wave. */
-  ${({ $at }) =>
-    places[$at].turned &&
-    css`
-      path {
-        transform-origin: 720px 40px;
-        transform: rotate(180deg);
-      }
-    `}
+  /* The hero's strip carries the hero's grid on to the wave's edge, laid
+     from its top so its lines continue the band's (MainHeader/grid.ts);
+     the How I test colour rising over it covers the rest. Its shape is a
+     file of its own, wave-hero.svg: the same swell turned half a circle,
+     so the hero's band hangs lowest under the photo and the two ends of
+     the page mirror each other. Until 2026-12-02 the hero's colour was
+     drawn as the shape, turned inside the strip (a turned strip had shown
+     a hairline at 816px on a 2x screen), over a strip of How I test's
+     colour; the grid could not run on in a shape drawn that way. */
+  ${({ $at }) => $at === "hero" && heroGrid("top")}
 
   /* Between two sections it takes the place of the straight edge between
      them: as wide as the bands, under a section on the page's colour by a

@@ -1,4 +1,6 @@
+import { useRef } from "react";
 import { CopyEmail } from "./CopyEmail";
+import { useTypewriter } from "../../../common/useTypewriter";
 import { profile } from "../profile";
 import { ThemeSwitch } from "../../../common/ThemeSwitch";
 import { SocialIcons } from "./SocialIcons";
@@ -20,31 +22,53 @@ import {
 // on the left, my words about teamwork and the address on the right, as a
 // button that copies it.
 // LinkedIn, GitHub and the theme switch sit in the line underneath.
-export const Footer = () => (
-  <Wrapper id={footerId}>
-    {/* The last band's colour dipping into the footer as a wave. */}
-    <Wave at="footer" />
-    <Inner>
-      <Letter aria-labelledby="contact">
-        <Heading id="contact">{profile.contactHeading}</Heading>
-        <Message>
-          <Note>{profile.teamNote}</Note>
-          <CopyEmail />
-        </Message>
-      </Letter>
-      <Bottom id={footerLinksId}>
-        {/* The static copy of the page carries the build's year. Should a
+// The heading, its last words in the accent, the word before them kept on
+// their line: "Let’s ship something " and "that users can trust".
+const [contactStart, contactEnd] = profile.contactHeading.split(
+  profile.contactHighlight,
+);
+const contactWords = contactStart.trimEnd().split(" ");
+const contactJoin = contactWords.pop();
+const contactLead = `${contactWords.join(" ")} `;
+
+export const Footer = () => {
+  // "works", then "is tested", typed and deleted in the place of "users
+  // can trust", then those typed, once.
+  const ending = useRef<HTMLElement>(null);
+  useTypewriter(ending, profile.contactSteps);
+
+  return (
+    <Wrapper id={footerId}>
+      {/* The last band's colour dipping into the footer as a wave. */}
+      <Wave at="footer" />
+      <Inner>
+        <Letter aria-labelledby="contact">
+          <Heading id="contact">
+            {contactLead}
+            <span>
+              {contactJoin} <em ref={ending}>{profile.contactHighlight}</em>
+            </span>
+            {contactEnd}
+          </Heading>
+          <Message>
+            <Note>{profile.teamNote}</Note>
+            <CopyEmail />
+          </Message>
+        </Letter>
+        <Bottom id={footerLinksId}>
+          {/* The static copy of the page carries the build's year. Should a
             visit fall in a new year before the next deploy, React keeps that
             year instead of failing to take the copy over. */}
-        <p suppressHydrationWarning>
-          © {new Date().getFullYear()}. All rights reserved.
-        </p>
-        <Tools>
-          <SocialIcons />
-          <Divider aria-hidden="true" />
-          <ThemeSwitch />
-        </Tools>
-      </Bottom>
-    </Inner>
-  </Wrapper>
-);
+          <p suppressHydrationWarning>
+            © {new Date().getFullYear()}. All rights reserved.
+          </p>
+          <Tools>
+            <SocialIcons />
+            <Divider aria-hidden="true" />
+            <ThemeSwitch />
+          </Tools>
+        </Bottom>
+      </Inner>
+    </Wrapper>
+  );
+};

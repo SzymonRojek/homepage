@@ -6,7 +6,7 @@ import {
   ActionRow,
   CopyAction,
   AddressText,
-  CopiedNote,
+  FailedNote,
   CopyStatus,
 } from "./styled";
 
@@ -20,11 +20,15 @@ type Result = "idle" | "copied" | "failed";
 export const CopyEmail = () => {
   const [result, setResult] = useState<Result>("idle");
 
-  // Back to the copy icon after a moment, so the button never claims a
-  // clipboard state that may since have changed.
+  // Back to the address after a moment, so the button never claims a
+  // clipboard state that may since have changed: 1.6 s for the "Copied"
+  // bar over it, longer for the note on how to take it by hand.
   useEffect(() => {
     if (result === "idle") return;
-    const timer = setTimeout(() => setResult("idle"), 2400);
+    const timer = setTimeout(
+      () => setResult("idle"),
+      result === "copied" ? 1600 : 2400,
+    );
     return () => clearTimeout(timer);
   }, [result]);
 
@@ -48,7 +52,13 @@ export const CopyEmail = () => {
         type="button"
         onClick={copy}
         aria-label={`Copy my email address, ${email}`}
+        data-copied={result === "copied" || undefined}
       >
+        {/* Copied: the button turns Wasabi for a moment, a tick in place of
+            the copy icon, and the address stays readable (since 2026-12-02;
+            a bar saying "Copied" covered it for 1.6 s for a few hours, and a
+            "Copied" pill stood above the button before that). Screen
+            readers hear the live region below. */}
         {result === "copied" ? (
           <TickIcon aria-hidden="true" />
         ) : (
@@ -56,15 +66,9 @@ export const CopyEmail = () => {
         )}
         <AddressText>{email}</AddressText>
       </CopyAction>
-      {/* The pill is for the eye only: screen readers hear the live region
-          below instead, so the news is not given twice. */}
-      <CopiedNote
-        $shown={result !== "idle"}
-        $failed={failed}
-        aria-hidden="true"
-      >
-        {failed ? "Select it to copy" : "Copied"}
-      </CopiedNote>
+      <FailedNote $shown={failed} aria-hidden="true">
+        Select it to copy
+      </FailedNote>
       <CopyStatus role="status" aria-live="polite">
         {result === "copied" && "Email address copied."}
         {failed && "Could not copy. Select the address to copy it yourself."}

@@ -1,5 +1,7 @@
 import styled from "styled-components";
 import { contentColumn } from "../../../core/App/contentColumn";
+import { heroGrid } from "./grid";
+import { decoding } from "../../../common/decoding";
 import { headlineSize, headlineWidth, inWindowWidth, photoRoom } from "./sizes";
 
 export const Wrapper = styled.header``;
@@ -24,7 +26,10 @@ export const Band = styled.div`
      keeps the content below it. */
   padding: ${({ theme }) => 40 + theme.layout.topBar.desktop}px 0 0;
   color: ${({ theme }) => theme.colors.textPrimary};
-  background: ${({ theme }) => theme.colors.heroBand};
+  background-color: ${({ theme }) => theme.colors.heroBand};
+  /* The grid, laid from the band's bottom edge, so it runs on into the
+     wave under it (grid.ts). */
+  ${heroGrid("bottom")}
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
     padding: ${({ theme }) => 40 + theme.layout.topBar.mobile}px 0 0;
@@ -104,13 +109,16 @@ export const Details = styled.div`
 // band, 12.5:1 on the dark one). Capitals by CSS, so screen readers read
 // the words.
 export const Eyebrow = styled.p`
+  /* It decodes into place as the page opens (useDecode, since
+     2026-12-02). */
+  --ink: ${({ theme }) => theme.colors.qa.accent};
+  ${decoding}
   margin: 0 0 16px;
   font-size: 14px;
   font-weight: 600;
   line-height: 1.5;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: ${({ theme }) => theme.colors.qa.accent};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
     margin-bottom: 12px;

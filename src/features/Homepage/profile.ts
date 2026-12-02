@@ -70,8 +70,18 @@ export const profile = {
   // automate tests.", went the same day; Skills and Projects show the
   // automation.
   bio: "Four years validating financial data migrations and ETL pipelines with SQL at Equiniti.",
-  // The footer's heading: the question a team asks, in the page's theme.
-  contactHeading: "Let’s ship something that doesn’t break",
+  // The footer's heading: what a team wants, in terms a tester can stand
+  // behind. "Let’s ship something that doesn’t break" until 2026-12-02,
+  // when the user dropped it: testing shows that defects are there, never
+  // that there are none, so no tester can promise it.
+  contactHeading: "Let’s ship something that users can trust",
+  // Its last words, in the accent (Wasabi on the dark footer), reached in
+  // three steps the first time the footer comes into view: what a developer
+  // says, what a tester checks, what users get (the user's pick and order,
+  // 2026-12-02). Each step shorter than the last words, which hold the
+  // place, so the heading never changes size.
+  contactHighlight: "users can trust",
+  contactSteps: ["works", "is tested"],
   // What matters to me in a team, in my own words, and the one invite to get
   // in touch, as one paragraph in the footer.
   teamNote:

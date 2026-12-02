@@ -508,6 +508,64 @@ test.describe("Projects", () => {
       .scrollIntoViewIfNeeded();
     await page.mouse.wheel(0, 200);
     await expect(gates).toHaveAttribute("data-state", "running");
+
+    // Frozen 1.3s into the run, part-way through the third gate (each
+    // starts 0.5s after the one before and passes 0.4s after it starts, its
+    // tick and time landing over 0.35s): the two before it have passed, it
+    // is running, and the rest wait.
+    await gates.evaluate((wrapper) => {
+      for (const animation of wrapper.getAnimations({ subtree: true })) {
+        animation.pause();
+        animation.currentTime = 1300;
+      }
+    });
+    const gate = (name: string) =>
+      gates.getByRole("listitem").filter({ hasText: name });
+    const passed = gate("ESLint + Prettier + TypeScript");
+    const running = gate("Vitest · 350+ tests · 90% coverage gate");
+    const waiting = gate("Production build");
+    await expect(passed.getByText("✓")).toHaveCSS("opacity", "1");
+    // The running gate's ring is a spinner: one side open, its tick not
+    // there yet. A waiting gate's ring is whole and faint.
+    await expect(running.getByText("✓")).toHaveCSS("opacity", "0");
+    await expect(running.getByTestId("gate-ring")).toHaveCSS(
+      "border-right-color",
+      "rgba(0, 0, 0, 0)",
+    );
+    await expect(running.getByTestId("gate-ring")).toHaveCSS(
+      "border-top-color",
+      WHITE,
+    );
+    await expect(waiting.getByText("✓")).toHaveCSS("opacity", "0");
+    await expect(waiting.getByTestId("gate-ring")).toHaveCSS(
+      "border-right-color",
+      "rgba(255, 255, 255, 0.45)",
+    );
+    // A gate's time shows once it has passed, as a CI log gives it, not
+    // before (the user, 2026-12-02).
+    await expect(passed.getByText("~12s", { exact: true })).toHaveCSS(
+      "opacity",
+      "1",
+    );
+    await expect(running.getByText("~8s", { exact: true })).toHaveCSS(
+      "opacity",
+      "0",
+    );
+    await expect(waiting.getByText("~1s", { exact: true })).toHaveCSS(
+      "opacity",
+      "0",
+    );
+    // Let it finish.
+    await gates.evaluate((wrapper) => {
+      for (const animation of wrapper.getAnimations({ subtree: true })) {
+        animation.finish();
+      }
+    });
+    await expect(waiting.getByText("✓")).toHaveCSS("opacity", "1");
+    await expect(waiting.getByText("~1s", { exact: true })).toHaveCSS(
+      "opacity",
+      "1",
+    );
     // Counted to the end, the drawn numbers give way to the real ones.
     for (const number of await numbers.all()) {
       await expect(number).not.toHaveAttribute("data-shown");
@@ -539,6 +597,28 @@ test.describe("Projects", () => {
     await expect(
       gates.locator("..").getByText("Deploy to GitHub Pages"),
     ).toHaveCSS("color", WHITE);
+    // Beside each gate, about how long it takes on GitHub, in the order
+    // ci.yml runs them, in the system's monospace (since 2026-12-02).
+    const times = gates.getByText(/^(<1s|~\d+s|~\d+ min)$/);
+    await expect(times).toHaveText([
+      "<1s",
+      "~12s",
+      "~8s",
+      "~1s",
+      "~2 min",
+      "~45s",
+    ]);
+    await expect(times.filter({ hasText: "~2 min" })).toHaveCSS(
+      "font-family",
+      /mono|Menlo|Consolas/i,
+    );
+    // A screen reader hears it in words.
+    await expect(
+      gates
+        .getByRole("listitem")
+        .filter({ hasText: "Playwright + axe" })
+        .getByText(", about 2 minutes"),
+    ).toBeAttached();
     // The numbers on the plum card are Wasabi.
     await expect(firstNumber).toHaveCSS("color", WASABI);
   });

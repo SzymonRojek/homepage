@@ -32,7 +32,7 @@ const navLinks = [
 // "Let’s talk" over the section links on the right. At the top of the page it
 // has no fill; scrolling down slides all of it away, and scrolling back up
 // brings the same header back on a filled strip. On phones and tablets it is
-// one filled row, the wordmark and a square menu button, and the links and
+// one row, the wordmark and a square menu button, and the links and
 // "Let’s talk" move into a panel across the window under it: the links, then
 // "Let’s talk". It scrolls to the contact card at the
 // end of the page, like the section links: it is a way to the contact, not
