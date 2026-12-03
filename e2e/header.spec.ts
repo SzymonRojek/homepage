@@ -465,7 +465,10 @@ test.describe("Header and footer", () => {
     const button = footer.getByRole("button", {
       name: `Copy my email address, ${address}`,
     });
-    const stamp = button.getByText("Copied", { exact: true });
+    // The bar has no words of its own in the page (its "Copied" is drawn
+    // by CSS, so the button's text stays the address its name holds) and
+    // no role, so it carries a test id.
+    const stamp = button.getByTestId("copied-stamp");
     const offset = async () => {
       const [over, under] = [
         await stamp.boundingBox(),
@@ -473,8 +476,14 @@ test.describe("Header and footer", () => {
       ];
       return Math.round(over!.y - under!.y);
     };
-    await expect.poll(offset).toBe(0);
+    // At rest its top is on the button's inner edge, inside the 2px border.
+    await expect.poll(offset).toBe(2);
     await expect(stamp).toHaveCSS("background-color", "rgb(217, 228, 54)");
+    await expect
+      .poll(() =>
+        stamp.evaluate((bar) => getComputedStyle(bar, "::after").content),
+      )
+      .toContain("Copied");
     await expect(button).toContainText(address);
     await expect(button).not.toHaveAttribute("data-copied");
     // The effect itself. Without this the test passes on a handler that

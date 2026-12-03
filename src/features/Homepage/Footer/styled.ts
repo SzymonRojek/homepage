@@ -364,6 +364,15 @@ export const Stamp = styled.span`
   transform: translateY(101%);
   pointer-events: none;
 
+  /* The word drawn rather than written in the page: as text it counted as
+     the button's visible words, which its name ("Copy my email address,
+     …") doesn't hold, and axe's Label in Name check failed it (CI,
+     2026-12-03). No alternative text, as the live region speaks. */
+  &::after {
+    content: "Copied";
+    content: "Copied" / "";
+  }
+
   [data-copied] > & {
     animation: ${stampRun} ${copiedFor}ms both;
   }

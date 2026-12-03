@@ -41,11 +41,12 @@ describe("CopyEmail", () => {
       ),
     );
     // For the eye, a bar saying "Copied" rises over the button for a moment
-    // (the user's pick, back on 2026-12-03), hidden from screen readers,
-    // which hear the status; the address stays in the button underneath.
+    // (the user's pick, back on 2026-12-03), its word drawn by CSS, so the
+    // button's own words stay the address its name holds (Label in Name);
+    // screen readers hear the status.
     expect(button()).toHaveAttribute("data-copied");
-    expect(screen.getByText("Copied")).toHaveAttribute("aria-hidden", "true");
     expect(button()).toHaveTextContent(email);
+    expect(button()).not.toHaveTextContent(/Copied/);
   });
 
   it("tells the visitor to select it when the clipboard refuses", async () => {

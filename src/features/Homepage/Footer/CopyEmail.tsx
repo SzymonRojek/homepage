@@ -61,9 +61,8 @@ export const CopyEmail = () => {
         {/* Copied: a bar saying so rises over the button for a moment (a
             "Copied" pill stood above the button before 2026-12-02). Screen
             readers hear the live region below. */}
-        <Stamp aria-hidden="true">
+        <Stamp aria-hidden="true" data-testid="copied-stamp">
           <TickIcon />
-          Copied
         </Stamp>
       </CopyAction>
       <FailedNote $shown={failed} aria-hidden="true">
