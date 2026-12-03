@@ -6,8 +6,10 @@ import {
   ActionRow,
   CopyAction,
   AddressText,
+  Stamp,
   FailedNote,
   CopyStatus,
+  copiedFor,
 } from "./styled";
 
 type Result = "idle" | "copied" | "failed";
@@ -27,7 +29,7 @@ export const CopyEmail = () => {
     if (result === "idle") return;
     const timer = setTimeout(
       () => setResult("idle"),
-      result === "copied" ? 1600 : 2400,
+      result === "copied" ? copiedFor : 2400,
     );
     return () => clearTimeout(timer);
   }, [result]);
@@ -54,17 +56,14 @@ export const CopyEmail = () => {
         aria-label={`Copy my email address, ${email}`}
         data-copied={result === "copied" || undefined}
       >
-        {/* Copied: the button turns Wasabi for a moment, a tick in place of
-            the copy icon, and the address stays readable (since 2026-12-02;
-            a bar saying "Copied" covered it for 1.6 s for a few hours, and a
-            "Copied" pill stood above the button before that). Screen
-            readers hear the live region below. */}
-        {result === "copied" ? (
-          <TickIcon aria-hidden="true" />
-        ) : (
-          <CopyIcon aria-hidden="true" />
-        )}
+        <CopyIcon aria-hidden="true" />
         <AddressText>{email}</AddressText>
+        {/* Copied: a bar saying so rises over the button for a moment (a
+            "Copied" pill stood above the button before 2026-12-02). Screen
+            readers hear the live region below. */}
+        <Stamp aria-hidden="true" data-testid="copied-stamp">
+          <TickIcon />
+        </Stamp>
       </CopyAction>
       <FailedNote $shown={failed} aria-hidden="true">
         Select it to copy

@@ -32,8 +32,8 @@ const contactJoin = contactWords.pop();
 const contactLead = `${contactWords.join(" ")} `;
 
 export const Footer = () => {
-  // "works", then "is tested", typed and deleted in the place of "users
-  // can trust", then those typed, once.
+  // "is tested", typed and deleted in the place of "users can trust", then
+  // those typed, each time the footer comes into view.
   const ending = useRef<HTMLElement>(null);
   useTypewriter(ending, profile.contactSteps);
 

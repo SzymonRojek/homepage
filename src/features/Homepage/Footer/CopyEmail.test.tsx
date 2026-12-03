@@ -40,12 +40,13 @@ describe("CopyEmail", () => {
         "Email address copied.",
       ),
     );
-    // For the eye, the button itself turns Wasabi for a moment (since
-    // 2026-12-02), the address still on it and readable; no words over it
-    // or above it.
+    // For the eye, a bar saying "Copied" rises over the button for a moment
+    // (the user's pick, back on 2026-12-03), its word drawn by CSS, so the
+    // button's own words stay the address its name holds (Label in Name);
+    // screen readers hear the status.
     expect(button()).toHaveAttribute("data-copied");
     expect(button()).toHaveTextContent(email);
-    expect(screen.queryByText(/Copied/)).toBeNull();
+    expect(button()).not.toHaveTextContent(/Copied/);
   });
 
   it("tells the visitor to select it when the clipboard refuses", async () => {
@@ -62,8 +63,9 @@ describe("CopyEmail", () => {
         "Could not copy. Select the address to copy it yourself.",
       ),
     );
-    // Never the mint "Copied": on this site green means passing.
+    // Never the Wasabi "Copied": on this site green means passing.
     expect(screen.getByText("Select it to copy")).toBeInTheDocument();
+    expect(button()).not.toHaveAttribute("data-copied");
   });
 
   it("shows the address, so it can be read even if copying fails", () => {
