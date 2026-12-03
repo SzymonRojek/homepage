@@ -76,12 +76,14 @@ export const profile = {
   // that there are none, so no tester can promise it.
   contactHeading: "Let’s ship something that users can trust",
   // Its last words, in the accent (Wasabi on the dark footer), reached in
-  // three steps the first time the footer comes into view: what a developer
-  // says, what a tester checks, what users get (the user's pick and order,
-  // 2026-12-02). Each step shorter than the last words, which hold the
-  // place, so the heading never changes size.
+  // two steps each time the footer comes into view: what a tester checks,
+  // then what users get (the user's pick, 2026-12-02). "works", what a
+  // developer says, came first until 2026-12-03, when he dropped it so the
+  // typing could go slower and pause longer within 5 s. Each step shorter
+  // than the last words, which hold the place, so the heading never
+  // changes size.
   contactHighlight: "users can trust",
-  contactSteps: ["works", "is tested"],
+  contactSteps: ["is tested"],
   // What matters to me in a team, in my own words, and the one invite to get
   // in touch, as one paragraph in the footer.
   teamNote:

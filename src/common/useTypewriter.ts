@@ -4,32 +4,21 @@ import { useEffect, type RefObject } from "react";
 // play: one, of 0.9 s.
 export const cursor = { blink: 900, blinks: 1 };
 
-// How long the whole of the words have to be in view before the typing
-// starts, each time they come into view: the visitor reads the line as it
-// is first. It started the moment the words were in view until the user saw
-// the problem (2026-12-02): arriving by a scroll, the words began to change
-// before anyone had read them. Seven words at an average reading pace,
-// about 240 a minute, take 1.75 s. Nothing moves while it runs, so it is no
-// part of the 5 s below.
-export const readFirst = 2000;
-
-// The whole of the words in view, give or take a sliver: on a zoomed page
-// the sums can round a whole element to a hair under all of it, and a
-// threshold of exactly 1 would never be met.
-const whole = 0.98;
-
 // How long each keystroke, each deleted letter and each pause takes: a
-// person's typing, unhurried (the user, 2026-12-02: 55 ms a letter read as
-// too quick), and how long the cursor then stays at the end of the line:
-// its blinks and a moment more, so the last has ended on "off" before the
-// typing is taken away. For the footer's heading the typing takes 4.1 s and
-// the blink 0.9 s, 5.0 s in all: within the 5 s past which WCAG 2.2.2 wants
-// a way to stop motion that starts by itself. Keep it there if the words
-// or the pace change (a test adds it up).
+// person's typing, unhurried, and a step held long enough to read it (the
+// user, 2026-12-03, after 55, 95 and 100 ms a letter and 0.3 to 0.5 s of
+// pause: slower, with longer breaks), its letters deleted quickly, as
+// deleting needs no reading, and how long the cursor then stays at the end
+// of the line: its blinks and a moment more, so the last has ended on "off"
+// before the typing is taken away. For the footer's heading the typing
+// takes 4.0 s and the blink 0.9 s, 4.9 s in all: within the 5 s past which
+// WCAG 2.2.2 wants a way to stop motion that starts by itself. Keep it
+// there if the words or the pace change (a test adds it up); this pace
+// fits one step before the last words, not two.
 export const timing = {
-  type: 95,
-  erase: 40,
-  hold: 300,
+  type: 120,
+  erase: 30,
+  hold: 800,
   gap: 80,
   rest: cursor.blink * cursor.blinks + 50,
 };
@@ -73,15 +62,18 @@ export const typingFrames = (
 // Types a few words in the place of an element's own, one after another,
 // deleting each, then types its own, a cursor after the letters, solid as it
 // types, blinking once at the end and gone while it is off (the user's
-// word): each time the whole element comes into view, readFirst after it
-// does (the footer heading's ending since 2026-12-02, the user's pick:
-// "works", "is tested", then "users can trust"). Until then the element
-// shows its own words, so the first thing read is the line itself. Out of
-// view before then, nothing plays; out of view while it types, the words
-// are back at once. For an hour on 2026-12-02 it waited for the page to
-// stand still instead, every scroll starting the wait again, and played
-// once a visit; the user asked for it to start a while after the footer is
-// reached, every time it is.
+// word): each time the element starts to come into view, from its first
+// pixel (the footer heading's ending since 2026-12-02, the user's pick:
+// "is tested", then "users can trust"), so the line appears being
+// typed and no whole line is shown first and then taken back. Out of view
+// again, the words are back at once, and it types again the next time.
+// How it started, all at the user's word: once the whole of the words was
+// in view, until he saw a line he had begun to read change while the page
+// still moved (2026-12-02); then 2 s after the page stood still, then 2 s
+// after the words came into view, every time; then, on 2026-12-03, as the
+// footer appears again, from the first pixel. Several rounds, an endless
+// loop with a pause button and a play button were asked about the same day
+// and left out: past 5 s, motion needs a way to stop it (below).
 // The element's own words never change: the typing is drawn over them
 // (data-shown, and data-idle while the cursor blinks, shown by the
 // element's own styles), so screen readers, search engines and the tests
@@ -123,20 +115,14 @@ export const useTypewriter = (
       timer = setTimeout(() => show(index + 1), frame.wait);
     };
 
-    // Told each time the words cross the threshold, coming or going. In view
-    // means the whole of them, so the ratio is checked too: the
-    // specification also reports an element as soon as its first pixel
-    // shows, whatever the threshold (Chrome waits for the threshold), and
-    // isIntersecting alone would take that sliver for in view.
+    // Told as the words begin to show and as the last of them goes.
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[entries.length - 1];
         reset();
-        if (entry.isIntersecting && entry.intersectionRatio >= whole) {
-          timer = setTimeout(() => show(0), readFirst);
-        }
+        if (entry.isIntersecting) show(0);
       },
-      { threshold: whole },
+      { threshold: 0 },
     );
     observer.observe(element);
 

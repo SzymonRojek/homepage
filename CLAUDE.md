@@ -89,7 +89,7 @@ src/
     usePrerenderCleanup.ts    # after the first render: removes the static copy's styles and its dark-theme mark
     decodeHash.ts             # a #hash read that survives "#%"; both readers run before React draws
     useDecode.ts, decoding.ts # a small label's words decoding into place once in view (the hero's line, Experience's label)
-    useTypewriter.ts          # the footer heading's ending typed 2 s after it comes into view, each time the footer is reached
+    useTypewriter.ts          # the footer heading's ending typed as it comes into view, each time the footer is reached
     useInitialScroll.ts       # saves the position while scrolling (not only on pagehide, which an iPhone may skip: issue #26); a reload returns to it, a link visit jumps to its #section, both instant
     ThemeSwitch/              # square icon button "Dark mode" (aria-pressed): a moon in light, a sun in dark
   features/Homepage/

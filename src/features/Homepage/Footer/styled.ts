@@ -235,6 +235,9 @@ export const Note = styled.p`
 // 2026-11-30; it was mint for a day, and orange like the header's
 // "Contact" for an hour).
 export const CopyAction = styled.button`
+  position: relative;
+  /* Clips the "Copied" bar to the button while it comes and goes. */
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -254,7 +257,20 @@ export const CopyAction = styled.button`
   transition:
     background-color 0.3s ease-in,
     color 0.3s ease-in,
-    border-color 0.3s ease-in;
+    border-color 0.3s ease-in,
+    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Pressed, it gives a little under the finger, at once, and springs back
+     as it is let go, a touch past its size and home (the user, 2026-12-03:
+     a click you can feel). Flat still: no shadow. */
+  &:active {
+    transform: scale(0.96);
+    transition:
+      background-color 0.3s ease-in,
+      color 0.3s ease-in,
+      border-color 0.3s ease-in,
+      transform 0.08s ease-out;
+  }
 
   &:hover {
     color: ${({ theme }) => theme.colors.brand.text};
@@ -262,19 +278,19 @@ export const CopyAction = styled.button`
     border-color: ${({ theme }) => theme.colors.brand.photo};
   }
 
-  /* Copied: Wasabi with the dark ink (15:1) for a moment, a tick in place
-     of the copy icon, the address still readable, under the pointer too
-     (since 2026-12-02, the user's pick from a mock-up of proposals,
-     "proposal 6": a bar saying "Copied" over the whole button hid the
-     address for 1.6 s for a few hours). */
+  /* While the "Copied" bar is over it, its edge is Wasabi too, so the bar
+     reads as the whole button rather than a block inside a frame. */
   &[data-copied] {
-    color: ${({ theme }) => theme.colors.brand.onAccent};
-    background: ${({ theme }) => theme.colors.brand.accent};
     border-color: ${({ theme }) => theme.colors.brand.accent};
   }
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
+
+    &:active {
+      transform: none;
+      transition: none;
+    }
   }
 
   svg {
@@ -305,6 +321,61 @@ export const AddressText = styled.span`
 // which hear the live region instead. A copy that worked turns the button
 // itself Wasabi since 2026-12-02 (CopyAction); until then this pill said
 // "Copied" too, in the accent.
+// How long the "Copied" bar runs once the address is copied; the copy
+// button's own timer ends its copied state as it does.
+export const copiedFor = 1600;
+
+// The bar rises into the button from its bottom edge, holds, and leaves
+// through its top.
+const stampRun = keyframes`
+  0% {
+    transform: translateY(101%);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  16% {
+    transform: translateY(0);
+  }
+  84% {
+    transform: translateY(0);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    transform: translateY(-101%);
+  }
+`;
+
+// "✓ Copied" in the dark ink on Wasabi (15:1), over the whole button for a
+// moment (the user's pick from a mock-up of proposals, "proposal 6",
+// 2026-12-02). For a day it gave way to the button itself turning Wasabi
+// with a tick, the address readable, as an accessibility pass had it cover
+// nothing, until the user asked for the bar back (2026-12-03): someone who
+// has just copied the address has no need to read it in the next 1.6 s.
+// Decorative: the live region tells screen readers. At once, without the
+// slide, with reduced motion.
+export const Stamp = styled.span`
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: ${({ theme }) => theme.colors.brand.onAccent};
+  background: ${({ theme }) => theme.colors.brand.accent};
+  transform: translateY(101%);
+  pointer-events: none;
+
+  [data-copied] > & {
+    animation: ${stampRun} ${copiedFor}ms both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-copied] > & {
+      animation: none;
+      transform: none;
+    }
+  }
+`;
+
 export const FailedNote = styled.span<{ $shown: boolean }>`
   position: absolute;
   bottom: calc(100% + 8px);

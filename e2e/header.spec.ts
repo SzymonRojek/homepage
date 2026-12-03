@@ -422,6 +422,26 @@ test.describe("Header and footer", () => {
   // Chromium only: WebKit cannot be granted clipboard-read, and reading the
   // clipboard back is the whole point. Both the olive pill and the live region
   // can announce a copy that never happened, which is the bug this catches.
+  // A click you can feel (the user, 2026-12-03): pressed, the button gives
+  // a little at once; let go, it springs back to its own size.
+  test("the footer's button gives a little as it is pressed", async ({
+    page,
+  }) => {
+    await page.goto("./");
+    const button = page
+      .getByRole("contentinfo")
+      .getByRole("button", { name: `Copy my email address, ${address}` });
+
+    await button.hover();
+    await page.mouse.down();
+    await expect(button).toHaveCSS(
+      "transform",
+      "matrix(0.96, 0, 0, 0.96, 0, 0)",
+    );
+    await page.mouse.up();
+    await expect(button).toHaveCSS("transform", "none");
+  });
+
   test("the footer's button really copies the address @chromium", async ({
     page,
     context,
@@ -438,16 +458,25 @@ test.describe("Header and footer", () => {
     await expect(footer.getByRole("status")).toHaveText(
       "Email address copied.",
     );
-    // For the eye, since 2026-12-02: the button turns Wasabi for a moment,
-    // its address still readable, then white again. The pointer moved off
-    // it first, so its hover colour doesn't stand in the way.
+    // For the eye: a Wasabi bar saying "Copied" rises into the button from
+    // its bottom edge, comes to rest over all of it, then leaves through
+    // its top (the user's pick, back on 2026-12-03), the address in the
+    // button underneath throughout.
     const button = footer.getByRole("button", {
       name: `Copy my email address, ${address}`,
     });
-    await page.mouse.move(0, 0);
-    await expect(button).toHaveCSS("background-color", "rgb(217, 228, 54)");
+    const stamp = button.getByText("Copied", { exact: true });
+    const offset = async () => {
+      const [over, under] = [
+        await stamp.boundingBox(),
+        await button.boundingBox(),
+      ];
+      return Math.round(over!.y - under!.y);
+    };
+    await expect.poll(offset).toBe(0);
+    await expect(stamp).toHaveCSS("background-color", "rgb(217, 228, 54)");
     await expect(button).toContainText(address);
-    await expect(button).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(button).not.toHaveAttribute("data-copied");
     // The effect itself. Without this the test passes on a handler that
     // reports success and copies nothing.
     await expect
@@ -538,11 +567,12 @@ for (const { screen, viewport, scale, file } of [
 }
 
 // The footer heading's ending is typed each time the footer is reached
-// (since 2026-12-02): "works", then "is tested", each typed and deleted,
-// then "users can trust", all in Wasabi with a cursor after the letters. It
-// starts 2 s after the words come into view, so the line is read as it is
-// first (the user, the same day: started at once, the words changed before
-// anyone had read them). The words "users can trust" are in the page
+// (since 2026-12-02): "is tested", typed and deleted, then "users can
+// trust", all in Wasabi with a cursor after the letters ("works" came first
+// until 2026-12-03). It
+// starts as the words begin to show, so the line appears being typed (the
+// user, 2026-12-03, after a day of letting the line be read for 2 s first).
+// The words "users can trust" are in the page
 // throughout; the typing is drawn over them (data-shown). The page's clock
 // is stopped once the page has loaded and run by hand, so each step can be
 // caught and each wait measured to the millisecond.
@@ -567,9 +597,7 @@ test.describe("The footer heading's ending", () => {
       )
       .toBe(text);
 
-  test("types what a developer says, what a tester checks, then what users get", async ({
-    page,
-  }) => {
+  test("types what a tester checks, then what users get", async ({ page }) => {
     await page.clock.install();
     await page.goto("./");
     await pauseClock(page);
@@ -578,10 +606,10 @@ test.describe("The footer heading's ending", () => {
     await expect(ending(page)).not.toHaveAttribute("data-shown");
     await ending(page).scrollIntoViewIfNeeded();
     await inView(ending(page), 0.98);
-    // In view, the line stays as it is while it is read.
-    await page.clock.runFor(1900);
-    await expect(ending(page)).not.toHaveAttribute("data-shown");
-    await until(page, "works");
+    // It is being typed as it comes into view: the first letter at once,
+    // the clock still stopped.
+    await expect(ending(page)).toHaveAttribute("data-shown", "i");
+    await until(page, "is tested");
     // Typed in Wasabi, with the cursor after the letters, over its own
     // words, which turn clear meanwhile.
     await expect
@@ -600,11 +628,10 @@ test.describe("The footer heading's ending", () => {
         cursor: "solid",
         words: "rgba(0, 0, 0, 0)",
       });
-    await until(page, "is tested");
     await until(page, "users can trust");
-    // The last letter stays one keystroke (95 ms) before the cursor starts
+    // The last letter stays one keystroke (120 ms) before the cursor starts
     // to blink, and the clock is stopped, so it is moved on by hand.
-    await page.clock.runFor(100);
+    await page.clock.runFor(140);
     // Typed in full, the cursor blinks once at the end of the line and
     // stays off at the end of it, until the typing goes and the words stay:
     // no fade, no flash back on, and all of it within 5 s.
@@ -627,7 +654,7 @@ test.describe("The footer heading's ending", () => {
   });
 
   // The visitor coming back to the footer sees it again: each time the
-  // words come into view, 2 s later it types, and leaving puts the words
+  // words come into view it types, and leaving puts the words
   // back at once (the user, 2026-12-02: played once a visit, it read as
   // broken when he scrolled back down).
   test("plays again each time the footer is reached", async ({ page }) => {
@@ -636,20 +663,17 @@ test.describe("The footer heading's ending", () => {
     await pauseClock(page);
     await ending(page).scrollIntoViewIfNeeded();
     await inView(ending(page), 0.98);
-    await page.clock.runFor(2050);
-    await expect(ending(page)).toHaveAttribute("data-shown", "w");
+    await page.clock.runFor(1000);
+    await expect(ending(page)).toHaveAttribute("data-shown");
 
     // Up the page while it types: the words are back at once.
     await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
     await expect(ending(page)).not.toHaveAttribute("data-shown");
 
-    // Back down: the line as it is for 2 s, then typed from the start.
+    // Back down: typed again from the start.
     await ending(page).scrollIntoViewIfNeeded();
     await inView(ending(page), 0.98);
-    await page.clock.runFor(1900);
-    await expect(ending(page)).not.toHaveAttribute("data-shown");
-    await page.clock.runFor(150);
-    await expect(ending(page)).toHaveAttribute("data-shown", "w");
+    await expect(ending(page)).toHaveAttribute("data-shown", "i");
   });
 
   test("shows its words at once with reduced motion", async ({ page }) => {
@@ -660,10 +684,9 @@ test.describe("The footer heading's ending", () => {
 
     await ending(page).scrollIntoViewIfNeeded();
     await inView(ending(page), 0.98);
-    // Past the 2 s left to read the line, when the typing would begin. With
-    // the clock stopped there, a typing that ran against the setting would
-    // still be on screen while the check waits.
-    await page.clock.runFor(2050);
+    // A moment in, when a typing that ran against the setting would be on
+    // screen; with the clock stopped it could not end while the check waits.
+    await page.clock.runFor(300);
     await expect(ending(page)).not.toHaveAttribute("data-shown");
     await expect(ending(page)).toHaveCSS("color", "rgb(217, 228, 54)");
   });
