@@ -12,7 +12,7 @@
 
 | At a glance       |                                                                                                                                                                                 |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Automated tests   | 376 unit and component tests, 161 end-to-end tests run 274 times in Chrome (desktop and mobile) on every push, and 615 times in Safari (desktop, iPad, iPhone) every two months |
+| Automated tests   | 381 unit and component tests, 161 end-to-end tests run 274 times in Chrome (desktop and mobile) on every push, and 615 times in Safari (desktop, iPad, iPhone) every two months |
 | Coverage          | about 98%, with a 90% gate on the whole project and a floor every file must clear                                                                                               |
 | Lighthouse        | accessibility, best practices and SEO score 100, and CI fails below 95; performance is held by a budget on every push                                                           |
 | Accessibility     | 0 serious or critical axe violations, in the light and the dark theme                                                                                                           |
