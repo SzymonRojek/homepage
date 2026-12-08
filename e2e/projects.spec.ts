@@ -3,10 +3,13 @@ import { test, expect, themeSwitch } from "./fixtures";
 
 const TALENT = "Talent Outreach: job offers to the right candidates";
 const HOMEPAGE = "This website: built and tested like a real product";
-// The card's own heading; its case study keeps the project's name.
+// Each card's own heading; its case study keeps the project's full title.
+// Talent Outreach's is its name alone since 2026-12-08: the sentence under
+// it says what it does.
+const TALENT_CARD = "Talent Outreach";
 const HOMEPAGE_CARD = "Nothing ships unless every gate passes.";
 const cardHeading = (name: string) =>
-  name === HOMEPAGE ? HOMEPAGE_CARD : name;
+  name === HOMEPAGE ? HOMEPAGE_CARD : name === TALENT ? TALENT_CARD : name;
 
 // The colours of the two cards (src/core/App/theme.ts), as the browser
 // reports them. Each theme has its own since 2026-11-30: Plum Noir and the
@@ -31,7 +34,9 @@ const openCaseStudy = async (page: Page, name: string) => {
   await page
     .getByRole("list", { name: "Case studies" })
     .getByRole("listitem")
-    .filter({ has: page.getByRole("heading", { name: cardHeading(name) }) })
+    .filter({
+      has: page.getByRole("heading", { name: cardHeading(name), exact: true }),
+    })
     .getByRole("button", { name: "Case study" })
     .click();
   return page.getByRole("article", { name });
@@ -77,7 +82,7 @@ test.describe("Projects", () => {
     await expect(second).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   });
 
-  test("features Talent Outreach large on Plum Noir, the site on the olive beside it", async ({
+  test("features Talent Outreach across the row, the site on the olive under it", async ({
     page,
   }) => {
     const cards = page
@@ -108,24 +113,25 @@ test.describe("Projects", () => {
     await expect(tag).toHaveCSS("background-color", WHITE);
     await expect(tag).toHaveCSS("color", PLUM_NOIR);
     await expect(tag).toHaveCSS("text-transform", "none");
-    // An olive half circle in the featured card's top-right corner (Wasabi
-    // in the dark theme, and in the light one until 2026-12-08), and one
-    // of a deeper olive (#3D5510) in the site card's
-    // bottom-right corner (2026-11-30). Both are drawn in the card's own
-    // background, from its border box, so they run to the card's rounded
-    // outer edge: as a pseudo-element the circle was clipped inside the
-    // 2px border, and a strip of the card's colour showed round it as a
-    // line. A closed card's border is transparent for the same reason.
-    // 110px and 90px circles, 70px and 60px on phones.
+    // The two stand one under the other across the row since 2026-12-08
+    // (the user's pick "C"; side by side until then), at every width.
+    const featuredBox = (await featured.boundingBox())!;
+    const siteBox = (await site.boundingBox())!;
+    expect(siteBox.y).toBeGreaterThan(featuredBox.y + featuredBox.height);
+    expect(Math.round(siteBox.width)).toBe(Math.round(featuredBox.width));
+    // A circle of a deeper olive (#3D5510) in the site card's bottom-right
+    // corner (2026-11-30), drawn in the card's own background, from its
+    // border box, so it runs to the card's rounded outer edge: as a
+    // pseudo-element it was clipped inside the 2px border, and a strip of
+    // the card's colour showed round it as a line. A closed card's border
+    // is transparent for the same reason. 90px, 60px on phones. The
+    // featured card's circles lie under its screenshots' corners since
+    // 2026-12-08 (the tests of the screenshots check them).
     const TRANSPARENT = "rgba(0, 0, 0, 0)";
     for (const card of [featured, site]) {
       await expect(card).toHaveCSS("background-origin", "border-box");
       await expect(card).toHaveCSS("border-top-color", TRANSPARENT);
     }
-    await expect(featured).toHaveCSS(
-      "background-image",
-      /^radial-gradient\(.*rgb\(77, 107, 20\) (109|69)\.5px, rgba\(0, 0, 0, 0\) (110|70)px\)$/,
-    );
     await expect(site).toHaveCSS(
       "background-image",
       /^radial-gradient\(.*rgb\(61, 85, 16\) (89|59)\.5px, rgba\(0, 0, 0, 0\) (90|60)px\)$/,
@@ -297,7 +303,7 @@ test.describe("Projects", () => {
     const cards = page.getByRole("list", { name: "Case studies" });
 
     await expect(cards.getByRole("heading", { level: 3 })).toHaveText([
-      TALENT,
+      TALENT_CARD,
       HOMEPAGE_CARD,
     ]);
     await expect(cards.getByRole("button", { name: "Case study" })).toHaveCount(
@@ -333,12 +339,13 @@ test.describe("Projects", () => {
     const card = page
       .getByRole("list", { name: "Case studies" })
       .getByRole("listitem")
-      .filter({ has: page.getByRole("heading", { name: TALENT }) });
+      .filter({
+        has: page.getByRole("heading", { name: TALENT_CARD, exact: true }),
+      });
 
     await expect(card).not.toContainText("talent-outreach ·");
     const caseStudy = await openCaseStudy(page, TALENT);
     await expect(caseStudy).not.toContainText("talent-outreach ·");
-    await expect(card.locator("img")).toHaveCount(0);
     await expect(card.getByRole("link", { name: "Code" })).toHaveAttribute(
       "href",
       "https://github.com/SzymonRojek/talent-outreach",
@@ -351,6 +358,134 @@ test.describe("Projects", () => {
     await expect(card).toContainText(
       "Hosted free, so the first load wakes the server: about 30 seconds.",
     );
+  });
+
+  // The running app at the foot of the featured card (the user's pick "C",
+  // 2026-12-08): its dashboard on a desktop with the phone standing over
+  // its right edge, both in the page's theme, fetched only as they near the
+  // screen. Until then the card had no picture at all.
+  test("shows the running app on a desktop and a phone, in the page's theme @desktop", async ({
+    page,
+  }) => {
+    const cards = page.getByRole("list", { name: "Case studies" });
+    const featured = cards.getByRole("listitem").filter({
+      has: page.getByRole("heading", { name: TALENT_CARD, exact: true }),
+    });
+    const desktop = cards.getByRole("img", {
+      name: /^Talent Outreach's dashboard on a desktop: /,
+    });
+    const phone = cards.getByRole("img", {
+      name: "Talent Outreach's dashboard on a phone",
+    });
+
+    // The featured card's two pictures, and none on the site's card.
+    await expect(cards.getByRole("img")).toHaveCount(2);
+    await expect(featured.getByRole("img")).toHaveCount(2);
+    for (const image of [desktop, phone]) {
+      await expect(image).toHaveAttribute("loading", "lazy");
+    }
+    await expect(desktop).toHaveAttribute("src", /talentOutreachDesktopLight/);
+    await expect(phone).toHaveAttribute("src", /talentOutreachPhoneLight/);
+
+    // Both arrive once the card is in view.
+    await phone.scrollIntoViewIfNeeded();
+    for (const image of [desktop, phone]) {
+      await expect
+        .poll(() =>
+          image.evaluate((element: HTMLImageElement) => element.naturalWidth),
+        )
+        .toBeGreaterThan(0);
+    }
+    // The phone stands over the desktop's right edge, and the desktop runs
+    // off the card's foot, cut by it.
+    const card = (await featured.boundingBox())!;
+    const onDesktop = (await desktop.boundingBox())!;
+    const onPhone = (await phone.boundingBox())!;
+    expect(onPhone.x).toBeLessThan(onDesktop.x + onDesktop.width);
+    expect(onPhone.x + onPhone.width).toBeGreaterThan(
+      onDesktop.x + onDesktop.width,
+    );
+    expect(onDesktop.y + onDesktop.height).toBeGreaterThan(
+      card.y + card.height,
+    );
+
+    // Two olive circles under the pictures' corners, as under the hero's
+    // photo (the user, 2026-12-08): a large one centred on the phone's
+    // top-right corner and a small one on the desktop's top-left, drawn by
+    // the stage, so the card's own background has none.
+    await expect(featured).toHaveCSS("background-image", "none");
+    const circles = await phone.locator("..").evaluate((stage) =>
+      ["::before", "::after"].map((pseudo) => {
+        const style = getComputedStyle(stage, pseudo);
+        const box = stage.getBoundingClientRect();
+        return {
+          x: box.x + parseFloat(style.left),
+          y: box.y + parseFloat(style.top),
+          size: parseFloat(style.width),
+          colour: style.backgroundColor,
+        };
+      }),
+    );
+    const [underPhone, underDesktop] = circles;
+    expect(underPhone.colour).toBe(OLIVE);
+    expect(underDesktop.colour).toBe(OLIVE);
+    expect(Math.abs(underPhone.x - (onPhone.x + onPhone.width))).toBeLessThan(
+      2,
+    );
+    expect(Math.abs(underPhone.y - onPhone.y)).toBeLessThan(2);
+    expect(Math.abs(underDesktop.x - onDesktop.x)).toBeLessThan(2);
+    expect(Math.abs(underDesktop.y - onDesktop.y)).toBeLessThan(2);
+    expect(underPhone.size).toBeGreaterThan(underDesktop.size * 2);
+    // Neither reaches the card's edge, where a strip of the card's colour
+    // would show round it.
+    expect(underPhone.x + underPhone.size / 2).toBeLessThan(
+      card.x + card.width - 2,
+    );
+    expect(underDesktop.x - underDesktop.size / 2).toBeGreaterThan(card.x + 2);
+
+    // A dark visitor sees the app in its dark theme.
+    await themeSwitch(page).click();
+    await expect(desktop).toHaveAttribute("src", /talentOutreachDesktopDark/);
+    await expect(phone).toHaveAttribute("src", /talentOutreachPhoneDark/);
+  });
+
+  // On a phone the desktop screenshot could not be read, so the phone one
+  // stands alone, as a window beside the numbers, under the sentence (the
+  // first version put it last, small and centred, which the user did not
+  // like).
+  test("shows the app on a phone alone, beside the numbers, in the page's theme @mobile", async ({
+    page,
+  }) => {
+    const cards = page.getByRole("list", { name: "Case studies" });
+    const phone = cards.getByRole("img", {
+      name: "Talent Outreach's dashboard on a phone",
+    });
+    const numbers = cards.getByRole("list", { name: /in numbers$/ });
+    const featured = cards.getByRole("listitem").filter({
+      has: page.getByRole("heading", { name: TALENT_CARD, exact: true }),
+    });
+
+    await expect(cards.getByRole("img")).toHaveCount(1);
+    // The card's own olive circle, 70px, back in its top-right corner.
+    await expect(featured).toHaveCSS(
+      "background-image",
+      /^radial-gradient\(.*rgb\(77, 107, 20\) 69\.5px, rgba\(0, 0, 0, 0\) 70px\)$/,
+    );
+    const onPhone = (await phone.boundingBox())!;
+    const beside = (await numbers.boundingBox())!;
+    expect(onPhone.x + onPhone.width).toBeLessThan(beside.x);
+    expect(onPhone.y).toBeLessThan(beside.y + beside.height);
+    expect(beside.y).toBeLessThan(onPhone.y + onPhone.height);
+    await expect(phone).toHaveAttribute("src", /talentOutreachPhoneLight/);
+    await phone.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() =>
+        phone.evaluate((element: HTMLImageElement) => element.naturalWidth),
+      )
+      .toBeGreaterThan(0);
+
+    await themeSwitch(page).click();
+    await expect(phone).toHaveAttribute("src", /talentOutreachPhoneDark/);
   });
 
   test("opens one case study at a time and closes it @smoke", async ({

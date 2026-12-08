@@ -329,6 +329,9 @@ export const themeLight = {
       linkBorder: "rgba(30, 18, 24, 0.6)",
       linkHover: "rgba(30, 18, 24, 0.06)",
       linkHoverBorder: colorNames.ink,
+      // The hairline round the app's screenshots, so the app's own pale
+      // page parts from the card (since 2026-12-08).
+      screenEdge: "rgba(30, 18, 24, 0.14)",
     },
     // "Let’s talk" under the pointer: Plum Noir with white words (18.2:1).
     ctaHover: { background: colorNames.ink, text: colorNames.white },
@@ -450,6 +453,7 @@ export const themeDark: typeof themeLight = {
       linkBorder: colorNames.onDarkControlBorder,
       linkHover: colorNames.onDarkControl,
       linkHoverBorder: colorNames.white,
+      screenEdge: "rgba(255, 255, 255, 0.16)",
     },
     // "Let’s talk" under the pointer: white with black words (21:1), the
     // footer button's resting look. Plum Noir would vanish on this theme's

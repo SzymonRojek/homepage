@@ -150,20 +150,19 @@ export const OtherList = styled.ul`
 
 export const OtherItem = styled.li``;
 
-// The case-study cards: two side by side, one column on tablets and phones.
-// The featured project large on the left, the other card beside it; one
-// column up to tablets.
+// The case-study cards, one under the other across the row: the featured
+// project first, over the app's screenshots, then the site with its gates
+// (since 2026-12-08, the user's pick "C"; until then the two stood side by
+// side, the featured one about 1.45 times the other's width).
 export const Cards = styled.ul`
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-  align-items: stretch;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   margin: 0 0 24px;
   padding: 0;
   list-style: none;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
-    grid-template-columns: 1fr;
     gap: 16px;
     margin-bottom: 16px;
   }
