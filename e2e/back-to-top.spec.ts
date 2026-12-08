@@ -202,6 +202,6 @@ test.describe("Back to top", () => {
       "background-color",
       "rgb(217, 228, 54)",
     );
-    await expect(backToTop(page)).toHaveCSS("color", "rgb(20, 14, 18)");
+    await expect(backToTop(page)).toHaveCSS("color", "rgb(34, 22, 29)");
   });
 });

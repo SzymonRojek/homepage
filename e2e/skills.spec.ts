@@ -66,7 +66,7 @@ test.describe("Skills & learning", () => {
     const learning = skills
       .getByRole("list", { name: "Courses and certifications" })
       .locator("..");
-    await expect(learning).toHaveCSS("background-color", "rgb(241, 237, 240)");
+    await expect(learning).toHaveCSS("background-color", "rgb(237, 230, 234)");
     await expect(learning).toHaveCSS("border-top-width", "1px");
     await expect(learning).toHaveCSS("border-top-left-radius", "24px");
   });
@@ -181,7 +181,7 @@ test.describe("Skills & learning", () => {
     // A tag: quiet words on a soft fill of its own, with round corners.
     await expect(tools.last()).toHaveCSS(
       "background-color",
-      "rgb(241, 237, 240)",
+      "rgb(237, 230, 234)",
     );
     await expect(tools.last()).toHaveCSS("color", "rgb(87, 72, 80)");
     await expect(tools.last()).toHaveCSS("border-top-left-radius", "14px");

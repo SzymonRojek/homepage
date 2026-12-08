@@ -11,11 +11,14 @@ interface Featured {
 }
 
 // The two cards are the reference page's two large coloured cards: the
-// featured one Plum Noir, with white text, Wasabi buttons and a Wasabi half
-// circle in its top-right corner; the other the testing block (the olive,
+// featured one on its own colours (colors.featured: the bands' light plum
+// with Plum Noir words and olive buttons in the light theme since
+// 2026-12-08, Plum Noir with white and Wasabi until then; the card colour
+// with white and Wasabi in the dark theme), with a half circle of its
+// accent in its top-right corner; the other the testing block (the olive,
 // Wasabi in the dark theme), with a half circle of the other shade in its
 // bottom-right corner (both 2026-11-30). An open card's border turns to its
-// accent: Wasabi on the plum card, Plum Noir on the other.
+// accent: the featured card's own, Plum Noir on the other.
 //
 // Each circle is part of the card's background, not a layer of its own,
 // so it runs right to the card's rounded outer edge: as a pseudo-element it
@@ -73,20 +76,20 @@ export const Card = styled.li<{ $expanded: boolean } & Featured>`
   ${({ theme, $featured, $expanded }) =>
     $featured &&
     css`
-      color: ${theme.colors.brand.text};
-      background-color: ${theme.colors.brand.background};
+      color: ${theme.colors.featured.text};
+      background-color: ${theme.colors.featured.background};
       background-image: ${cornerCircle(
-        theme.colors.brand.accent,
+        theme.colors.featured.accent,
         110,
         "calc(100% - 40px)",
         "20px",
       )};
-      border-color: ${$expanded ? theme.colors.brand.accent : "transparent"};
+      border-color: ${$expanded ? theme.colors.featured.accent : "transparent"};
 
       /* Smaller on phones, clear of the project's name. */
       @media (max-width: ${theme.breakpoints.mobileMax}px) {
         background-image: ${cornerCircle(
-          theme.colors.brand.accent,
+          theme.colors.featured.accent,
           70,
           "calc(100% - 18px)",
           "6px",
@@ -98,7 +101,7 @@ export const Card = styled.li<{ $expanded: boolean } & Featured>`
       }
 
       *:focus-visible {
-        outline-color: ${theme.colors.brand.accent};
+        outline-color: ${theme.colors.featured.accent};
       }
     `}
 
@@ -108,8 +111,9 @@ export const Card = styled.li<{ $expanded: boolean } & Featured>`
 `;
 
 // What kind of project it is, as a small rounded label, as the reference
-// page labels its headings: a see-through white one on the blue card, a
-// white one with navy words on the mint card.
+// page labels its headings: the featured card's own label (white with
+// Plum Noir words in the light theme, a see-through white in the dark one),
+// a white one with Plum Noir words on the testing card.
 export const Tag = styled.p<Featured>`
   align-self: flex-start;
   margin: 0 0 16px;
@@ -117,9 +121,9 @@ export const Tag = styled.p<Featured>`
   font-size: 14px;
   line-height: 1.75;
   color: ${({ theme, $featured }) =>
-    $featured ? theme.colors.brand.text : theme.colors.brand.onLight};
+    $featured ? theme.colors.featured.onLabel : theme.colors.brand.onLight};
   background: ${({ theme, $featured }) =>
-    $featured ? theme.colors.brand.control : theme.colors.brand.text};
+    $featured ? theme.colors.featured.label : theme.colors.brand.text};
   border-radius: 12px;
 `;
 
@@ -131,7 +135,7 @@ export const Name = styled.h3<Featured>`
   font-weight: 600;
   line-height: 1.25;
   color: ${({ theme, $featured }) =>
-    $featured ? theme.colors.brand.text : theme.colors.qa.onBlock};
+    $featured ? theme.colors.featured.text : theme.colors.qa.onBlock};
   text-wrap: balance;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
@@ -145,7 +149,7 @@ export const Teaser = styled.p<Featured>`
   font-size: ${({ $featured }) => ($featured ? "18px" : "16px")};
   line-height: 1.6;
   color: ${({ theme, $featured }) =>
-    $featured ? theme.colors.brand.text : "inherit"};
+    $featured ? theme.colors.featured.text : "inherit"};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
     font-size: 16px;
@@ -164,7 +168,7 @@ export const Facts = styled.ul<Featured>`
   list-style: none;
   font-size: 16px;
   color: ${({ theme, $featured }) =>
-    $featured ? theme.colors.brand.text : theme.colors.qa.onBlock};
+    $featured ? theme.colors.featured.text : theme.colors.qa.onBlock};
 
   li::before {
     /* Decorative: the empty alt keeps screen readers from saying "tick". */
@@ -173,7 +177,7 @@ export const Facts = styled.ul<Featured>`
     margin-right: 8px;
     font-weight: 700;
     color: ${({ theme, $featured }) =>
-      $featured ? theme.colors.brand.accent : theme.colors.qa.onBlock};
+      $featured ? theme.colors.featured.accent : theme.colors.qa.onBlock};
   }
 `;
 
@@ -189,7 +193,7 @@ export const DemoNote = styled.p<Featured>`
   font-size: 15px;
   line-height: 1.6;
   color: ${({ theme, $featured }) =>
-    $featured ? theme.colors.brand.muted : theme.colors.qa.onBlock};
+    $featured ? theme.colors.featured.muted : theme.colors.qa.onBlock};
 `;
 
 export const Actions = styled.div`
@@ -215,10 +219,10 @@ export const Actions = styled.div`
   }
 `;
 
-// Each card's buttons take its own colours. On the plum card the main
-// button is Wasabi with dark words and the links are outlined in white; on
-// the testing card the main button is the plum card's colour with white
-// words and the link is white with a Plum Noir edge.
+// Each card's buttons take its own colours. On the featured card the main
+// button is its accent and the links are outlined in its text colour; on
+// the testing card the main button is Plum Noir with white words and the
+// link is white with a Plum Noir edge.
 export const ToggleButton = styled(Button)<Featured>`
   transition:
     background-color 0.2s ease-in,
@@ -227,22 +231,29 @@ export const ToggleButton = styled(Button)<Featured>`
   ${({ theme, $featured }) =>
     $featured
       ? css`
-          color: ${theme.colors.brand.onAccent};
-          background: ${theme.colors.brand.accent};
+          color: ${theme.colors.featured.onAccent};
+          background: ${theme.colors.featured.accent};
+
+          &:hover {
+            color: ${theme.colors.featured.onHover};
+            background: ${theme.colors.featured.hover};
+          }
         `
       : css`
           color: ${theme.colors.brand.text};
           background: ${theme.colors.brand.background};
+
+          &:hover {
+            color: ${theme.colors.brand.onLight};
+            background: ${theme.colors.brand.text};
+          }
         `}
 
-  /* Under the pointer both turn white with Plum Noir words (18.2:1), a
-     clear change on the plum card, the olive and Wasabi alike (the user,
-     2026-11-30: until then the plum button kept its colour in the light
-     theme and Wasabi only lightened a shade). */
-  &:hover {
-    color: ${({ theme }) => theme.colors.brand.onLight};
-    background: ${({ theme }) => theme.colors.brand.text};
-  }
+  /* Under the pointer each turns a clear step away (the user, 2026-11-30:
+     until then the plum button kept its colour in the light theme and
+     Wasabi only lightened a shade): the testing card's white with Plum Noir
+     words (18.2:1); the featured card's Plum Noir with white words in the
+     light theme, white with Plum Noir words in the dark one. */
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
@@ -253,13 +264,13 @@ export const SmallLink = styled(SecondaryButtonLink)<Featured>`
   ${({ theme, $featured }) =>
     $featured
       ? css`
-          color: ${theme.colors.brand.text};
+          color: ${theme.colors.featured.text};
           background: transparent;
-          border-color: ${theme.colors.brand.controlBorder};
+          border-color: ${theme.colors.featured.linkBorder};
 
           &:hover {
-            background: ${theme.colors.brand.control};
-            border-color: ${theme.colors.brand.text};
+            background: ${theme.colors.featured.linkHover};
+            border-color: ${theme.colors.featured.linkHoverBorder};
           }
         `
       : css`

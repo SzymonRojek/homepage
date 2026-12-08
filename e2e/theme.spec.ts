@@ -91,17 +91,18 @@ test.describe("with a light OS theme", () => {
         ).filter(({ name }) => name),
       );
 
-    // Light: the plum-tinted hero (#F1EDF0), then the off-white page
-    // (#FAF9FA) and the bands take turns around the one strong band, How I
-    // use AI in Plum Noir (#1E1218), down to the Plum Noir footer.
-    await expect.poll(heroBand).toBe("rgb(241, 237, 240)");
+    // Light: the plum-tinted hero (#EDE6EA), then the off-white page
+    // (#FAF9FA) and the bands take turns around How I use AI on a pale
+    // Wasabi (#EAF0C2; Plum Noir until 2026-12-08), all light, down to the
+    // Plum Noir footer, the one dark block.
+    await expect.poll(heroBand).toBe("rgb(237, 230, 234)");
     await expect.poll(backgrounds).toEqual([
       { name: "How I test", color: "rgb(250, 249, 250)" },
-      { name: "How I use AI", color: "rgb(30, 18, 24)" },
+      { name: "How I use AI", color: "rgb(234, 240, 194)" },
       { name: "Projects", color: "rgb(250, 249, 250)" },
-      { name: "Experience", color: "rgb(241, 237, 240)" },
+      { name: "Experience", color: "rgb(237, 230, 234)" },
       { name: "Skills & learning", color: "rgb(250, 249, 250)" },
-      { name: "References", color: "rgb(241, 237, 240)" },
+      { name: "References", color: "rgb(237, 230, 234)" },
     ]);
     const light = await backgrounds();
     await expect(footer).toHaveCSS("background-color", "rgb(30, 18, 24)");
@@ -111,23 +112,24 @@ test.describe("with a light OS theme", () => {
     // Read once the page has finished turning dark, not mid-change.
     await expect(page.locator("body")).toHaveCSS(
       "background-color",
-      "rgb(20, 14, 18)",
+      "rgb(34, 22, 29)",
     );
-    // Dark: the page is plum black (#140E12), its bands one step up
-    // (#22171E), How I use AI a plum of its own (#2B1C25), and the footer a
-    // step under the page (#0D080B): since 2026-11-30 it is no longer the
-    // same in both themes.
-    await expect.poll(heroBand).toBe("rgb(34, 23, 30)");
+    // Dark: the page is a dark plum (#22161D), its bands one step up
+    // (#30232B), How I use AI a plum of its own (#3A2933), and the footer
+    // Plum Noir (#1E1218), as in the light theme: the same in both themes
+    // again since 2026-12-07, when the dark one was lifted a step (its
+    // footer had been #0D080B, near black).
+    await expect.poll(heroBand).toBe("rgb(48, 35, 43)");
     await expect.poll(backgrounds).toEqual([
-      { name: "How I test", color: "rgb(20, 14, 18)" },
-      { name: "How I use AI", color: "rgb(43, 28, 37)" },
-      { name: "Projects", color: "rgb(20, 14, 18)" },
-      { name: "Experience", color: "rgb(34, 23, 30)" },
-      { name: "Skills & learning", color: "rgb(20, 14, 18)" },
-      { name: "References", color: "rgb(34, 23, 30)" },
+      { name: "How I test", color: "rgb(34, 22, 29)" },
+      { name: "How I use AI", color: "rgb(58, 41, 51)" },
+      { name: "Projects", color: "rgb(34, 22, 29)" },
+      { name: "Experience", color: "rgb(48, 35, 43)" },
+      { name: "Skills & learning", color: "rgb(34, 22, 29)" },
+      { name: "References", color: "rgb(48, 35, 43)" },
     ]);
     const dark = await backgrounds();
-    await expect(footer).toHaveCSS("background-color", "rgb(13, 8, 11)");
+    await expect(footer).toHaveCSS("background-color", "rgb(30, 18, 24)");
 
     // The user's firm rule, whatever the colours are: no section between
     // the hero and the footer looks the same in both themes.
@@ -256,7 +258,7 @@ test.describe("with a light OS theme", () => {
     // Read once the page has finished turning dark, not mid-change.
     await expect(page.locator("body")).toHaveCSS(
       "background-color",
-      "rgb(20, 14, 18)",
+      "rgb(34, 22, 29)",
     );
     for (const [index, { wave, band, shape }] of waves.entries()) {
       await expect.poll(band).not.toBe(lightBands[index]);
@@ -416,6 +418,6 @@ test("opens the new theme as a circle from the switch @chromium", async ({
   await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
-    "rgb(20, 14, 18)",
+    "rgb(34, 22, 29)",
   );
 });

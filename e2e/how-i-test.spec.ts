@@ -197,7 +197,7 @@ test.describe("How I test in a row", () => {
     await themeSwitch(page).click();
     await expect(page.locator("body")).toHaveCSS(
       "background-color",
-      "rgb(20, 14, 18)",
+      "rgb(34, 22, 29)",
     );
     await expect(reconciliation).toHaveCSS(
       "border-top-color",
@@ -205,7 +205,7 @@ test.describe("How I test in a row", () => {
     );
     await expect(reconciliation).toHaveCSS(
       "background-image",
-      "linear-gradient(rgb(46, 32, 41), rgb(40, 27, 35))",
+      "linear-gradient(rgb(63, 47, 57), rgb(57, 42, 51))",
     );
   });
 

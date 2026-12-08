@@ -660,15 +660,15 @@ test.describe("Navigation in the dark theme", () => {
     await scrollBy(page, 800);
     await scrollBy(page, -150);
 
-    // The card colour (#2E2029), a little see-through, with the theme's
+    // The card colour (#3F2F39), a little see-through, with the theme's
     // near-white words (#F7F4F6).
-    await expect(bar).toHaveCSS("background-color", "rgba(46, 32, 41, 0.94)");
+    await expect(bar).toHaveCSS("background-color", "rgba(63, 47, 57, 0.94)");
     await expect(bar).toHaveCSS("color", "rgb(247, 244, 246)");
-    // The strongest band it floats over is How I use AI, #2B1C25 in this
+    // The strongest band it floats over is How I use AI, #3A2933 in this
     // theme: a different colour, so the bar stands out.
     await expect(page.getByRole("region", { name: "How I use AI" })).toHaveCSS(
       "background-color",
-      "rgb(43, 28, 37)",
+      "rgb(58, 41, 51)",
     );
   });
 
@@ -715,13 +715,13 @@ test.describe("Navigation in the dark theme", () => {
         }),
       )
       .toEqual({ top: 0, grid: true });
-    // Down, then a little back up: it returns filled (#2E2029), solid, with
+    // Down, then a little back up: it returns filled (#3F2F39), solid, with
     // its shadow.
     await scrollBy(page, 800);
     await scrollBy(page, -150);
     await expect(bar).toBeInViewport();
     await expect(bar).not.toHaveCSS("box-shadow", "none");
-    await expect(bar).toHaveCSS("background-color", "rgb(46, 32, 41)");
+    await expect(bar).toHaveCSS("background-color", "rgb(63, 47, 57)");
   });
 });
 

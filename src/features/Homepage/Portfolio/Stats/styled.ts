@@ -1,8 +1,8 @@
 import styled from "styled-components";
 
 // A few numbers, large, with what they count under each: in a row, wrapping
-// in a narrow card. Mint on the dark-blue card, navy on the mint one, the
-// same in both themes, as the cards are.
+// in a narrow card. In the featured card's accent on it (the olive in the
+// light theme, Wasabi in the dark), and its words on the testing card.
 export const List = styled.ul<{ $featured: boolean }>`
   display: flex;
   flex-wrap: wrap;
@@ -25,14 +25,14 @@ export const List = styled.ul<{ $featured: boolean }>`
     line-height: 1.15;
     letter-spacing: -0.01em;
     color: ${({ theme, $featured }) =>
-      $featured ? theme.colors.brand.accent : theme.colors.qa.onBlock};
+      $featured ? theme.colors.featured.accent : theme.colors.qa.onBlock};
   }
 
   span {
     margin-top: 2px;
     font-size: 16px;
     color: ${({ theme, $featured }) =>
-      $featured ? theme.colors.brand.text : theme.colors.qa.onBlock};
+      $featured ? theme.colors.featured.text : theme.colors.qa.onBlock};
   }
 
   /* While counting, the number on screen is drawn over the real one, which
@@ -49,7 +49,7 @@ export const List = styled.ul<{ $featured: boolean }>`
     top: 0;
     left: 0;
     color: ${({ theme, $featured }) =>
-      $featured ? theme.colors.brand.accent : theme.colors.qa.onBlock};
+      $featured ? theme.colors.featured.accent : theme.colors.qa.onBlock};
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {

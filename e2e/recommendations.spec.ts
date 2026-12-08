@@ -374,7 +374,7 @@ test.describe("Recommendations", () => {
     // the title's marked words in the olive, with no marker behind them.
     await expect(references(page)).toHaveCSS(
       "background-color",
-      "rgb(241, 237, 240)",
+      "rgb(237, 230, 234)",
     );
     await expect(sushant).toHaveCSS("background-color", "rgb(255, 255, 255)");
     await expect(sushant).toHaveCSS("border-top-left-radius", "24px");
@@ -392,9 +392,9 @@ test.describe("Recommendations", () => {
     // see-through Wasabi marker, and Wasabi for the title's words.
     await expect(references(page)).toHaveCSS(
       "background-color",
-      "rgb(34, 23, 30)",
+      "rgb(48, 35, 43)",
     );
-    await expect(sushant).toHaveCSS("background-color", "rgb(46, 32, 41)");
+    await expect(sushant).toHaveCSS("background-color", "rgb(63, 47, 57)");
     await expect(sushant).toHaveCSS("border-top-width", "0px");
     await expect(marked).toHaveCSS("color", "rgb(217, 228, 54)");
     await expect(name).toHaveCSS("color", "rgb(247, 244, 246)");
