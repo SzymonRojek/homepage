@@ -13,11 +13,6 @@ import {
   StoryTitle,
   StoryText,
   Pipeline,
-  Track,
-  TrackLine,
-  TrackFill,
-  TrackPoint,
-  TrackDot,
   Rail,
   RailDot,
   RailPoint,
@@ -99,10 +94,10 @@ export const HowITest = () => {
   const toggle = (index: number) =>
     setChosen(index === open && !inARow ? null : index);
 
-  // The track over the stages (since 2026-12-02): a line with a point for
-  // each stage and a dot that travels along it as the page scrolls, over
-  // the row, or down the left margin in a column. Decoration: the order of
-  // the page gives the stages' order.
+  // The track beside the stages, in a column alone (since 2026-12-02; over
+  // the row too until 2026-12-07): a line down the left margin with a point
+  // for each stage and a dot that travels along it as the page scrolls. Decoration: the order of the page gives
+  // the stages' order.
   const pipeline = useRef<HTMLDivElement>(null);
   useStageTrack(pipeline, inARow);
 
@@ -122,20 +117,7 @@ export const HowITest = () => {
         </StoryText>
       </Story>
       <Pipeline ref={pipeline} data-settled={settled}>
-        <Track data-track aria-hidden="true">
-          <TrackLine />
-          <TrackFill />
-          {stages.map(({ title }, index) => (
-            <TrackPoint
-              key={title}
-              data-step={index}
-              data-testid="stage-point"
-              style={{ left: `${(index / (stages.length - 1)) * 100}%` }}
-            />
-          ))}
-          <TrackDot />
-        </Track>
-        <Rail aria-hidden="true">
+        <Rail data-rail aria-hidden="true">
           <RailDot />
         </Rail>
         {stages.map(
