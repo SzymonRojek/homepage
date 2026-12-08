@@ -2,8 +2,9 @@ import styled, { css } from "styled-components";
 import { BandSection } from "../Section";
 import { StoryTitle } from "../HowITest/styled";
 
-// The second section since 2026-11-27, under How I test: white in the light
-// theme, the deep brand green in the dark one. It follows a band, so
+// The second section since 2026-11-27, under How I test: a pale Wasabi in
+// the light theme (since 2026-12-08; Plum Noir until then), a plum a step
+// up from the page in the dark one. It follows a band, so
 // ".section-band + &" already closes the gap and the two meet edge to edge.
 // Its colours come from theme.colors.ai.
 export const Block = styled(BandSection)`
@@ -15,9 +16,9 @@ export const Heading = styled(StoryTitle)`
   max-width: 13em;
   color: ${({ theme }) => theme.colors.ai.text};
 
-  /* "mine" on a block of mint with navy letters, like "green" in the hero:
-     the brand blue of the other big lines' marked words would vanish on
-     this band. */
+  /* "mine" on a block of the accent, like "green" in the hero: the olive
+     with white letters in the light theme, Wasabi with dark ones in the
+     dark. */
   em {
     display: inline-block;
     padding: 0 0.2em;

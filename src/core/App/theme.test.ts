@@ -119,8 +119,41 @@ describe("the page's bands", () => {
     expect(colors.heroBand).not.toBe(colors.storyBand);
   });
 
+  // The References band dips into the footer along a wave, which has to
+  // show: a Plum Noir footer under the old dark band (#22171E) was only
+  // 1.05:1, different colours and still one block to the eye.
   it.each(themes)("part References from the %s footer", (_name, { colors }) => {
-    expect(colors.quoteBand).not.toBe(colors.brand.dark);
+    expect(contrast(colors.quoteBand, colors.brand.dark)).toBeGreaterThan(1.15);
+  });
+
+  // Each block of the dark theme has to read as one against its
+  // neighbours. Until 2026-12-07 the page and its bands were 1.10:1 apart.
+  it("step the dark bands visibly off the dark page", () => {
+    const { colors } = themeDark;
+
+    expect(
+      contrast(colors.heroBand, colors.site.background),
+    ).toBeGreaterThanOrEqual(1.15);
+    expect(
+      contrast(colors.aiBand, colors.site.background),
+    ).toBeGreaterThanOrEqual(1.25);
+  });
+});
+
+describe("the footer", () => {
+  // Plum Noir in both themes since 2026-12-07 (the user): in the dark theme
+  // it had been a step under the page, #0D080B, which read as black.
+  it("is the same Plum Noir in both themes", () => {
+    expect(themeDark.colors.brand.dark).toBe(themeLight.colors.brand.dark);
+    expect(themeLight.colors.brand.dark).toBe(themeLight.colors.textPrimary);
+  });
+
+  it("stays the dark theme's darkest block, under its page", () => {
+    const { colors } = themeDark;
+
+    expect(luminance(colors.brand.dark)).toBeLessThan(
+      luminance(colors.site.background),
+    );
   });
 });
 
@@ -145,14 +178,50 @@ describe("the two themes", () => {
     expect(themeDark.colors.terminal).toEqual(themeLight.colors.terminal);
   });
 
-  // Plum Noir + Wasabi (2026-11-30): on a dark block the accent is Wasabi
-  // in both themes, since the light theme's olive is only 2.97:1 on Plum
-  // Noir; on the page, the accent is each theme's own.
-  it("put Wasabi on the dark blocks of both themes", () => {
+  // Plum Noir + Wasabi (2026-11-30): on the footer, Plum Noir in both
+  // themes, the accent is Wasabi, since the light theme's olive is only
+  // 2.97:1 there; on the page, the accent is each theme's own. How I use AI
+  // and the featured card are light in the light theme since 2026-12-08, so
+  // they take the page's accent.
+  it("put Wasabi on the footer of both themes, and the page's accent elsewhere", () => {
     expect(themeLight.colors.brand.accent).toBe(themeDark.colors.brand.accent);
-    expect(themeLight.colors.ai.accent).toBe(themeDark.colors.ai.accent);
     expect(themeLight.colors.brand.accent).not.toBe(themeLight.colors.primary);
     expect(themeDark.colors.brand.accent).toBe(themeDark.colors.primary);
+    for (const { colors } of [themeLight, themeDark]) {
+      expect(colors.ai.accent).toBe(colors.primary);
+      expect(colors.featured.accent).toBe(colors.primary);
+    }
+  });
+
+  // The user, 2026-12-08: no dark block among the light theme's sections,
+  // only the footer, and the sections still part from one another. How I
+  // use AI had been Plum Noir and the featured card too.
+  it("keep every light section light, the footer the one dark block", () => {
+    const { colors } = themeLight;
+    const blocks = [
+      colors.heroBand,
+      colors.storyBand,
+      colors.aiBand,
+      colors.cardBand,
+      colors.quoteBand,
+      colors.featured.background,
+    ];
+
+    for (const block of blocks) {
+      expect(contrast(colors.textPrimary, block)).toBeGreaterThan(12);
+    }
+    // The footer: dark, white words on it.
+    expect(contrast(colors.brand.text, colors.brand.dark)).toBeGreaterThan(12);
+    // Three tones: the page, the plum bands and How I use AI's own.
+    expect(
+      new Set([colors.site.background, colors.heroBand, colors.aiBand]).size,
+    ).toBe(3);
+    expect(
+      contrast(colors.heroBand, colors.site.background),
+    ).toBeGreaterThanOrEqual(1.15);
+    expect(
+      contrast(colors.aiBand, colors.site.background),
+    ).toBeGreaterThanOrEqual(1.1);
   });
 
   // One accent per theme on the page: the links, the main buttons, the
@@ -262,6 +331,14 @@ const below = (minimum: number, pairs: Pair[]) =>
 // Text at body sizes, and what it sits on.
 const textPairs = ({ colors }: Theme): Pair[] => {
   const { ai, brand, dev, qa, story, terminal } = colors;
+  // The label may be see-through: what shows is the card under it, and its
+  // words pass on the card alone as well as on white.
+  const featured = {
+    ...colors.featured,
+    labelOnCard: colors.featured.label.startsWith("#")
+      ? colors.featured.label
+      : colors.featured.background,
+  };
   const surfaces: [string, string][] = [
     ["the page", colors.site.background],
     ["the hero", colors.heroBand],
@@ -327,11 +404,23 @@ const textPairs = ({ colors }: Theme): Pair[] => {
     ["How I use AI, the marked word", ai.onAccent, ai.accent],
     ["How I use AI, what the agent does", ai.quiet, colors.aiBand],
     ["How I use AI, the word Me", ai.accent, colors.aiBand],
-    ["text on the featured card", brand.text, brand.background],
+    ["text on the featured card", featured.text, featured.background],
+    ["muted text on the featured card", featured.muted, featured.background],
+    [
+      "the accent as text on the featured card",
+      featured.accent,
+      featured.background,
+    ],
+    ["the featured card's main button", featured.onAccent, featured.accent],
+    [
+      "the featured card's main button under the pointer",
+      featured.onHover,
+      featured.hover,
+    ],
+    ["the featured card's label", featured.onLabel, featured.labelOnCard],
+    ["the testing card's main button", brand.text, brand.background],
     ["text on the footer", brand.text, brand.dark],
-    ["muted text on the featured card", brand.muted, brand.background],
     ["muted text on the footer", brand.muted, brand.dark],
-    ["the accent as text on the featured card", brand.accent, brand.background],
     ["the accent as text on the footer", brand.accent, brand.dark],
     ["an accent button", brand.onAccent, brand.accent],
     ["words on a white button or label", brand.onLight, brand.text],

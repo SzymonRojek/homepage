@@ -111,7 +111,7 @@ describe("HowITest", () => {
     });
   });
 
-  it("draws a track over the stages, and a small drawing on each, for the eye alone", () => {
+  it("draws a track beside the stages, and a small drawing on each, for the eye alone", () => {
     atWidth(true);
     renderHowITest();
 
@@ -120,9 +120,9 @@ describe("HowITest", () => {
     // point marked unreached.
     const section = screen.getByRole("region", { name: "How I test" });
     const points = section.querySelectorAll("[data-step]");
-    // A point per stage on the line over the row, and one per card beside
-    // the line down a column; each layout shows its own.
-    expect(points).toHaveLength(stageTitles.length * 2);
+    // A point per card, beside the line down the column; since 2026-12-07
+    // there is no line over the row.
+    expect(points).toHaveLength(stageTitles.length);
     for (const point of points) {
       expect(point.closest("[aria-hidden='true']")).not.toBeNull();
     }

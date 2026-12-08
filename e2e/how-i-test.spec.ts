@@ -197,7 +197,7 @@ test.describe("How I test in a row", () => {
     await themeSwitch(page).click();
     await expect(page.locator("body")).toHaveCSS(
       "background-color",
-      "rgb(20, 14, 18)",
+      "rgb(34, 22, 29)",
     );
     await expect(reconciliation).toHaveCSS(
       "border-top-color",
@@ -205,7 +205,7 @@ test.describe("How I test in a row", () => {
     );
     await expect(reconciliation).toHaveCSS(
       "background-image",
-      "linear-gradient(rgb(46, 32, 41), rgb(40, 27, 35))",
+      "linear-gradient(rgb(63, 47, 57), rgb(57, 42, 51))",
     );
   });
 
@@ -376,10 +376,10 @@ for (const width of [360, 375, 390, 412, 430, 600, 767]) {
   });
 }
 
-// The track over the stages (since 2026-12-02): a point per stage on a line,
-// lit as a dot that follows the scroll reaches it. Each layout shows its own
-// four points (over the row, or down the margin beside a column), so only
-// the visible ones count.
+// The track beside the stages (since 2026-12-02): a point per stage on a
+// line down the left margin, lit as a dot that follows the scroll reaches
+// it. Beside the column alone since 2026-12-07 (the user): the line over
+// the row of four went, so only the visible points count.
 const points = (page: Page) =>
   section(page).getByTestId("stage-point").filter({ visible: true });
 const lit = (page: Page) => () =>
@@ -396,22 +396,24 @@ const firstStageAt = async (page: Page, fromTop: number) => {
   }, fromTop);
 };
 
-test.describe("The track over the stages", () => {
-  test("lights each stage's point as the dot reaches it, over the row @desktop", async ({
+test.describe("The track beside the stages", () => {
+  test("draws no track over the row of four, and one beside a tablet's column @desktop", async ({
     page,
   }) => {
     await page.goto("./");
 
-    // Low in the window, the dot waits at the first stage.
-    await firstStageAt(page, 880);
+    await firstStageAt(page, 400);
+    await expect(stage(page, "Static SQL audit")).toBeInViewport();
+    await expect(points(page)).toHaveCount(0);
+    // A tablet's column, the widest one: the cards stack, and the line
+    // comes back, in the 32px margin.
+    await page.setViewportSize({ width: 991, height: 900 });
+    await firstStageAt(page, 400);
     await expect(points(page)).toHaveCount(4);
-    await expect.poll(lit(page)).toEqual(["true", "false", "false", "false"]);
-    // Under a third of the way down the window, it has crossed all four.
-    await firstStageAt(page, 150);
-    await expect.poll(lit(page)).toEqual(["true", "true", "true", "true"]);
-    // Back down, and it goes back with the scroll.
-    await firstStageAt(page, 880);
-    await expect.poll(lit(page)).toEqual(["true", "false", "false", "false"]);
+    const card = await stage(page, "Static SQL audit").boundingBox();
+    const point = await points(page).first().boundingBox();
+    expect(point!.x + point!.width).toBeLessThanOrEqual(card!.x);
+    expect(point!.x).toBeGreaterThanOrEqual(0);
   });
 
   test("runs down the margin beside the cards, following the reading line @mobile", async ({
@@ -438,7 +440,7 @@ test.describe("The track over the stages", () => {
     await expect.poll(lit(page)).toEqual(["true", "true", "true", "true"]);
   });
 
-  test("stands full, every point lit, with reduced motion", async ({
+  test("stands full, every point lit, with reduced motion @mobile", async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });

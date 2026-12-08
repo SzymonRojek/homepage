@@ -88,11 +88,11 @@ export const StoryText = styled.div`
 `;
 
 // The method under the story: a pipeline of four stages, "00" to "03",
-// joined by the track, as an accordion (the user's brief, 2026-12-01). Each
-// stage holds its heading, with its button, and its details. From 992px the
-// buttons stand in a row and the details of all four share one cell under
-// it; below that each stage is one card in a column, and its details open
-// inside it.
+// joined in a column by the track, as an accordion (the user's brief,
+// 2026-12-01). Each stage holds its heading, with its button, and its
+// details. From 992px the buttons stand in a row and the details of all
+// four share one cell under it; below that each stage is one card in a
+// column, and its details open inside it.
 const stageGap = 32;
 // A stage's face: lit at the top, a step darker at its foot. Drawn across
 // the whole border box: from the padding box (the default) the gradient
@@ -110,6 +110,8 @@ const inARow = (theme: DefaultTheme) =>
   `(min-width: ${theme.breakpoints.tabletVerticalMax + 1}px)`;
 const inAColumn = (theme: DefaultTheme) =>
   `(max-width: ${theme.breakpoints.tabletVerticalMax}px)`;
+const onAPhone = (theme: DefaultTheme) =>
+  `(max-width: ${theme.breakpoints.mobileMax}px)`;
 
 export const Pipeline = styled.div`
   position: relative;
@@ -166,7 +168,9 @@ export const Stage = styled.div`
 
 // The stage's heading, holding its button. The arrows that stood between
 // the stages (→ in a row, ↓ in a column) gave way on 2026-12-02 to the
-// track, whose line says the same.
+// track, whose line says the same; since 2026-12-07 the track runs beside
+// the column alone, and the row of four has neither: the numbers 00 to 03
+// give the order.
 export const StageHeading = styled.h3`
   grid-row: 1;
   display: flex;
@@ -306,14 +310,15 @@ export const StageButton = styled.button`
 `;
 
 // The track (since 2026-12-02, the user's pick from a mock-up of
-// proposals, "proposal 2"): a line with a point for each stage and a dot
-// that travels along it as the page scrolls (useStageTrack). In a row it
-// runs over the cards, in the room above them, from the first card's middle
-// to the last one's; in a column it runs down the left margin, the points
-// beside each card's middle. The dot and the line's filled part follow
-// --track-p, through transforms alone, so nothing around them moves; each
-// point lights as the dot reaches it (data-lit). Without it (the build's
-// copy, reduced motion) the track is full and every point lit.
+// proposals, "proposal 2"), beside the column of cards alone since
+// 2026-12-07, at the user's word: a line ran over the row of four too until
+// then. A line down the left margin, a point beside each card's middle, and
+// a dot that travels along it as the page scrolls (useStageTrack). The dot
+// and the line's filled part follow --track-p, through transforms alone, so
+// nothing around them moves; each point lights as the dot reaches it
+// (data-lit). Without it (the build's copy, reduced motion) the track is
+// full and every point lit.
+
 const trackColours = css`
   --line: ${({ theme }) => theme.colors.story.line};
   --lit: ${({ theme }) => theme.colors.story.accent};
@@ -340,84 +345,17 @@ const point = css`
   }
 `;
 
-const dot = css`
-  position: absolute;
-  background: var(--lit);
-  border: 3px solid var(--ground);
-  border-radius: 50%;
-`;
-
-export const Track = styled.div`
-  ${trackColours}
-  position: absolute;
-  top: -32px;
-  left: calc((100% - ${3 * stageGap}px) / 8);
-  right: calc((100% - ${3 * stageGap}px) / 8);
-  height: 12px;
-  pointer-events: none;
-
-  @media ${({ theme }) => inAColumn(theme)} {
-    display: none;
-  }
-
-  @media (forced-colors: active) {
-    display: none;
-  }
-`;
-
-export const TrackLine = styled.span`
-  position: absolute;
-  top: 5px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: var(--line);
-  border-radius: 1px;
-`;
-
-export const TrackFill = styled(TrackLine)`
-  background: var(--lit);
-  transform: scaleX(var(--track-p, 1));
-  transform-origin: left;
-`;
-
-export const TrackPoint = styled.span`
-  ${point}
-  position: absolute;
-  top: 1px;
-  margin-left: -5px;
-`;
-
-// At the line's end until the script places it (--dot-from, --dot-x), in
-// pixels: Safari before 16 has no container units to give it a share.
-export const TrackDot = styled.span`
-  ${dot}
-  top: -3px;
-  left: calc(var(--dot-from, 100%) - 9px);
-  width: 18px;
-  height: 18px;
-  transform: translateX(var(--dot-x, 0px));
-`;
-
-// The column's line, down the left margin: 16px on phones, 32px on
-// tablets, so it runs in the middle of it.
-const railX = css`
-  left: -17px;
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    left: -9px;
-  }
-`;
-
+// The line, in the middle of the left margin: 32px on tablets, 16px on
+// phones.
 export const Rail = styled.span`
   ${trackColours}
   display: none;
 
   @media ${({ theme }) => inAColumn(theme)} {
-    ${railX}
     display: block;
     position: absolute;
     top: var(--rail-top, 72px);
+    left: -17px;
     width: 2px;
     height: var(--rail-length, calc(100% - 144px));
     background: var(--line);
@@ -435,23 +373,30 @@ export const Rail = styled.span`
     }
   }
 
+  @media ${({ theme }) => onAPhone(theme)} {
+    left: -9px;
+  }
+
   @media (forced-colors: active) {
     display: none;
   }
 `;
 
-// At the line's end until the script places it (--dot-from, --dot-y).
+// At the line's end until the script places it (--dot-from, --dot-y), in
+// pixels: Safari before 16 has no container units to give it a share.
 export const RailDot = styled.span`
-  ${dot}
+  position: absolute;
   top: calc(var(--dot-from, 100%) - 7px);
   left: -6px;
   width: 14px;
   height: 14px;
-  border-width: 2px;
+  background: var(--lit);
+  border: 2px solid var(--ground);
+  border-radius: 50%;
   transform: translateY(var(--dot-y, 0px));
 `;
 
-// A stage's point on the column's line, beside the card's middle.
+// A stage's point on the line, beside the card's middle.
 export const RailPoint = styled.span`
   ${trackColours}
   display: none;
@@ -463,10 +408,10 @@ export const RailPoint = styled.span`
     top: 50%;
     left: -21px;
     margin-top: -5px;
+  }
 
-    @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-      left: -13px;
-    }
+  @media ${({ theme }) => onAPhone(theme)} {
+    left: -13px;
   }
 
   @media (forced-colors: active) {

@@ -15,8 +15,11 @@ const WHITE = "rgb(255, 255, 255)";
 const PLUM_NOIR = "rgb(30, 18, 24)";
 const OLIVE = "rgb(77, 107, 20)";
 const WASABI = "rgb(217, 228, 54)";
-const NIGHT = "rgb(20, 14, 18)";
-const NIGHT_CARD = "rgb(46, 32, 41)";
+// The light bands' plum, the featured card's colour in the light theme
+// since 2026-12-08.
+const BAND = "rgb(237, 230, 234)";
+const NIGHT = "rgb(34, 22, 29)";
+const NIGHT_CARD = "rgb(63, 47, 57)";
 
 // Experience and story cards are articles too, so case studies are looked for
 // inside the Projects section only.
@@ -66,7 +69,7 @@ test.describe("Projects", () => {
     );
 
     // Dark: the theme's near-white ink and Wasabi itself, which reads on the
-    // plum black.
+    // dark plum page.
     await themeSwitch(page).click();
     await expect(first).toHaveCSS("color", "rgb(247, 244, 246)");
     await expect(second).toHaveCSS("color", WASABI);
@@ -85,10 +88,12 @@ test.describe("Projects", () => {
     const site = cards.filter({ hasText: HOMEPAGE_CARD });
 
     await expect(cards.first()).toContainText("Full-stack app");
-    await expect(featured).toHaveCSS("background-color", PLUM_NOIR);
+    // The featured card is light in the light theme since 2026-12-08 (it
+    // was Plum Noir): the bands' plum with Plum Noir words.
+    await expect(featured).toHaveCSS("background-color", BAND);
     await expect(featured.getByRole("heading", { level: 3 })).toHaveCSS(
       "color",
-      WHITE,
+      PLUM_NOIR,
     );
     await expect(site).toContainText("The site you're on");
     await expect(site).toHaveCSS("background-color", OLIVE);
@@ -103,7 +108,8 @@ test.describe("Projects", () => {
     await expect(tag).toHaveCSS("background-color", WHITE);
     await expect(tag).toHaveCSS("color", PLUM_NOIR);
     await expect(tag).toHaveCSS("text-transform", "none");
-    // A Wasabi half circle in the featured card's top-right corner, and one
+    // An olive half circle in the featured card's top-right corner (Wasabi
+    // in the dark theme, and in the light one until 2026-12-08), and one
     // of a deeper olive (#3D5510) in the site card's
     // bottom-right corner (2026-11-30). Both are drawn in the card's own
     // background, from its border box, so they run to the card's rounded
@@ -118,7 +124,7 @@ test.describe("Projects", () => {
     }
     await expect(featured).toHaveCSS(
       "background-image",
-      /^radial-gradient\(.*rgb\(217, 228, 54\) (109|69)\.5px, rgba\(0, 0, 0, 0\) (110|70)px\)$/,
+      /^radial-gradient\(.*rgb\(77, 107, 20\) (109|69)\.5px, rgba\(0, 0, 0, 0\) (110|70)px\)$/,
     );
     await expect(site).toHaveCSS(
       "background-image",
@@ -136,11 +142,13 @@ test.describe("Projects", () => {
     });
   });
 
-  // Both "Case study" buttons turn white with Plum Noir words under the
-  // pointer, in both themes: a clear change on every card (the user,
-  // 2026-11-30; until then the site card's button did not change at all in
-  // the light theme, and Wasabi only lightened a shade).
-  test("the Case study buttons turn white under the pointer @desktop", async ({
+  // Each "Case study" button turns a clear step away under the pointer, in
+  // both themes (the user, 2026-11-30; until then the site card's button
+  // did not change at all in the light theme, and Wasabi only lightened a
+  // shade): white with Plum Noir words, but for the light featured card's
+  // olive button, which turns Plum Noir with white words (since 2026-12-08,
+  // when that card went light and white would have barely shown on it).
+  test("the Case study buttons turn a clear step away under the pointer @desktop", async ({
     page,
   }) => {
     const cards = page
@@ -156,20 +164,27 @@ test.describe("Projects", () => {
         .getByRole("button", { name: "Case study" }),
     ];
 
-    const turnWhite = async () => {
-      for (const toggle of toggles) {
-        await expect(toggle).not.toHaveCSS("background-color", WHITE);
+    const turnTo = async (looks: [background: string, text: string][]) => {
+      for (const [index, toggle] of toggles.entries()) {
+        const [background, text] = looks[index];
+        await expect(toggle).not.toHaveCSS("background-color", background);
         await toggle.hover();
-        await expect(toggle).toHaveCSS("background-color", WHITE);
-        await expect(toggle).toHaveCSS("color", PLUM_NOIR);
+        await expect(toggle).toHaveCSS("background-color", background);
+        await expect(toggle).toHaveCSS("color", text);
         await page.mouse.move(0, 0);
       }
     };
 
-    await turnWhite();
+    await turnTo([
+      [PLUM_NOIR, WHITE],
+      [WHITE, PLUM_NOIR],
+    ]);
     await themeSwitch(page).click();
     await expect(page.locator("body")).toHaveCSS("background-color", NIGHT);
-    await turnWhite();
+    await turnTo([
+      [WHITE, PLUM_NOIR],
+      [WHITE, PLUM_NOIR],
+    ]);
   });
 
   test("gives each card buttons in its own colours, in both themes", async ({
@@ -183,23 +198,32 @@ test.describe("Projects", () => {
     const site = cards.filter({ hasText: HOMEPAGE_CARD });
 
     // Each theme has its own dark block and ink since 2026-11-30: the
-    // featured card's colour, which the site card's button takes, and the
-    // words on the white "Code" link.
-    const look = async (block: string, ink: string) => {
-      // On the plum card: Wasabi with plum-black words, and the links
-      // outlined in white on the card itself.
+    // colour the site card's button takes, and the words on the white
+    // "Code" link. The featured card has its own colours (since
+    // 2026-12-08): its accent button, and its links outlined in its words'
+    // colour.
+    const look = async (
+      featuredLook: {
+        accent: string;
+        onAccent: string;
+        words: string;
+        edge: string;
+      },
+      block: string,
+      ink: string,
+    ) => {
       const featuredToggle = featured.getByRole("button", {
         name: "Case study",
       });
-      await expect(featuredToggle).toHaveCSS("background-color", WASABI);
-      await expect(featuredToggle).toHaveCSS("color", NIGHT);
+      await expect(featuredToggle).toHaveCSS(
+        "background-color",
+        featuredLook.accent,
+      );
+      await expect(featuredToggle).toHaveCSS("color", featuredLook.onAccent);
       const demo = featured.getByRole("link", { name: "Demo" });
       await expect(demo).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-      await expect(demo).toHaveCSS("color", WHITE);
-      await expect(demo).toHaveCSS(
-        "border-top-color",
-        "rgba(255, 255, 255, 0.6)",
-      );
+      await expect(demo).toHaveCSS("color", featuredLook.words);
+      await expect(demo).toHaveCSS("border-top-color", featuredLook.edge);
       // On the accent card: the plum card's colour with white words, and
       // the link white with Plum Noir words and edge (brand.onLight).
       const siteToggle = site.getByRole("button", { name: "Case study" });
@@ -211,12 +235,34 @@ test.describe("Projects", () => {
       await expect(code).toHaveCSS("border-top-color", ink);
     };
 
-    await look(PLUM_NOIR, PLUM_NOIR);
+    // Light: an olive button with white words on the light card, the links
+    // outlined in Plum Noir.
+    await look(
+      {
+        accent: OLIVE,
+        onAccent: WHITE,
+        words: PLUM_NOIR,
+        edge: "rgba(30, 18, 24, 0.6)",
+      },
+      PLUM_NOIR,
+      PLUM_NOIR,
+    );
     await themeSwitch(page).click();
     await expect(page.locator("body")).toHaveCSS("background-color", NIGHT);
     await expect(featured).toHaveCSS("background-color", NIGHT_CARD);
     await expect(site).toHaveCSS("background-color", WASABI);
-    await look(NIGHT_CARD, PLUM_NOIR);
+    // Dark: Wasabi with the page's colour on the card colour, the links
+    // outlined in white.
+    await look(
+      {
+        accent: WASABI,
+        onAccent: NIGHT,
+        words: WHITE,
+        edge: "rgba(255, 255, 255, 0.6)",
+      },
+      NIGHT_CARD,
+      PLUM_NOIR,
+    );
   });
 
   test("an open card wears its accent as a border, and only that card", async ({
@@ -230,15 +276,15 @@ test.describe("Projects", () => {
     const site = cards.filter({ hasText: HOMEPAGE_CARD });
 
     // Closed, a card's border is transparent, so it shows no edge and its
-    // corner circle runs to the rim. Open, it is Wasabi on the plum card
-    // and Plum Noir on the olive one.
+    // corner circle runs to the rim. Open, it is the olive on the featured
+    // card (Wasabi in the dark theme) and Plum Noir on the olive one.
     const none = "rgba(0, 0, 0, 0)";
     await expect(featured).toHaveCSS("border-top-width", "2px");
     await expect(featured).toHaveCSS("border-top-color", none);
     await expect(site).toHaveCSS("border-top-color", none);
 
     await featured.getByRole("button", { name: "Case study" }).click();
-    await expect(featured).toHaveCSS("border-top-color", WASABI);
+    await expect(featured).toHaveCSS("border-top-color", OLIVE);
     await expect(site).toHaveCSS("border-top-color", none);
 
     // Only one is open at a time, so the first card's border goes back.
@@ -619,8 +665,8 @@ test.describe("Projects", () => {
         .filter({ hasText: "Playwright + axe" })
         .getByText(", about 2 minutes"),
     ).toBeAttached();
-    // The numbers on the plum card are Wasabi.
-    await expect(firstNumber).toHaveCSS("color", WASABI);
+    // The numbers on the featured card are its accent: the olive here.
+    await expect(firstNumber).toHaveCSS("color", OLIVE);
   });
 
   test("renders without loading or error states", async ({ page }) => {

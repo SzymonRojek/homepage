@@ -64,7 +64,7 @@ test.describe("Experience", () => {
 
     await expect(experience).toHaveCSS(
       "background-color",
-      "rgb(241, 237, 240)",
+      "rgb(237, 230, 234)",
     );
     // A rule only parts one job from the next, so the first has none above.
     await expect(experience.getByRole("article").first()).toHaveCSS(
