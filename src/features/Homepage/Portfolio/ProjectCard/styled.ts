@@ -1,8 +1,11 @@
-import styled, { css } from "styled-components";
+import styled, { css, type DefaultTheme } from "styled-components";
 import a from "color-alpha";
 import { Button, SecondaryButtonLink } from "../../ButtonLink";
 import { cornerCircle } from "../../Section";
 import GitHub from "../../Footer/SocialIcons/icons/github.svg?react";
+import { List as GatesList, Wrapper as GatesWrapper } from "../Gates/styled";
+import { Stage } from "../Screens/styled";
+import { List as StatsList } from "../Stats/styled";
 import ChevronDown from "./chevron.svg?react";
 import ArrowUpRight from "./external.svg?react";
 
@@ -27,7 +30,18 @@ interface Featured {
 // same reason a closed card's border is transparent: its background shows
 // through it, circle included (cornerCircle, in Section).
 
-export const Card = styled.li<{ $expanded: boolean } & Featured>`
+// How a card lays out on wide screens, since the two cards stand one under
+// the other across the row (2026-12-08, the user's pick "C"; side by side
+// until then): the featured card's words in two columns over the app's
+// screenshots ("showcase"), the site's card its words beside its CI gates
+// ("gates"), or one column ("plain"). Tablets take the wide layouts too
+// (the user, 2026-12-08: from 992px for a few hours), a little narrower;
+// below them every card is one column.
+export type CardLayout = "showcase" | "gates" | "plain";
+
+export const Card = styled.li<
+  { $expanded: boolean; $layout: CardLayout } & Featured
+>`
   /* The buttons below lay out by the card's own width, not the screen's. */
   container-type: inline-size;
   position: relative;
@@ -105,8 +119,240 @@ export const Card = styled.li<{ $expanded: boolean } & Featured>`
       }
     `}
 
+  ${({ theme, $layout }) => $layout === "showcase" && showcase(theme)}
+  ${({ theme, $layout }) => $layout === "gates" && gatesBeside(theme)}
+
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
     padding: 24px;
+  }
+`;
+
+const wide = (theme: DefaultTheme) =>
+  `(min-width: ${theme.breakpoints.mobileMax + 1}px)`;
+
+// Tablets held upright, 768 to 991px: the wide layouts, made to fit.
+const tablet = (theme: DefaultTheme) =>
+  `(min-width: ${theme.breakpoints.mobileMax + 1}px) and (max-width: ${
+    theme.breakpoints.tabletVerticalMax
+  }px)`;
+
+// The featured card over its screenshots: the name and its sentence on the
+// left with the numbers on the right, the buttons under them with the
+// hosting's warning on the right, then the app across the card. Its accent
+// circle leaves the card's top-right corner for the corner of the phone
+// screenshot, drawn by the stage (Screens/styled.ts), so the card's own
+// background has none. On phones the card is one column but for the phone
+// screenshot beside the numbers, and the circle is back in its top-right
+// corner, as before 2026-12-08: the first version left the screenshot last,
+// small and centred, after a long run of words and buttons, which the user
+// did not like.
+const showcase = (theme: DefaultTheme) => css`
+  background-image: none;
+
+  @media (max-width: ${theme.breakpoints.mobileMax}px) {
+    display: grid;
+    grid-template-columns: 132px minmax(0, 1fr);
+    grid-template-areas:
+      "tag tag"
+      "name name"
+      "teaser teaser"
+      "screens stats"
+      "note note"
+      "actions actions";
+    column-gap: 20px;
+    background-image: ${cornerCircle(
+      theme.colors.featured.accent,
+      70,
+      "calc(100% - 18px)",
+      "6px",
+    )};
+
+    ${Tag} {
+      grid-area: tag;
+      justify-self: start;
+    }
+
+    ${Name} {
+      grid-area: name;
+    }
+
+    ${Teaser} {
+      grid-area: teaser;
+    }
+
+    ${Stage} {
+      grid-area: screens;
+    }
+
+    ${StatsList} {
+      grid-area: stats;
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-self: center;
+      gap: 14px;
+      margin-top: 24px;
+    }
+
+    ${DemoNote} {
+      grid-area: note;
+    }
+
+    ${Actions} {
+      grid-area: actions;
+      padding-top: 20px;
+    }
+  }
+
+  @media (forced-colors: active) {
+    background-image: none;
+  }
+
+  @media ${wide(theme)} {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "tag stats"
+      "name stats"
+      "teaser stats"
+      "actions note"
+      "screens screens";
+    column-gap: 48px;
+
+    ${Tag} {
+      grid-area: tag;
+      justify-self: start;
+    }
+
+    ${Name} {
+      grid-area: name;
+    }
+
+    ${Teaser} {
+      grid-area: teaser;
+    }
+
+    ${StatsList} {
+      grid-area: stats;
+      align-self: end;
+      margin: 0;
+    }
+
+    ${Actions} {
+      grid-area: actions;
+      align-self: end;
+    }
+
+    ${DemoNote} {
+      grid-area: note;
+      align-self: end;
+      justify-self: end;
+      max-width: 330px;
+      padding-top: 28px;
+      text-align: right;
+    }
+
+    ${Stage} {
+      grid-area: screens;
+    }
+  }
+
+  /* Three numbers in a row would leave the sentence a column of about
+     220px beside them, so on an upright tablet they stand one under the
+     other on the right, and the hosting's warning, with no room beside the
+     buttons, goes under the sentence, which brings the two columns to
+     about the same height. */
+  @media ${tablet(theme)} {
+    grid-template-areas:
+      "tag stats"
+      "name stats"
+      "teaser stats"
+      "note stats"
+      "actions actions"
+      "screens screens";
+    /* Any height the numbers need beyond the words goes under the
+       warning, over the buttons, never between the words. */
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 32px;
+
+    ${StatsList} {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      gap: 12px;
+
+      strong {
+        font-size: 40px;
+      }
+    }
+
+    ${DemoNote} {
+      justify-self: start;
+      max-width: none;
+      padding-top: 20px;
+      text-align: left;
+    }
+
+    ${Actions} {
+      padding-top: 20px;
+    }
+  }
+`;
+
+// The site's card: its label, its sentence and its buttons on the left,
+// the CI gates beside them, in two columns where they fit (read down the
+// first, then the second, in the pipeline's order).
+const gatesBeside = (theme: DefaultTheme) => css`
+  @media ${wide(theme)} {
+    display: grid;
+    grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "tag gates"
+      "name gates"
+      "actions gates";
+    column-gap: 48px;
+
+    ${Tag} {
+      grid-area: tag;
+      justify-self: start;
+    }
+
+    ${Name} {
+      grid-area: name;
+    }
+
+    ${Actions} {
+      grid-area: actions;
+      align-self: end;
+    }
+
+    ${GatesWrapper} {
+      grid-area: gates;
+      margin-top: 0;
+    }
+  }
+
+  /* On an upright tablet the gates take three fifths, so their names keep
+     to a line or two, and the sentence a step smaller. */
+  @media ${tablet(theme)} {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: 32px;
+
+    ${Name} {
+      font-size: 24px;
+    }
+  }
+
+  @media (min-width: ${theme.breakpoints.tabletHorizontalMax + 1}px) {
+    ${GatesList} {
+      display: block;
+      columns: 2;
+      column-gap: 32px;
+
+      & > li {
+        break-inside: avoid;
+        margin-bottom: 8px;
+      }
+    }
   }
 `;
 
@@ -201,7 +447,8 @@ export const Actions = styled.div`
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  /* At the bottom of the card, so both cards end their buttons level. */
+  /* At the foot of the card's words (the two cards ended their buttons
+     level here while they stood side by side, until 2026-12-08). */
   margin-top: auto;
   padding-top: 28px;
 

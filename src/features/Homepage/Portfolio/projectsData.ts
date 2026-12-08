@@ -1,5 +1,13 @@
 import { githubUserName } from "./githubUserName";
 import { siteGates, sitePipeline } from "./pipelineData";
+import talentDesktopLight from "./screenshots/talentOutreachDesktopLight.webp";
+import talentDesktopLight820 from "./screenshots/talentOutreachDesktopLight820.webp";
+import talentDesktopDark from "./screenshots/talentOutreachDesktopDark.webp";
+import talentDesktopDark820 from "./screenshots/talentOutreachDesktopDark820.webp";
+import talentPhoneLight from "./screenshots/talentOutreachPhoneLight.webp";
+import talentPhoneLight420 from "./screenshots/talentOutreachPhoneLight420.webp";
+import talentPhoneDark from "./screenshots/talentOutreachPhoneDark.webp";
+import talentPhoneDark420 from "./screenshots/talentOutreachPhoneDark420.webp";
 
 export type ProjectCategory = "Testing" | "Other";
 
@@ -83,6 +91,25 @@ export interface Stat {
   label: string;
 }
 
+// One screenshot at two widths: the large one for 2x screens, the small one
+// for the rest.
+export interface Shot {
+  src: string;
+  small: string;
+}
+
+// The running app, as the card shows it: the same screen on a desktop and on
+// a phone, each in the app's light and dark theme, so the card shows the
+// pair that matches the page's theme. Taken from the live demo (how, in
+// .claude/rules/page-design.md): take them again when the app's screens
+// change, and keep the alt texts true to what they show.
+export interface Screens {
+  desktopAlt: string;
+  phoneAlt: string;
+  light: { desktop: Shot; phone: Shot };
+  dark: { desktop: Shot; phone: Shot };
+}
+
 export interface Project {
   title: string;
   // GitHub repository name under githubUserName.
@@ -98,8 +125,9 @@ export interface Project {
   // card: what it is, how it's tested, how quality is guarded. The full story
   // opens on click.
   teaser?: string;
-  // The card's heading, when it says more than the project's name (the case
-  // study keeps the name). The card then shows no sentence under it.
+  // The card's heading, when it differs from the project's full title (the
+  // case study keeps the title): a sentence of its own, with no sentence
+  // under it unless the project has a teaser, or the name alone.
   cardTitle?: string;
   facts?: string[];
   // In place of the facts: the CI gates the project passes, ticked one by
@@ -111,9 +139,11 @@ export interface Project {
   stats?: Stat[];
   // A short line over the name: what kind of project it is.
   tag?: string;
-  // The one project shown large, on the dark blue; the others sit beside it
-  // as white cards.
+  // The one project shown large, across the row, with the other one under
+  // it (since 2026-12-08; side by side until then).
   featured?: boolean;
+  // Screenshots of the running app, at the foot of the featured card.
+  screens?: Screens;
   caseStudy?: CaseStudy;
 }
 
@@ -518,7 +548,26 @@ export const projects: Project[] = [
     demoNote:
       "Hosted free, so the first load wakes the server: about 30 seconds.",
     tag: "Full-stack app",
+    // The name alone: the sentence under it says what it does, which the
+    // full title said a second time (2026-12-08).
+    cardTitle: "Talent Outreach",
     featured: true,
+    // The demo's dashboard, taken on 2026-12-08 at 1280 × 800 and on a
+    // 390 × 844 phone, both at 2x, in the app's light and dark theme.
+    screens: {
+      desktopAlt:
+        "Talent Outreach's dashboard on a desktop: 12 candidates, 8 open to offers and 3 job offers sent, with the recent job offers and the newest candidates",
+      // On phones it stands alone, so it says whose dashboard it is.
+      phoneAlt: "Talent Outreach's dashboard on a phone",
+      light: {
+        desktop: { src: talentDesktopLight, small: talentDesktopLight820 },
+        phone: { src: talentPhoneLight, small: talentPhoneLight420 },
+      },
+      dark: {
+        desktop: { src: talentDesktopDark, small: talentDesktopDark820 },
+        phone: { src: talentPhoneDark, small: talentPhoneDark420 },
+      },
+    },
     teaser:
       "Job offers to the right candidates: matched by role and budget, personalised, and skipping anyone contacted in the last 14 days.",
     // Counted on origin/main of talent-outreach on 16 October 2026: 144

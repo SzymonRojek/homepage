@@ -1,6 +1,7 @@
 import { withNewTab } from "../../../../common/newTab";
 import { repoUrl, type Project } from "../projectsData";
 import { Gates } from "../Gates";
+import { Screens } from "../Screens";
 import { Stats } from "../Stats";
 import {
   Card,
@@ -15,6 +16,7 @@ import {
   Chevron,
   ExternalIcon,
   GitHubIcon,
+  type CardLayout,
 } from "./styled";
 
 interface ProjectCardProps {
@@ -25,8 +27,9 @@ interface ProjectCardProps {
 
 // A short card that only points to the project: what kind it is, the name,
 // one sentence and a few facts (or numbers, or the CI gates it passes). The
-// featured project's card is large and dark blue, the other one mint beside
-// it. The full case study opens below
+// featured project's card comes first, across the row, over screenshots of
+// the app; the other one, on the testing colour, under it. The full case
+// study opens below
 // the cards: its button keeps one label, and the chevron (with aria-expanded)
 // shows whether it is open. The two links leave the site, marked with an
 // arrow and the GitHub mark, and their names say they open a new tab.
@@ -44,6 +47,7 @@ export const ProjectCard = ({
     stats,
     tag,
     featured,
+    screens,
   },
   expanded,
   onToggle,
@@ -57,9 +61,10 @@ export const ProjectCard = ({
   // A card with its own heading says it there; under the project's name the
   // sentence falls back to the description.
   const sentence = cardTitle ? teaser : (teaser ?? description);
+  const layout: CardLayout = screens ? "showcase" : gates ? "gates" : "plain";
 
   return (
-    <Card $expanded={expanded} $featured={$featured}>
+    <Card $expanded={expanded} $featured={$featured} $layout={layout}>
       {tag && <Tag $featured={$featured}>{tag}</Tag>}
       <Name $featured={$featured}>{cardTitle ?? title}</Name>
       {sentence && <Teaser $featured={$featured}>{sentence}</Teaser>}
@@ -110,6 +115,7 @@ export const ProjectCard = ({
           Code
         </SmallLink>
       </Actions>
+      {screens && <Screens screens={screens} />}
     </Card>
   );
 };

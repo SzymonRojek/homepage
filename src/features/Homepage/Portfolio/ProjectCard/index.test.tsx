@@ -111,6 +111,46 @@ describe("ProjectCard", () => {
     expect(screen.queryByText("A longer description.")).toBeNull();
   });
 
+  it("can carry the name alone as its heading, with its sentence under it", () => {
+    renderCard({
+      title: "Talent Outreach: job offers",
+      cardTitle: "Talent Outreach",
+    });
+
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Talent Outreach" }),
+    ).toBeVisible();
+    expect(
+      screen.getByText("Job offers to the right candidates."),
+    ).toBeVisible();
+  });
+
+  // The app itself, last in the card: a screen reader meets the words and
+  // the buttons first, then the pictures.
+  it("shows the app's screenshots after its buttons when it has them", () => {
+    const shot = { src: "shot.webp", small: "shot-small.webp" };
+    renderCard({
+      featured: true,
+      screens: {
+        desktopAlt: "The dashboard on a desktop",
+        phoneAlt: "The dashboard on a phone",
+        light: { desktop: shot, phone: shot },
+        dark: { desktop: shot, phone: shot },
+      },
+    });
+
+    const images = screen.getAllByRole("img");
+    expect(images.map((image) => image.getAttribute("alt"))).toEqual([
+      "The dashboard on a desktop",
+      "The dashboard on a phone",
+    ]);
+    const code = screen.getByRole("link", { name: /^Code/ });
+    expect(
+      code.compareDocumentPosition(images[0]) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("falls back to the description without a teaser", () => {
     renderCard({ teaser: undefined, facts: undefined });
 

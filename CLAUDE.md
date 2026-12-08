@@ -115,6 +115,7 @@ src/
       pipelineData.ts         # CONTENT: this site's CI checks, shown in its own tester lens
       projectViewSlice.ts     # the open case study and the side to scroll to, read from #case-study-<repo>[-tester|-developer]
       Projects/, ProjectCard/, CaseStudy/, Story/, Pipeline/, FlowDiagram/
+      Screens/                # the running app on the featured card: desktop + phone screenshots in the page's theme (screenshots/ holds the files)
 scripts/
   prerender.ts                # after vite build: writes the page, its CSS, the JSON-LD and the content security policy into dist/index.html
   e2e-summary.ts              # a Playwright JSON report in a few lines; exits 1 if anything failed

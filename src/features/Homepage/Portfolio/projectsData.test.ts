@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { projectsHeadline } from "./projectsData";
+import { projects, projectsHeadline } from "./projectsData";
 
 describe("projectsHeadline", () => {
   it("reads as two sentences: built first, then tested", () => {
@@ -26,5 +26,43 @@ describe("projectsHeadline", () => {
     for (const { text } of projectsHeadline) {
       expect(text).not.toMatch(/\.$/);
     }
+  });
+});
+
+describe("Talent Outreach's card", () => {
+  const talent = projects.find(({ repo }) => repo === "talent-outreach")!;
+
+  // The name alone: its sentence says what it does (2026-12-08).
+  it("is headed by the name alone, its full title kept for the case study", () => {
+    expect(talent.cardTitle).toBe("Talent Outreach");
+    expect(talent.title).toMatch(/^Talent Outreach: /);
+    expect(talent.teaser).toBeTruthy();
+  });
+
+  it("shows the app on a desktop and a phone, in each theme", () => {
+    const { screens } = talent;
+    expect(screens).toBeDefined();
+    const files = [screens!.light, screens!.dark].flatMap(
+      ({ desktop, phone }) => [
+        desktop.src,
+        desktop.small,
+        phone.src,
+        phone.small,
+      ],
+    );
+    // Eight different pictures: no theme or size borrows another's.
+    expect(new Set(files).size).toBe(8);
+    // Each named for a visitor who cannot see it, and saying whose it is.
+    expect(screens!.desktopAlt).toMatch(
+      /^Talent Outreach's dashboard on a desktop/,
+    );
+    expect(screens!.phoneAlt).toMatch(
+      /^Talent Outreach's dashboard on a phone/,
+    );
+  });
+
+  it("is the only card with screenshots, and the featured one", () => {
+    expect(projects.filter(({ screens }) => screens)).toEqual([talent]);
+    expect(talent.featured).toBe(true);
   });
 });
