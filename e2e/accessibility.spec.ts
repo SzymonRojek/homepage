@@ -108,6 +108,40 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+// The landmarks a screen reader jumps between: one banner, one main and one
+// contentinfo, each at the top level, and nothing a visitor reads outside
+// them. axe rates these rules moderate, under the serious line the scans
+// above hold, so they are asked for here by name and fail at any impact.
+// axe counts any link to an #anchor on the page as a skip link and lets it
+// stand outside, the wordmark (#top) too, so the outline snapshot below is
+// what checks that the wordmark and the section links are in the banner.
+test("puts every part of the page in a landmark", async ({
+  page,
+  homePage,
+}) => {
+  await homePage.goto();
+  await expect(homePage.projects.cards).toBeVisible();
+
+  const { violations } = await new AxeBuilder({ page })
+    .withRules([
+      "region",
+      "landmark-one-main",
+      "landmark-no-duplicate-banner",
+      "landmark-no-duplicate-contentinfo",
+      "landmark-banner-is-top-level",
+      "landmark-main-is-top-level",
+      "landmark-unique",
+    ])
+    .analyze();
+
+  expect(
+    violations.map(({ id, nodes }) => ({
+      id,
+      targets: nodes.map(({ target }) => target.join(" ")),
+    })),
+  ).toEqual([]);
+});
+
 // target="_blank" is silent, so a screen reader gives no warning that a link
 // leaves the page for a new tab. Every external link has to say so itself,
 // in its aria-label (src/common/newTab.ts). It also carries rel="noreferrer",
@@ -185,26 +219,27 @@ test("the page's outline holds its landmarks, regions and headings @desktop", as
 
   await expect(page.locator("body")).toMatchAriaSnapshot(`
     - link "Skip to content"
-    - link "Szymon Rojek"
-    - navigation "Sections":
-      - list:
-        - listitem:
-          - link "How I test"
-        - listitem:
-          - link "AI"
-        - listitem:
-          - link "This site"
-        - listitem:
-          - link "Experience"
-        - listitem:
-          - link "Skills"
-        - listitem:
-          - link "References"
-      - link "Let’s talk"
     - banner:
-      - heading /^Szymon Rojek, Test Engineer:/ [level=1]
-      - img "Szymon Rojek"
+      - link "Szymon Rojek"
+      - navigation "Sections":
+        - list:
+          - listitem:
+            - link "How I test"
+          - listitem:
+            - link "AI"
+          - listitem:
+            - link "This site"
+          - listitem:
+            - link "Experience"
+          - listitem:
+            - link "Skills"
+          - listitem:
+            - link "References"
+        - link "Let’s talk"
     - main:
+      - region /^Szymon Rojek, Test Engineer:/:
+        - heading /^Szymon Rojek, Test Engineer:/ [level=1]
+        - img "Szymon Rojek"
       - region "How I test":
         - heading "How I test" [level=2]
         - heading /Static SQL audit/ [level=3]:

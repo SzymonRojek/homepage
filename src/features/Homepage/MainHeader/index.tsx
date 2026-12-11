@@ -35,12 +35,12 @@ export const MainHeader = () => {
   useDecode(eyebrow);
 
   return (
-    <Wrapper id="top">
+    <Wrapper id="top" aria-labelledby="hero-heading">
       <Band>
         <BandInner>
           <Details>
             <Eyebrow ref={eyebrow}>{profile.eyebrow}</Eyebrow>
-            <Headline>
+            <Headline id="hero-heading">
               {/* The space stays outside the hidden part: a trailing space inside
                 it is dropped from the heading's accessible name. */}
               <NameAndTitle>{`${profile.name}, ${profile.title}:`}</NameAndTitle>{" "}

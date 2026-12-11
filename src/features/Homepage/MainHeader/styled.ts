@@ -4,7 +4,10 @@ import { heroGrid } from "./grid";
 import { decoding } from "../../../common/decoding";
 import { headlineSize, headlineWidth, inWindowWidth, photoRoom } from "./sizes";
 
-export const Wrapper = styled.header``;
+// A region named by the headline, first in <main>: the hero is the start of
+// the page's content, so the skip link lands on it, and the top bar is the
+// page's banner (until 2026-12-11 the hero was, and the bar in no landmark).
+export const Wrapper = styled.section``;
 
 // Full width: lavender in the light theme, one step up from the page in the
 // dark one, so the hero is the first of the page's bands.

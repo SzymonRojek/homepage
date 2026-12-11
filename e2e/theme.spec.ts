@@ -209,7 +209,7 @@ test.describe("with a light OS theme", () => {
     // layer. Chromium reported the value once per layer until the build that
     // came with Playwright 1.65, and reports it as written since, so each
     // layer's own value is what is compared, however the browser lists it.
-    // The hero's grid is on the banner's first child, the band.
+    // The hero's grid is on the hero's first child, the band.
     const gridOf = (
       element: import("@playwright/test").Locator,
       onFirstChild: boolean,

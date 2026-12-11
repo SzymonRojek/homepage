@@ -25,7 +25,9 @@ const raised = css`
 // own height. Up to tablets it is one row, bare at the top of the page too
 // and solid once filled. Bare, only its contents take clicks on wide
 // screens; filled, the whole strip does.
-export const Bar = styled.div<{
+// The page's banner landmark: the wordmark, the section links and the call
+// to action, which a screen reader finds as the site's header.
+export const Bar = styled.header<{
   $state: BarState;
   $smooth: boolean;
   $filled: boolean;
