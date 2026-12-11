@@ -130,3 +130,57 @@ jobs:
             "https://api.indexnow.org/indexnow?url=https://szymonrojek.com/&key=57e9c3c3c9e7413dadd6c79df1368733")
           echo "IndexNow answered $code"
           case "$code" in 200 | 202) ;; *) exit 1 ;; esac
+
+  # The build job tests the page before it ships; this tests the page
+  # visitors get, once it is published, so the domain, the certificate and
+  # Pages are checked too: the @smoke tests against https://szymonrojek.com/.
+  # It runs after a deploy alone (a skipped deploy skips it), so it cannot
+  # stop one: a failure turns the run red and GitHub emails.
+  smoke-live:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Pages can serve the previous copy for up to ten minutes, and tests
+      # passing on that would say nothing about this release. So wait until
+      # the live page is the one this run built (the whole page is in
+      # index.html, as the deploy's own check relies on), for up to fifteen
+      # minutes; still another page by then means the deploy did not land.
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - name: Wait for the live page to be this build
+        run: |
+          for attempt in $(seq 1 30); do
+            curl -sS -o live.html --max-time 20 https://szymonrojek.com/ || true
+            if [ -s live.html ] && cmp -s live.html dist/index.html; then
+              echo "The live page is this build (attempt $attempt)."
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "After 15 minutes the live page is still not this build."
+          exit 1
+      - id: playwright-version
+        run: echo "version=$(node -p 'require("@playwright/test/package.json").version')" >> "$GITHUB_OUTPUT"
+      - id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+      - if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e:live
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-live
+          path: playwright-report

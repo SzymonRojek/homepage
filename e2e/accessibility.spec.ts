@@ -5,15 +5,16 @@ for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`${colorScheme} theme`, () => {
     test.use({ colorScheme });
 
-    test("has no serious accessibility violations", async ({ page }) => {
+    test("has no serious accessibility violations", async ({
+      page,
+      homePage,
+    }) => {
       // Four full axe scans (closed, each case study opened in full, then
       // every reference shown and opened): about 20 s alone, past the 30 s
       // limit on a busy machine.
       test.slow();
-      await page.goto("./");
-      await expect(
-        page.getByRole("list", { name: "Case studies" }),
-      ).toBeVisible();
+      await homePage.goto();
+      await expect(homePage.projects.cards).toBeVisible();
 
       const scan = async () => {
         // The pointer off every control first, and two frames for the page
@@ -70,9 +71,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       const serious = await scan();
       // The button keeps its "Case study" label once open, so the count
       // stays the same and every case study gets scanned.
-      const cards = page
-        .getByRole("list", { name: "Case studies" })
-        .getByRole("button", { name: "Case study" });
+      const cards = homePage.projects.caseStudyButtons;
 
       for (let index = 0; index < (await cards.count()); index++) {
         await cards.nth(index).click();
@@ -88,10 +87,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       // texts, their marked words and the "Show less" buttons. The closed
       // state, the title and three cards with their pull-quotes, is in
       // the first scan.
-      const references = page.getByRole("region", { name: "References" });
-      await references
-        .getByRole("button", { name: "Show all references" })
-        .click();
+      const references = homePage.references.root;
+      await homePage.references.showAll.click();
       const readMore = references.getByRole("button", {
         name: "Read more",
       });
@@ -114,9 +111,12 @@ for (const colorScheme of ["light", "dark"] as const) {
 // target="_blank" is silent, so a screen reader gives no warning that a link
 // leaves the page for a new tab. Every external link has to say so itself,
 // in its aria-label (src/common/newTab.ts).
-test("every external link says that it opens a new tab", async ({ page }) => {
-  await page.goto("./");
-  await expect(page.getByRole("list", { name: "Case studies" })).toBeVisible();
+test("every external link says that it opens a new tab", async ({
+  page,
+  homePage,
+}) => {
+  await homePage.goto();
+  await expect(homePage.projects.cards).toBeVisible();
 
   // Every link that leaves the page, with the name a screen reader reads: the
   // label where there is one, else the link's own words, hidden ones included.
@@ -143,9 +143,7 @@ test("every external link says that it opens a new tab", async ({ page }) => {
   // only one is open at a time, so each is checked as it opens.
   expect(await unannounced()).toEqual([]);
 
-  const cards = page
-    .getByRole("list", { name: "Case studies" })
-    .getByRole("button", { name: "Case study" });
+  const cards = homePage.projects.caseStudyButtons;
 
   for (let index = 0; index < (await cards.count()); index++) {
     await cards.nth(index).click();

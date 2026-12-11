@@ -1,28 +1,43 @@
-import { test, expect, themeSwitch } from "./fixtures";
-
-const clickThemeSwitch = async (page: import("@playwright/test").Page) => {
-  await themeSwitch(page).click();
-};
+import { test, expect } from "./fixtures";
+import {
+  PAGE,
+  SURFACE,
+  WASABI_MIST,
+  PLUM_NOIR,
+  OLIVE,
+  WASABI,
+  NIGHT,
+  NIGHT_BAND,
+  NIGHT_AI,
+  NIGHT_TEXT,
+} from "./data/colours";
 
 test.describe("with a light OS theme", () => {
   test.use({ colorScheme: "light" });
 
   test("starts light, toggles and remembers the choice @smoke", async ({
     page,
+    homePage,
   }) => {
     const lightBackground = await test.step("starts light", async () => {
-      await page.goto("./");
-      await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "false");
-      return page
-        .locator("body")
-        .evaluate((body) => getComputedStyle(body).backgroundColor);
+      await homePage.goto();
+      await expect(homePage.footer.themeSwitch).toHaveAttribute(
+        "aria-pressed",
+        "false",
+      );
+      return homePage.body.evaluate(
+        (body) => getComputedStyle(body).backgroundColor,
+      );
     });
 
     await test.step("switches to dark", async () => {
-      await clickThemeSwitch(page);
+      await homePage.footer.themeSwitch.click();
 
-      await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "true");
-      await expect(page.locator("body")).not.toHaveCSS(
+      await expect(homePage.footer.themeSwitch).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(homePage.body).not.toHaveCSS(
         "background-color",
         lightBackground,
       );
@@ -31,45 +46,42 @@ test.describe("with a light OS theme", () => {
     await test.step("keeps dark after a reload", async () => {
       await page.reload();
 
-      await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "true");
+      await expect(homePage.footer.themeSwitch).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
     });
   });
 
   test("the wordmark is two colours in both themes: the first name, then the y's long stroke with the surname", async ({
-    page,
+    homePage,
   }) => {
-    await page.goto("./");
+    await homePage.goto();
     // The drawing's two shapes, in the order they are drawn: "Szymon", then
     // the long stroke of the y with "Rojek". Shapes have no role, so their
     // colours are read from inside the link.
     const colours = () =>
-      page.getByRole("link", { name: /^Szymon Rojek/ }).evaluate((link) => {
+      homePage.topBar.wordmark.evaluate((link) => {
         const shapes = Array.from(link.querySelectorAll("path"));
         return shapes.map((shape) => getComputedStyle(shape).fill);
       });
     // Light: the olive (#4D6B14), then the headings' Plum Noir (#1E1218).
-    const light = ["rgb(77, 107, 20)", "rgb(30, 18, 24)"];
+    const light = [OLIVE, PLUM_NOIR];
     // Dark: Wasabi (#D9E436), then the theme's near-white (#F7F4F6).
-    const dark = ["rgb(217, 228, 54)", "rgb(247, 244, 246)"];
+    const dark = [WASABI, NIGHT_TEXT];
 
     await expect.poll(colours).toEqual(light);
-    await clickThemeSwitch(page);
+    await homePage.footer.themeSwitch.click();
     await expect.poll(colours).toEqual(dark);
   });
 
   test("the hero and every section change their background with the theme, down to the footer", async ({
     page,
+    homePage,
   }) => {
-    await page.goto("./");
-    // The header itself is bare: its band is the block that is coloured.
-    const heroBand = () =>
-      page
-        .getByRole("banner")
-        .evaluate(
-          (header) =>
-            getComputedStyle(header.firstElementChild!).backgroundColor,
-        );
-    const footer = page.getByRole("contentinfo");
+    await homePage.goto();
+    const heroBand = () => homePage.hero.bandColour();
+    const footer = homePage.footer.root;
     const backgrounds = () =>
       page.evaluate(() =>
         Array.from(
@@ -95,41 +107,41 @@ test.describe("with a light OS theme", () => {
     // (#FAF9FA) and the bands take turns around How I use AI on a pale
     // Wasabi (#EAF0C2; Plum Noir until 2026-12-08), all light, down to the
     // Plum Noir footer, the one dark block.
-    await expect.poll(heroBand).toBe("rgb(237, 230, 234)");
+    await expect.poll(heroBand).toBe(SURFACE);
     await expect.poll(backgrounds).toEqual([
-      { name: "How I test", color: "rgb(250, 249, 250)" },
-      { name: "How I use AI", color: "rgb(234, 240, 194)" },
-      { name: "Projects", color: "rgb(250, 249, 250)" },
-      { name: "Experience", color: "rgb(237, 230, 234)" },
-      { name: "Skills & learning", color: "rgb(250, 249, 250)" },
-      { name: "References", color: "rgb(237, 230, 234)" },
+      { name: "How I test", color: PAGE },
+      { name: "How I use AI", color: WASABI_MIST },
+      { name: "Projects", color: PAGE },
+      { name: "Experience", color: SURFACE },
+      { name: "Skills & learning", color: PAGE },
+      { name: "References", color: SURFACE },
     ]);
     const light = await backgrounds();
-    await expect(footer).toHaveCSS("background-color", "rgb(30, 18, 24)");
+    await expect(footer).toHaveCSS("background-color", PLUM_NOIR);
 
-    await clickThemeSwitch(page);
-    await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "true");
-    // Read once the page has finished turning dark, not mid-change.
-    await expect(page.locator("body")).toHaveCSS(
-      "background-color",
-      "rgb(34, 22, 29)",
+    await homePage.footer.themeSwitch.click();
+    await expect(homePage.footer.themeSwitch).toHaveAttribute(
+      "aria-pressed",
+      "true",
     );
+    // Read once the page has finished turning dark, not mid-change.
+    await expect(homePage.body).toHaveCSS("background-color", NIGHT);
     // Dark: the page is a dark plum (#22161D), its bands one step up
     // (#30232B), How I use AI a plum of its own (#3A2933), and the footer
     // Plum Noir (#1E1218), as in the light theme: the same in both themes
     // again since 2026-12-07, when the dark one was lifted a step (its
     // footer had been #0D080B, near black).
-    await expect.poll(heroBand).toBe("rgb(48, 35, 43)");
+    await expect.poll(heroBand).toBe(NIGHT_BAND);
     await expect.poll(backgrounds).toEqual([
-      { name: "How I test", color: "rgb(34, 22, 29)" },
-      { name: "How I use AI", color: "rgb(58, 41, 51)" },
-      { name: "Projects", color: "rgb(34, 22, 29)" },
-      { name: "Experience", color: "rgb(48, 35, 43)" },
-      { name: "Skills & learning", color: "rgb(34, 22, 29)" },
-      { name: "References", color: "rgb(48, 35, 43)" },
+      { name: "How I test", color: NIGHT },
+      { name: "How I use AI", color: NIGHT_AI },
+      { name: "Projects", color: NIGHT },
+      { name: "Experience", color: NIGHT_BAND },
+      { name: "Skills & learning", color: NIGHT },
+      { name: "References", color: NIGHT_BAND },
     ]);
     const dark = await backgrounds();
-    await expect(footer).toHaveCSS("background-color", "rgb(30, 18, 24)");
+    await expect(footer).toHaveCSS("background-color", PLUM_NOIR);
 
     // The user's firm rule, whatever the colours are: no section between
     // the hero and the footer looks the same in both themes.
@@ -139,9 +151,9 @@ test.describe("with a light OS theme", () => {
   });
 
   test("each wave takes the colours of the two blocks it joins in both themes", async ({
-    page,
+    homePage,
   }) => {
-    await page.goto("./");
+    await homePage.goto();
     const background = (locator: import("@playwright/test").Locator) =>
       locator.evaluate((element) => getComputedStyle(element).backgroundColor);
     // The strip continues the block over it, and the shape drawn over the
@@ -149,50 +161,33 @@ test.describe("with a light OS theme", () => {
     // seem to run into each other along the wave. "band" reads the colour
     // of the block the strip continues, "shape" the colour of the block on
     // the wave's other side.
-    // The header itself is bare: its band is the block that is coloured.
-    const heroBand = () =>
-      page
-        .getByRole("banner")
-        .evaluate(
-          (header) =>
-            getComputedStyle(header.firstElementChild!).backgroundColor,
-        );
+    const heroBand = () => homePage.hero.bandColour();
     const waves = [
       {
         // Since 2026-12-02 the hero's strip continues the hero, with its
         // grid, and How I test's colour rises into it.
-        wave: page.getByTestId("hero-wave"),
+        wave: homePage.wave("hero"),
         band: heroBand,
         shape: () =>
-          background(
-            page.getByRole("region", { name: "How I test", exact: true }),
-          ),
+          background(homePage.section("How I test", { exact: true })),
       },
       {
-        wave: page.getByTestId("ai-wave"),
+        wave: homePage.wave("ai"),
         band: () =>
-          background(
-            page.getByRole("region", { name: "How I use AI", exact: true }),
-          ),
+          background(homePage.section("How I use AI", { exact: true })),
         // Projects, under it, lies on the page's own colour.
-        shape: () => background(page.locator("body")),
+        shape: () => background(homePage.body),
       },
       {
-        wave: page.getByTestId("experience-wave"),
-        band: () =>
-          background(
-            page.getByRole("region", { name: "Experience", exact: true }),
-          ),
+        wave: homePage.wave("experience"),
+        band: () => background(homePage.section("Experience", { exact: true })),
         // Skills, under it, lies on the page's own colour as well.
-        shape: () => background(page.locator("body")),
+        shape: () => background(homePage.body),
       },
       {
-        wave: page.getByTestId("footer-wave"),
-        band: () =>
-          background(
-            page.getByRole("region", { name: "References", exact: true }),
-          ),
-        shape: () => background(page.getByRole("contentinfo")),
+        wave: homePage.wave("footer"),
+        band: () => background(homePage.section("References", { exact: true })),
+        shape: () => background(homePage.footer.root),
       },
     ];
 
@@ -235,31 +230,28 @@ test.describe("with a light OS theme", () => {
       }, onFirstChild);
     const cells = ["96px 32px", "96px 32px"];
     await expect
-      .poll(() => gridOf(page.getByRole("banner"), true))
+      .poll(() => gridOf(homePage.hero.root, true))
       .toEqual({
         backgroundImage: grid,
         backgroundPosition: ["0% 100%", "0% 100%"],
         backgroundSize: cells,
       });
     await expect
-      .poll(() => gridOf(page.getByTestId("hero-wave"), false))
+      .poll(() => gridOf(homePage.wave("hero"), false))
       .toEqual({
         backgroundImage: grid,
         backgroundPosition: ["0% 0%", "0% 0%"],
         backgroundSize: cells,
       });
-    await expect(page.getByTestId("ai-wave")).toHaveCSS(
-      "background-image",
-      "none",
-    );
+    await expect(homePage.wave("ai")).toHaveCSS("background-image", "none");
 
-    await clickThemeSwitch(page);
-    await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "true");
-    // Read once the page has finished turning dark, not mid-change.
-    await expect(page.locator("body")).toHaveCSS(
-      "background-color",
-      "rgb(34, 22, 29)",
+    await homePage.footer.themeSwitch.click();
+    await expect(homePage.footer.themeSwitch).toHaveAttribute(
+      "aria-pressed",
+      "true",
     );
+    // Read once the page has finished turning dark, not mid-change.
+    await expect(homePage.body).toHaveCSS("background-color", NIGHT);
     for (const [index, { wave, band, shape }] of waves.entries()) {
       await expect.poll(band).not.toBe(lightBands[index]);
       await expect(wave).toHaveCSS("background-color", await band());
@@ -271,24 +263,33 @@ test.describe("with a light OS theme", () => {
 test.describe("with a dark OS theme", () => {
   test.use({ colorScheme: "dark" });
 
-  test("starts dark when nothing is saved", async ({ page }) => {
-    await page.goto("./");
+  test("starts dark when nothing is saved", async ({ homePage }) => {
+    await homePage.goto();
 
-    await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "true");
+    await expect(homePage.footer.themeSwitch).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
-  test("a saved light choice wins over the OS theme", async ({ page }) => {
+  test("a saved light choice wins over the OS theme", async ({
+    page,
+    homePage,
+  }) => {
     await page.addInitScript(() => localStorage.setItem("dark", "false"));
-    await page.goto("./");
+    await homePage.goto();
 
-    await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "false");
+    await expect(homePage.footer.themeSwitch).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
   });
 });
 
 test.describe("on reload with a saved dark choice", () => {
   test.use({ colorScheme: "light" });
 
-  test("never paints a light background", async ({ page }) => {
+  test("never paints a light background", async ({ page, homePage }) => {
     // Record the visible page background on every frame from the first paint.
     await page.addInitScript(() => {
       localStorage.setItem("dark", "true");
@@ -317,8 +318,11 @@ test.describe("on reload with a saved dark choice", () => {
       await route.continue();
     });
 
-    await page.goto("./");
-    await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "true");
+    await homePage.goto();
+    await expect(homePage.footer.themeSwitch).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     // eslint-disable-next-line playwright/no-wait-for-timeout -- collects the paint frames over a window, to prove no light flash
     await page.waitForTimeout(500);
 
@@ -339,15 +343,24 @@ test.describe("on reload with a saved dark choice", () => {
 test.describe("when the OS theme changes while the page is open", () => {
   test.use({ colorScheme: "light" });
 
-  test("follows it until the visitor chooses", async ({ page }) => {
-    await page.goto("./");
-    await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "false");
+  test("follows it until the visitor chooses", async ({ page, homePage }) => {
+    await homePage.goto();
+    await expect(homePage.footer.themeSwitch).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
 
     await page.emulateMedia({ colorScheme: "dark" });
-    await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "true");
+    await expect(homePage.footer.themeSwitch).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
 
     await page.emulateMedia({ colorScheme: "light" });
-    await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "false");
+    await expect(homePage.footer.themeSwitch).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
 
     const saved = await page.evaluate(() => localStorage.getItem("dark"));
     expect(saved).toBeNull();
@@ -355,27 +368,43 @@ test.describe("when the OS theme changes while the page is open", () => {
 
   test("is followed again once the visitor switches back to it", async ({
     page,
+    homePage,
   }) => {
-    await page.goto("./");
-    await clickThemeSwitch(page);
-    await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "true");
+    await homePage.goto();
+    await homePage.footer.themeSwitch.click();
+    await expect(homePage.footer.themeSwitch).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     // Back to the OS theme (light): the choice is dropped, not pinned.
-    await clickThemeSwitch(page);
-    await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "false");
+    await homePage.footer.themeSwitch.click();
+    await expect(homePage.footer.themeSwitch).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
     expect(await page.evaluate(() => localStorage.getItem("dark"))).toBeNull();
 
     await page.emulateMedia({ colorScheme: "dark" });
-    await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "true");
+    await expect(homePage.footer.themeSwitch).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
-  test("is ignored after the visitor chooses", async ({ page }) => {
-    await page.goto("./");
-    await clickThemeSwitch(page);
-    await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "true");
+  test("is ignored after the visitor chooses", async ({ page, homePage }) => {
+    await homePage.goto();
+    await homePage.footer.themeSwitch.click();
+    await expect(homePage.footer.themeSwitch).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
 
     await page.emulateMedia({ colorScheme: "light" });
 
-    await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "true");
+    await expect(homePage.footer.themeSwitch).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 });
 
@@ -385,13 +414,14 @@ test.describe("when the OS theme changes while the page is open", () => {
 // circle can be caught growing.
 test("opens the new theme as a circle from the switch @chromium", async ({
   page,
+  homePage,
 }) => {
-  await page.goto("./");
+  await homePage.goto();
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Animation.enable");
   await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
 
-  await themeSwitch(page).click();
+  await homePage.footer.themeSwitch.click();
   // The new page shown through a circle, growing from the switch.
   await expect
     .poll(() =>
@@ -415,9 +445,9 @@ test("opens the new theme as a circle from the switch @chromium", async ({
 
   await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
   // And the theme has changed underneath, once the circle has covered it.
-  await expect(themeSwitch(page)).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("body")).toHaveCSS(
-    "background-color",
-    "rgb(34, 22, 29)",
+  await expect(homePage.footer.themeSwitch).toHaveAttribute(
+    "aria-pressed",
+    "true",
   );
+  await expect(homePage.body).toHaveCSS("background-color", NIGHT);
 });

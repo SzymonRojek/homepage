@@ -1,33 +1,15 @@
-import type { Page } from "@playwright/test";
-import { test, expect, themeSwitch } from "./fixtures";
-
-const references = (page: Page) =>
-  page.getByRole("region", { name: "References" });
-
-// The section's big line, its title on screen.
-const title = (page: Page) =>
-  references(page).getByText("Nine colleagues, in their own words", {
-    exact: true,
-  });
-
-// The cards a visitor can see: getByRole leaves out the hidden ones.
-const quotes = (page: Page) =>
-  page
-    .getByRole("list", { name: "Recommendations from colleagues" })
-    .getByRole("listitem");
-
-const card = (page: Page, name: string) =>
-  quotes(page).filter({ hasText: name });
-
-// A card's own button: "Read more" on all nine, told apart by the name
-// it points to.
-const readMore = (page: Page, name: string) =>
-  card(page, name).getByRole("button", { name: "Read more" });
-
-const showAll = (page: Page) =>
-  references(page).getByRole("button", {
-    name: /^Show (all|fewer) references$/,
-  });
+import { test, expect } from "./fixtures";
+import {
+  WHITE,
+  TRANSPARENT,
+  SURFACE,
+  PLUM_NOIR,
+  OLIVE,
+  WASABI,
+  NIGHT_BAND,
+  NIGHT_CARD,
+  NIGHT_TEXT,
+} from "./data/colours";
 
 const jimsClosingLine =
   "I'd gladly work with him in the future and you will be fortunate if you get to work with him.";
@@ -38,40 +20,42 @@ const sushantsOpening =
 
 test.describe("Recommendations", () => {
   test("opens on its title, then three cards, then the rest on request", async ({
-    page,
+    homePage,
   }) => {
-    await page.goto("./");
+    await homePage.goto();
 
     await expect(
-      page.getByRole("main").getByRole("heading", { level: 2 }).last(),
+      homePage.main.getByRole("heading", { level: 2 }).last(),
     ).toHaveText("References");
     // The big line, its last words in the accent: how many wrote, and
     // that every word is theirs. No quotation stands above the cards.
-    await expect(title(page)).toBeVisible();
-    await expect(title(page).locator("mark")).toHaveText("in their own words");
-    await expect(references(page).getByText("“", { exact: true })).toHaveCount(
-      0,
+    await expect(homePage.references.title).toBeVisible();
+    await expect(homePage.references.titleMark).toHaveText(
+      "in their own words",
     );
+    await expect(
+      homePage.references.root.getByText("“", { exact: true }),
+    ).toHaveCount(0);
     // Three cards under it, newest first; the rest wait behind the button.
-    await expect(quotes(page).getByRole("strong")).toHaveText([
+    await expect(homePage.references.quotes.getByRole("strong")).toHaveText([
       "Sushant Gupta",
       "David Puttock",
       "John Burrows",
     ]);
     // A card: who and their words, with no topic label and no line on how
     // they know me (both dropped on 2026-11-30).
-    const sushant = card(page, "Sushant Gupta");
+    const sushant = homePage.references.card("Sushant Gupta");
     await expect(sushant.getByRole("figure")).toContainText(
       "Staff Solution Architect at Equiniti",
     );
     await expect(
       sushant.getByText(sushantsPullQuote, { exact: true }),
     ).toBeVisible();
-    await expect(references(page).getByText("Edge cases & risk")).toHaveCount(
-      0,
-    );
+    await expect(
+      homePage.references.root.getByText("Edge cases & risk"),
+    ).toHaveCount(0);
 
-    const button = showAll(page);
+    const button = homePage.references.showAll;
     await expect(button).toHaveText("Show all references");
     await expect(button).toHaveAttribute("aria-expanded", "false");
     await button.click();
@@ -79,7 +63,7 @@ test.describe("Recommendations", () => {
     await expect(button).toHaveText("Show fewer references");
     // The rest follow the three, newest first, Jim's card among them with
     // his whole text behind its own button.
-    await expect(quotes(page).getByRole("strong")).toHaveText([
+    await expect(homePage.references.quotes.getByRole("strong")).toHaveText([
       "Sushant Gupta",
       "David Puttock",
       "John Burrows",
@@ -90,7 +74,7 @@ test.describe("Recommendations", () => {
       "Jim Grinsfelder",
       "Dawid Kwasnik",
     ]);
-    const jim = card(page, "Jim Grinsfelder");
+    const jim = homePage.references.card("Jim Grinsfelder");
     // His card pulls his write-ups, the concrete line of his; his closing
     // line waits in his full text.
     await expect(
@@ -102,7 +86,7 @@ test.describe("Recommendations", () => {
     await expect(
       jim.getByText(jimsClosingLine, { exact: true }).filter({ visible: true }),
     ).toHaveCount(0);
-    await readMore(page, "Jim Grinsfelder").click();
+    await homePage.references.readMore("Jim Grinsfelder").click();
     await expect(
       jim.getByText(
         "Working with Szymon is a pleasure. He is thoughtful and thorough.",
@@ -117,7 +101,9 @@ test.describe("Recommendations", () => {
       sushant.getByText("Sent by email", { exact: true }),
     ).toBeVisible();
     await expect(
-      card(page, "David Puttock").getByText("Sent by email", { exact: true }),
+      homePage.references
+        .card("David Puttock")
+        .getByText("Sent by email", { exact: true }),
     ).toBeVisible();
     await expect(
       jim.getByText("Posted on LinkedIn", { exact: true }),
@@ -125,11 +111,13 @@ test.describe("Recommendations", () => {
     // No icon is left, and no stray "@" anywhere in the section's text,
     // hidden cards included: the email icon drew its at-sign as a
     // character, which search engines and reader views saw after the date.
-    await expect(references(page).locator("svg[data-source]")).toHaveCount(0);
-    await expect(references(page)).not.toContainText("@");
+    await expect(
+      homePage.references.root.locator("svg[data-source]"),
+    ).toHaveCount(0);
+    await expect(homePage.references.root).not.toContainText("@");
 
     await button.click();
-    await expect(quotes(page)).toHaveCount(3);
+    await expect(homePage.references.quotes).toHaveCount(3);
     await expect(button).toHaveText("Show all references");
   });
 
@@ -150,11 +138,12 @@ test.describe("Recommendations", () => {
 
   test("opens one card's full text from the keyboard, its key words marked", async ({
     page,
+    homePage,
   }) => {
-    await page.goto("./");
+    await homePage.goto();
 
-    const sushant = card(page, "Sushant Gupta");
-    const toggle = readMore(page, "Sushant Gupta");
+    const sushant = homePage.references.card("Sushant Gupta");
+    const toggle = homePage.references.readMore("Sushant Gupta");
     const pullQuote = sushant.getByText(sushantsPullQuote, { exact: true });
     const opening = sushant.getByText(sushantsOpening);
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -174,23 +163,23 @@ test.describe("Recommendations", () => {
     await toggle.focus();
     await page.keyboard.press("Enter");
 
-    const close = sushant.getByRole("button", { name: "Show less" });
+    const close = homePage.references.showLess("Sushant Gupta");
     await expect(close).toHaveAttribute("aria-expanded", "true");
     await expect(close).toBeFocused();
     await expect(opening).toBeVisible();
     await expect(pullQuote).toBeHidden();
-    await expect(sushant.locator("mark")).toHaveText(
+    await expect(homePage.references.marked("Sushant Gupta")).toHaveText(
       "edge-case scenarios that others overlooked",
     );
-    await expect(sushant.locator("mark")).toBeVisible();
+    await expect(homePage.references.marked("Sushant Gupta")).toBeVisible();
     // Only this card opened.
-    await expect(readMore(page, "David Puttock")).toHaveAttribute(
+    await expect(homePage.references.readMore("David Puttock")).toHaveAttribute(
       "aria-expanded",
       "false",
     );
 
     await page.keyboard.press("Space");
-    await expect(readMore(page, "Sushant Gupta")).toHaveAttribute(
+    await expect(homePage.references.readMore("Sushant Gupta")).toHaveAttribute(
       "aria-expanded",
       "false",
     );
@@ -200,64 +189,67 @@ test.describe("Recommendations", () => {
 
   test("shows the rest from the keyboard and moves focus to the first of them", async ({
     page,
+    homePage,
     browserName,
   }) => {
-    await page.goto("./");
+    await homePage.goto();
 
-    const button = showAll(page);
+    const button = homePage.references.showAll;
     await button.focus();
     await page.keyboard.press("Enter");
 
-    await expect(quotes(page)).toHaveCount(9);
+    await expect(homePage.references.quotes).toHaveCount(9);
     // Focus goes to the first card revealed, so the next Tab reaches its
     // button rather than the footer.
-    await expect(card(page, "Meena Yuvaraj")).toBeFocused();
+    await expect(homePage.references.card("Meena Yuvaraj")).toBeFocused();
     // Safari's Tab skips buttons unless "Press Tab to highlight each item"
     // is on in its settings; Option+Tab reaches them (the Safari workflow,
     // 2026-12-02).
     await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
-    await expect(readMore(page, "Meena Yuvaraj")).toBeFocused();
+    await expect(homePage.references.readMore("Meena Yuvaraj")).toBeFocused();
 
     // Closing folds the six away above the button, and brings the button
     // back into the window rather than leaving it scrolled off the top.
     await button.focus();
     await page.keyboard.press("Enter");
-    await expect(quotes(page)).toHaveCount(3);
+    await expect(homePage.references.quotes).toHaveCount(3);
     await expect(button).toBeFocused();
     await expect(button).toBeInViewport();
   });
 
   test("closing a long card brings its button back into the window @mobile", async ({
-    page,
+    homePage,
   }) => {
-    await page.goto("./");
+    await homePage.goto();
 
-    const sushant = card(page, "Sushant Gupta");
-    await readMore(page, "Sushant Gupta").click();
-    const close = sushant.getByRole("button", { name: "Show less" });
+    await homePage.references.readMore("Sushant Gupta").click();
+    const close = homePage.references.showLess("Sushant Gupta");
     // At the end of a long text, on a phone, the card's top is far above.
     await close.scrollIntoViewIfNeeded();
     await close.click();
 
-    await expect(readMore(page, "Sushant Gupta")).toBeInViewport();
+    await expect(
+      homePage.references.readMore("Sushant Gupta"),
+    ).toBeInViewport();
   });
 
   test("sets the title over a row of three, as tall as each other until one opens, the button under them @desktop", async ({
-    page,
+    homePage,
   }) => {
-    await page.goto("./");
+    await homePage.goto();
 
-    const box = async (name: string) => (await card(page, name).boundingBox())!;
+    const box = async (name: string) =>
+      (await homePage.references.card(name).boundingBox())!;
     const buttonTop = async (name: string) =>
-      (await readMore(page, name).boundingBox())!.y;
+      (await homePage.references.readMore(name).boundingBox())!.y;
 
-    const heading = (await title(page).boundingBox())!;
+    const heading = (await homePage.references.title.boundingBox())!;
     const [sushant, david, john] = [
       await box("Sushant Gupta"),
       await box("David Puttock"),
       await box("John Burrows"),
     ];
-    const button = (await showAll(page).boundingBox())!;
+    const button = (await homePage.references.showAll.boundingBox())!;
     // The title above the row, the button under it, all on one left edge,
     // as on the rest of the page.
     expect(heading.y + heading.height).toBeLessThanOrEqual(sushant.y);
@@ -265,10 +257,12 @@ test.describe("Recommendations", () => {
     expect(Math.abs(heading.x - sushant.x)).toBeLessThanOrEqual(1);
     expect(Math.abs(button.x - sushant.x)).toBeLessThanOrEqual(1);
     // The month on the right of the name, on the same line.
-    const name = (await card(page, "Sushant Gupta")
+    const name = (await homePage.references
+      .card("Sushant Gupta")
       .getByText("Sushant Gupta", { exact: true })
       .boundingBox())!;
-    const month = (await card(page, "Sushant Gupta")
+    const month = (await homePage.references
+      .card("Sushant Gupta")
       .getByText("Nov ’26", { exact: true })
       .boundingBox())!;
     expect(month.x).toBeGreaterThan(name.x + name.width);
@@ -278,8 +272,11 @@ test.describe("Recommendations", () => {
     ).toBeLessThanOrEqual(1);
     // At the card's foot, the source on the right of "Read more", on the
     // same line, on the card's right edge.
-    const more = (await readMore(page, "Sushant Gupta").boundingBox())!;
-    const source = (await card(page, "Sushant Gupta")
+    const more = (await homePage.references
+      .readMore("Sushant Gupta")
+      .boundingBox())!;
+    const source = (await homePage.references
+      .card("Sushant Gupta")
       .getByText("Sent by email", { exact: true })
       .boundingBox())!;
     expect(source.x).toBeGreaterThan(more.x + more.width);
@@ -301,7 +298,7 @@ test.describe("Recommendations", () => {
       expect(Math.abs((await buttonTop(name)) - level)).toBeLessThanOrEqual(1);
     }
 
-    await readMore(page, "David Puttock").click();
+    await homePage.references.readMore("David Puttock").click();
 
     // David's grows; the two beside it keep their own height rather than
     // stretching into empty cards.
@@ -317,14 +314,18 @@ test.describe("Recommendations", () => {
   });
 
   test("stacks the title, the cards and the button in one column @mobile", async ({
-    page,
+    homePage,
   }) => {
-    await page.goto("./");
+    await homePage.goto();
 
-    const heading = (await title(page).boundingBox())!;
-    const sushant = (await card(page, "Sushant Gupta").boundingBox())!;
-    const david = (await card(page, "David Puttock").boundingBox())!;
-    const button = (await showAll(page).boundingBox())!;
+    const heading = (await homePage.references.title.boundingBox())!;
+    const sushant = (await homePage.references
+      .card("Sushant Gupta")
+      .boundingBox())!;
+    const david = (await homePage.references
+      .card("David Puttock")
+      .boundingBox())!;
+    const button = (await homePage.references.showAll.boundingBox())!;
     expect(sushant.y).toBeGreaterThanOrEqual(heading.y + heading.height);
     expect(david.x).toBeCloseTo(sushant.x, 0);
     expect(david.y).toBeGreaterThanOrEqual(sushant.y + sushant.height);
@@ -333,11 +334,15 @@ test.describe("Recommendations", () => {
     expect(Math.abs(button.x - sushant.x)).toBeLessThanOrEqual(1);
   });
 
-  test("keeps the full text to a readable line length", async ({ page }) => {
-    await page.goto("./");
+  test("keeps the full text to a readable line length", async ({
+    homePage,
+  }) => {
+    await homePage.goto();
 
-    await readMore(page, "Sushant Gupta").click();
-    const paragraph = card(page, "Sushant Gupta").getByText(sushantsOpening);
+    await homePage.references.readMore("Sushant Gupta").click();
+    const paragraph = homePage.references
+      .card("Sushant Gupta")
+      .getByText(sushantsOpening);
 
     await expect(paragraph).toHaveCSS("max-width", /px$/);
     const { maxWidth, chars } = await paragraph.evaluate((element) => {
@@ -360,44 +365,44 @@ test.describe("Recommendations", () => {
   });
 
   test("sets the cards apart from the band by their colour alone, in both themes", async ({
-    page,
+    homePage,
   }) => {
-    await page.goto("./");
+    await homePage.goto();
 
-    const sushant = card(page, "Sushant Gupta");
+    const sushant = homePage.references.card("Sushant Gupta");
     const name = sushant.getByText("Sushant Gupta", { exact: true });
-    const phrase = sushant.locator("mark");
-    const marked = title(page).locator("mark");
-    await readMore(page, "Sushant Gupta").click();
+    const phrase = homePage.references.marked("Sushant Gupta");
+    const marked = homePage.references.titleMark;
+    await homePage.references.readMore("Sushant Gupta").click();
 
     // Light: white cards on the plum-tinted band, rounded, with no border;
     // the title's marked words in the olive, with no marker behind them.
-    await expect(references(page)).toHaveCSS(
+    await expect(homePage.references.root).toHaveCSS(
       "background-color",
-      "rgb(237, 230, 234)",
+      SURFACE,
     );
-    await expect(sushant).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(sushant).toHaveCSS("background-color", WHITE);
     await expect(sushant).toHaveCSS("border-top-left-radius", "24px");
     await expect(sushant).toHaveCSS("border-top-width", "0px");
-    await expect(marked).toHaveCSS("color", "rgb(77, 107, 20)");
-    await expect(marked).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(marked).toHaveCSS("color", OLIVE);
+    await expect(marked).toHaveCSS("background-color", TRANSPARENT);
     // Who wrote it, in the headings' Plum Noir: it is not a link, and no
     // longer wears a link's colour.
-    await expect(name).toHaveCSS("color", "rgb(30, 18, 24)");
+    await expect(name).toHaveCSS("color", PLUM_NOIR);
     // The key phrase on a pale Wasabi marker.
     await expect(phrase).toHaveCSS("background-color", "rgb(238, 243, 201)");
 
-    await themeSwitch(page).click();
+    await homePage.footer.themeSwitch.click();
     // Dark: the card colour on a band one step up from the page, a
     // see-through Wasabi marker, and Wasabi for the title's words.
-    await expect(references(page)).toHaveCSS(
+    await expect(homePage.references.root).toHaveCSS(
       "background-color",
-      "rgb(48, 35, 43)",
+      NIGHT_BAND,
     );
-    await expect(sushant).toHaveCSS("background-color", "rgb(63, 47, 57)");
+    await expect(sushant).toHaveCSS("background-color", NIGHT_CARD);
     await expect(sushant).toHaveCSS("border-top-width", "0px");
-    await expect(marked).toHaveCSS("color", "rgb(217, 228, 54)");
-    await expect(name).toHaveCSS("color", "rgb(247, 244, 246)");
+    await expect(marked).toHaveCSS("color", WASABI);
+    await expect(name).toHaveCSS("color", NIGHT_TEXT);
     await expect(phrase).toHaveCSS(
       "background-color",
       "rgba(217, 228, 54, 0.22)",
@@ -405,31 +410,43 @@ test.describe("Recommendations", () => {
   });
 
   test("fades in only the cards it reveals, never on load", async ({
-    page,
+    homePage,
   }) => {
-    await page.goto("./");
+    await homePage.goto();
 
     // The three shown from the start are there from the first paint: no
     // animation on them, so the build's copy never moves.
     for (const name of ["Sushant Gupta", "David Puttock", "John Burrows"]) {
-      await expect(card(page, name)).toHaveCSS("animation-name", "none");
+      await expect(homePage.references.card(name)).toHaveCSS(
+        "animation-name",
+        "none",
+      );
     }
 
-    await showAll(page).click();
+    await homePage.references.showAll.click();
     // The six arrive: each fades in as it appears.
     for (const name of ["Meena Yuvaraj", "Jim Grinsfelder", "Dawid Kwasnik"]) {
-      await expect(card(page, name)).not.toHaveCSS("animation-name", "none");
+      await expect(homePage.references.card(name)).not.toHaveCSS(
+        "animation-name",
+        "none",
+      );
     }
   });
 
-  test("shows the six at once with reduced motion", async ({ page }) => {
+  test("shows the six at once with reduced motion", async ({
+    page,
+    homePage,
+  }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("./");
+    await homePage.goto();
 
-    await showAll(page).click();
-    await expect(quotes(page)).toHaveCount(9);
+    await homePage.references.showAll.click();
+    await expect(homePage.references.quotes).toHaveCount(9);
     for (const name of ["Meena Yuvaraj", "Jim Grinsfelder", "Dawid Kwasnik"]) {
-      await expect(card(page, name)).toHaveCSS("animation-name", "none");
+      await expect(homePage.references.card(name)).toHaveCSS(
+        "animation-name",
+        "none",
+      );
     }
   });
 
@@ -439,29 +456,28 @@ test.describe("Recommendations", () => {
     test.use({ viewport: { width: 820, height: 1100 } });
 
     test("centres the column of cards where there is room, the button on its edge @desktop", async ({
-      page,
+      homePage,
     }) => {
-      await page.goto("./");
+      await homePage.goto();
 
-      const heading = (await title(page).boundingBox())!;
-      const list = (await page
-        .getByRole("list", { name: "Recommendations from colleagues" })
-        .boundingBox())!;
-      const button = (await showAll(page).boundingBox())!;
+      const heading = (await homePage.references.title.boundingBox())!;
+      const list = (await homePage.references.list.boundingBox())!;
+      const button = (await homePage.references.showAll.boundingBox())!;
       // The content's edges: the title starts on the left one, the gutters
       // are equal.
-      const contentRight = await page.evaluate(
-        (left) => document.documentElement.clientWidth - left,
-        heading.x,
-      );
+      const contentRight = (await homePage.contentWidth()) - heading.x;
 
       // One column, no wider than 640px, centred in the content.
       expect(list.width).toBeLessThanOrEqual(640);
       expect(
         Math.abs(list.x - heading.x - (contentRight - (list.x + list.width))),
       ).toBeLessThanOrEqual(1);
-      const sushant = (await card(page, "Sushant Gupta").boundingBox())!;
-      const david = (await card(page, "David Puttock").boundingBox())!;
+      const sushant = (await homePage.references
+        .card("Sushant Gupta")
+        .boundingBox())!;
+      const david = (await homePage.references
+        .card("David Puttock")
+        .boundingBox())!;
       expect(Math.abs(david.x - sushant.x)).toBeLessThanOrEqual(1);
       // The button keeps to the column's left edge.
       expect(Math.abs(button.x - list.x)).toBeLessThanOrEqual(1);
@@ -473,9 +489,10 @@ test.describe("Recommendations", () => {
   // Chrome's own tools, so the card can be caught at the start of each.
   test("grows a card to its full text, and back, rather than jumping @chromium @desktop", async ({
     page,
+    homePage,
   }) => {
-    await page.goto("./");
-    const david = card(page, "David Puttock");
+    await homePage.goto();
+    const david = homePage.references.card("David Puttock");
     const height = async () => (await david.boundingBox())!.height;
     const changing = () =>
       david.evaluate((item) =>
@@ -492,7 +509,7 @@ test.describe("Recommendations", () => {
     await cdp.send("Animation.enable");
 
     await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
-    await readMore(page, "David Puttock").click();
+    await homePage.references.readMore("David Puttock").click();
     // Caught at the start: growing, and still as tall as it was.
     await expect.poll(changing).toBe(true);
     expect(Math.abs((await height()) - closed)).toBeLessThanOrEqual(1);
@@ -502,7 +519,7 @@ test.describe("Recommendations", () => {
     const open = await height();
 
     await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
-    await david.getByRole("button", { name: "Show less" }).click();
+    await homePage.references.showLess("David Puttock").click();
     await expect.poll(changing).toBe(true);
     expect(Math.abs((await height()) - open)).toBeLessThanOrEqual(1);
     await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });

@@ -1,21 +1,33 @@
+import type { Locator, Page } from "@playwright/test";
 import { test, expect, inView, pauseClock } from "./fixtures";
+import {
+  WHITE,
+  TRANSPARENT,
+  PLUM_NOIR,
+  INK_MUTED,
+  OLIVE,
+  WASABI,
+} from "./data/colours";
 
 const address = "sz.rojek@proton.me";
 
 test.describe("Header and footer", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto("./");
+  test.beforeEach(async ({ homePage }) => {
+    await homePage.goto();
   });
 
-  test("shows name, title and page title @smoke", async ({ page }) => {
+  test("shows name, title and page title @smoke", async ({
+    page,
+    homePage,
+  }) => {
     await expect(page).toHaveTitle(/Szymon Rojek/);
     // The tagline is the h1. It starts with the name and title for screen
     // readers and search engines; on screen the top bar shows the name.
-    const headline = page.getByRole("heading", { level: 1 });
+    const headline = homePage.hero.heading;
     await expect(headline).toHaveAccessibleName(
       "Szymon Rojek, Test Engineer: I don’t stop at green",
     );
-    const brand = page.getByRole("link", { name: /^Szymon Rojek/ });
+    const brand = homePage.topBar.wordmark;
     await expect(brand).toBeVisible();
     // Only the name, with no job title, and the link itself carries it: on
     // screen the wordmark is a drawing, "Szymon" over "Rojek" with the long
@@ -36,21 +48,19 @@ test.describe("Header and footer", () => {
     // Over the headline, the job and the field in small spaced capitals in
     // the accent (back on 2026-12-01; a title line stood there until
     // 2026-11-29).
-    const eyebrow = page
-      .getByRole("banner")
-      .getByText("Test Engineer · Data QA", { exact: true });
+    const eyebrow = homePage.hero.eyebrow;
     await expect(eyebrow).toBeVisible();
     await expect(eyebrow).toHaveCSS("text-transform", "uppercase");
-    await expect(eyebrow).toHaveCSS("color", "rgb(77, 107, 20)");
+    await expect(eyebrow).toHaveCSS("color", OLIVE);
     expect((await eyebrow.boundingBox())!.y).toBeLessThan(
       (await headline.boundingBox())!.y,
     );
   });
 
   test("tells recruiters at a glance where I am, with no roles line", async ({
-    page,
+    homePage,
   }) => {
-    const header = page.getByRole("banner");
+    const header = homePage.hero.root;
 
     // "Open to" over "Data QA and Test Automation roles" stood under the bio
     // until 2026-11-30, when the user had the block taken off the hero.
@@ -59,57 +69,47 @@ test.describe("Header and footer", () => {
     await expect(header.getByText(/Test Automation roles/)).toHaveCount(0);
     // Where I am and that I would move, back in the hero on 2026-11-10 after
     // a review found the page said it nowhere a reader could see.
-    await expect(
-      header.getByText("Based in Hove, UK · Open to relocation", {
-        exact: true,
-      }),
-    ).toBeVisible();
+    await expect(homePage.hero.location).toBeVisible();
     // Those two facts and no more: no right-to-work claim on the page, and
     // no day I can start (it closed the line until 2026-11-30).
     await expect(header.getByText(/right to work/i)).toHaveCount(0);
     await expect(header.getByText(/available from/i)).toHaveCount(0);
-    await expect(
-      header.getByText(/^Four years validating financial data/),
-    ).toBeVisible();
+    await expect(homePage.hero.bio).toBeVisible();
     await expect(header.getByRole("list", { name: "Key skills" })).toHaveCount(
       0,
     );
   });
 
-  test("has contact links in the top bar and the footer", async ({ page }) => {
+  test("has contact links in the top bar and the footer", async ({
+    page,
+    homePage,
+  }) => {
     // The hero has no link and no button at all: contact lives in the top
     // bar and the footer, and the link down to the recommendations that
     // stood under the location line was removed on 2026-11-30.
-    const hero = page.getByRole("banner");
+    const hero = homePage.hero.root;
     await expect(hero.getByRole("link")).toHaveCount(0);
     await expect(hero.getByRole("button")).toHaveCount(0);
     // Up to 991px (phones, an upright tablet) "Let’s talk" sits in the menu.
     // eslint-disable-next-line playwright/no-conditional-in-test -- one test covers both projects: up to tabletVerticalMax the link is behind the menu button
     if (page.viewportSize()!.width <= 991) {
-      await page.getByRole("button", { name: "Menu" }).click();
+      await homePage.topBar.menuButton.click();
     }
     // The bar's button is a way to the contact card, not the contact
     // itself; the footer holds the address.
-    await expect(
-      page.getByRole("link", { name: "Let’s talk", exact: true }),
-    ).toHaveAttribute("href", "#contact");
-    await expect(
-      page.getByRole("contentinfo").getByRole("button", {
-        name: `Copy my email address, ${address}`,
-      }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("contentinfo").getByRole("link", {
-        name: "LinkedIn (opens in a new tab)",
-        exact: true,
-      }),
-    ).toHaveAttribute("href", /linkedin\.com\/in\//);
+    await expect(homePage.topBar.contactLink).toHaveAttribute(
+      "href",
+      "#contact",
+    );
+    await expect(homePage.footer.copyButton).toBeVisible();
+    await expect(homePage.footer.socialLink("LinkedIn")).toHaveAttribute(
+      "href",
+      /linkedin\.com\/in\//,
+    );
   });
 
-  test("shows the main sections in recruiter order", async ({ page }) => {
-    await expect(
-      page.getByRole("main").getByRole("heading", { level: 2 }),
-    ).toHaveText([
+  test("shows the main sections in recruiter order", async ({ homePage }) => {
+    await expect(homePage.main.getByRole("heading", { level: 2 })).toHaveText([
       "How I test",
       "How I use AI",
       "Projects",
@@ -121,8 +121,7 @@ test.describe("Header and footer", () => {
     // labels on screen: each is clipped to a single pixel, with no number in
     // front ("01 / How I test" until 2026-11-29).
     expect(
-      await page
-        .getByRole("main")
+      await homePage.main
         .getByRole("heading", { level: 2 })
         .evaluateAll((headings) =>
           headings.map((heading) => {
@@ -147,10 +146,9 @@ test.describe("Header and footer", () => {
 
   test("the photo is one still image in its own colours on a rounded plum panel, its head above the panel, two circles behind it, with no slider or captions", async ({
     page,
+    homePage,
   }) => {
-    const photo = page.getByRole("banner").getByRole("img", {
-      name: "Szymon Rojek",
-    });
+    const photo = homePage.hero.photo;
     await expect(photo).toBeVisible();
     // In its own colours: the duotone filter went with the dark hero on
     // 2026-11-29.
@@ -161,8 +159,8 @@ test.describe("Header and footer", () => {
     // sides and its rounded bottom corners and leaves the top open, so the
     // head rises above the panel, as on the Pinterest Palette 2026 page
     // (2026-11-30).
-    const panel = photo.locator("..");
-    await expect(panel).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    const panel = homePage.hero.photoFrame;
+    await expect(panel).toHaveCSS("background-color", TRANSPARENT);
     await expect(panel).toHaveCSS(
       "clip-path",
       "inset(0px round 0px 0px 24px 24px)",
@@ -185,7 +183,7 @@ test.describe("Header and footer", () => {
         };
       });
     await expect.poll(drawnPanel).toEqual({
-      colour: "rgb(87, 72, 80)",
+      colour: INK_MUTED,
       corners: "24px",
       startsAt: 22,
       reachesTheBottom: true,
@@ -199,7 +197,7 @@ test.describe("Header and footer", () => {
     // ends inside the content and never runs into the window's edge (the
     // user saw it cut there on 2026-11-30).
     const circles = () =>
-      panel.locator("..").evaluate((stage) => {
+      homePage.hero.photoStage.evaluate((stage) => {
         // The panel is the child that holds the photo; the rest are circles.
         const photoPanel = stage.querySelector("img")!.parentElement!;
         const edges = photoPanel.getBoundingClientRect();
@@ -225,7 +223,7 @@ test.describe("Header and footer", () => {
     await expect.poll(circles).toEqual([
       {
         hidden: "true",
-        colour: "rgb(77, 107, 20)",
+        colour: OLIVE,
         corners: "50%",
         round: true,
         behind: "-1",
@@ -235,7 +233,7 @@ test.describe("Header and footer", () => {
       },
       {
         hidden: "true",
-        colour: "rgb(77, 107, 20)",
+        colour: OLIVE,
         corners: "50%",
         round: true,
         behind: "-1",
@@ -253,10 +251,11 @@ test.describe("Header and footer", () => {
   // screen: an empty frame shows only the panel's plum and, above the panel
   // and in its rounded corners, the hero's band, and the photo covers far
   // more than the rest.
-  test("the photo is drawn on screen, not only laid out", async ({ page }) => {
-    const photo = page.getByRole("banner").getByRole("img", {
-      name: "Szymon Rojek",
-    });
+  test("the photo is drawn on screen, not only laid out", async ({
+    page,
+    homePage,
+  }) => {
+    const photo = homePage.hero.photo;
     await expect(photo).toBeVisible();
     await expect
       .poll(() =>
@@ -265,7 +264,7 @@ test.describe("Header and footer", () => {
       .toBe(true);
     // The two colours an empty frame would show, read from the page: the
     // panel's, drawn behind the photo, and the hero band's, above the panel.
-    const emptyColours = await photo.locator("..").evaluate((frame) => {
+    const emptyColours = await homePage.hero.photoFrame.evaluate((frame) => {
       let band: Element | null = frame;
       while (
         band &&
@@ -328,12 +327,13 @@ test.describe("Header and footer", () => {
   });
 
   // A version that shifted with the mouse was dropped at the user's request.
-  test("the photo stays still under the mouse @desktop", async ({ page }) => {
-    const photo = page.getByRole("banner").getByRole("img", {
-      name: "Szymon Rojek",
-    });
+  test("the photo stays still under the mouse @desktop", async ({
+    page,
+    homePage,
+  }) => {
+    const photo = homePage.hero.photo;
     const before = await photo.boundingBox();
-    const hero = (await page.getByRole("banner").boundingBox())!;
+    const hero = (await homePage.hero.root.boundingBox())!;
 
     await page.mouse.move(hero.x + 20, hero.y + hero.height / 2);
     await page.mouse.move(hero.x + 10, hero.y + 20);
@@ -344,44 +344,34 @@ test.describe("Header and footer", () => {
   });
 
   test("footer is a short letter with email, and LinkedIn below it", async ({
-    page,
+    homePage,
   }) => {
-    const footer = page.getByRole("contentinfo");
+    const footer = homePage.footer.root;
 
-    await expect(
-      footer.getByRole("button", {
-        name: `Copy my email address, ${address}`,
-      }),
-    ).toBeVisible();
-    await expect(
-      footer.getByRole("link", {
-        name: "LinkedIn (opens in a new tab)",
-        exact: true,
-      }),
-    ).toHaveAttribute("href", /linkedin\.com\/in\//);
+    await expect(homePage.footer.copyButton).toBeVisible();
+    await expect(homePage.footer.socialLink("LinkedIn")).toHaveAttribute(
+      "href",
+      /linkedin\.com\/in\//,
+    );
     // The address is shown in the footer now, beside a button that copies
     // it: the mailto: does nothing for a visitor with no mail app, and the
     // address was in the page's HTML either way.
-    await expect(
-      page.getByRole("contentinfo").getByText("sz.rojek@proton.me"),
-    ).toBeVisible();
+    await expect(homePage.footer.address).toBeVisible();
     await expect(footer).toContainText(
       "Communication matters most to me in a team",
     );
-    const heading = footer.getByRole("heading", {
-      name: "Let’s ship something that users can trust",
-    });
+    const heading = homePage.footer.heading;
     await expect(heading).toBeVisible();
     // "users can trust" in the accent, Wasabi, the rest of the line white
     // (since 2026-12-02), once its typing is done; "that" on its line.
-    await expect(heading).toHaveCSS("color", "rgb(255, 255, 255)");
-    const ending = heading.getByText("users can trust", { exact: true });
+    await expect(heading).toHaveCSS("color", WHITE);
+    const ending = homePage.footer.ending;
     await expect(ending).not.toHaveAttribute("data-shown");
-    await expect(ending).toHaveCSS("color", "rgb(217, 228, 54)");
+    await expect(ending).toHaveCSS("color", WASABI);
     // A box with the line's own metrics, so the typing drawn over it sits
     // on its words' baseline: as an inline box it sat 4px higher.
     await expect(ending).toHaveCSS("display", "inline-block");
-    const kept = heading.getByText("that users can trust", { exact: true });
+    const kept = homePage.footer.keptTogether;
     await expect(kept).toHaveCSS("white-space", "nowrap");
   });
 
@@ -390,32 +380,29 @@ test.describe("Header and footer", () => {
   // pointer. The squares beside the © line take the same plum as an edge,
   // with a white icon. All of it fades over 0.3 s (2026-11-30).
   test("the footer's button and squares take the muted plum under the pointer @desktop", async ({
-    page,
+    homePage,
   }) => {
-    const footer = page.getByRole("contentinfo");
-    const copy = footer.getByRole("button", {
-      name: `Copy my email address, ${address}`,
-    });
+    const copy = homePage.footer.copyButton;
     const squares = [
-      footer.getByRole("link", { name: "GitHub (opens in a new tab)" }),
-      footer.getByRole("link", { name: "LinkedIn (opens in a new tab)" }),
-      footer.getByRole("button", { name: "Dark mode" }),
+      homePage.footer.socialLink("GitHub"),
+      homePage.footer.socialLink("LinkedIn"),
+      homePage.footer.themeSwitch,
     ];
 
-    await expect(copy).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(copy).toHaveCSS("background-color", WHITE);
     // Plum Noir words on white (brand.onLight): they were white on white
     // for a moment on 2026-11-30, when the palette changed.
-    await expect(copy).toHaveCSS("color", "rgb(30, 18, 24)");
+    await expect(copy).toHaveCSS("color", PLUM_NOIR);
     await copy.hover();
-    await expect(copy).toHaveCSS("background-color", "rgb(87, 72, 80)");
-    await expect(copy).toHaveCSS("border-top-color", "rgb(87, 72, 80)");
-    await expect(copy).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(copy).toHaveCSS("background-color", INK_MUTED);
+    await expect(copy).toHaveCSS("border-top-color", INK_MUTED);
+    await expect(copy).toHaveCSS("color", WHITE);
 
     for (const square of squares) {
-      await expect(square).not.toHaveCSS("border-top-color", "rgb(87, 72, 80)");
+      await expect(square).not.toHaveCSS("border-top-color", INK_MUTED);
       await square.hover();
-      await expect(square).toHaveCSS("border-top-color", "rgb(87, 72, 80)");
-      await expect(square).toHaveCSS("color", "rgb(255, 255, 255)");
+      await expect(square).toHaveCSS("border-top-color", INK_MUTED);
+      await expect(square).toHaveCSS("color", WHITE);
     }
   });
 
@@ -426,11 +413,10 @@ test.describe("Header and footer", () => {
   // a little at once; let go, it springs back to its own size.
   test("the footer's button gives a little as it is pressed", async ({
     page,
+    homePage,
   }) => {
-    await page.goto("./");
-    const button = page
-      .getByRole("contentinfo")
-      .getByRole("button", { name: `Copy my email address, ${address}` });
+    await homePage.goto();
+    const button = homePage.footer.copyButton;
 
     await button.hover();
     await page.mouse.down();
@@ -444,31 +430,25 @@ test.describe("Header and footer", () => {
 
   test("the footer's button really copies the address @chromium", async ({
     page,
+    homePage,
     context,
   }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.goto("./");
-    const footer = page.getByRole("contentinfo");
+    await homePage.goto();
 
-    await footer
-      .getByRole("button", { name: `Copy my email address, ${address}` })
-      .click();
+    await homePage.footer.copyButton.click();
 
     // What a screen reader hears; the bar over the button is decorative.
-    await expect(footer.getByRole("status")).toHaveText(
-      "Email address copied.",
-    );
+    await expect(homePage.footer.status).toHaveText("Email address copied.");
     // For the eye: a Wasabi bar saying "Copied" rises into the button from
     // its bottom edge, comes to rest over all of it, then leaves through
     // its top (the user's pick, back on 2026-12-03), the address in the
     // button underneath throughout.
-    const button = footer.getByRole("button", {
-      name: `Copy my email address, ${address}`,
-    });
+    const button = homePage.footer.copyButton;
     // The bar has no words of its own in the page (its "Copied" is drawn
     // by CSS, so the button's text stays the address its name holds) and
     // no role, so it carries a test id.
-    const stamp = button.getByTestId("copied-stamp");
+    const stamp = homePage.footer.copiedStamp;
     const offset = async () => {
       const [over, under] = [
         await stamp.boundingBox(),
@@ -478,7 +458,7 @@ test.describe("Header and footer", () => {
     };
     // At rest its top is on the button's inner edge, inside the 2px border.
     await expect.poll(offset).toBe(2);
-    await expect(stamp).toHaveCSS("background-color", "rgb(217, 228, 54)");
+    await expect(stamp).toHaveCSS("background-color", WASABI);
     await expect
       .poll(() =>
         stamp.evaluate((bar) => getComputedStyle(bar, "::after").content),
@@ -500,38 +480,44 @@ test.describe("Header and footer", () => {
 // by hand, so the moment can be caught.
 test.describe("The line over the headline", () => {
   const words = "Test Engineer · Data QA";
-  const line = (page: import("@playwright/test").Page) =>
-    page.getByRole("banner").getByText(words, { exact: true });
 
-  test("decodes into its words as the page opens", async ({ page }) => {
+  test("decodes into its words as the page opens", async ({
+    page,
+    homePage,
+  }) => {
+    const line = homePage.hero.eyebrow;
     await page.clock.install();
-    await page.goto("./");
+    await homePage.goto();
 
     await expect(async () => {
       await page.clock.runFor(50);
-      await expect(line(page)).toHaveAttribute("data-shown", /^.{23}$/, {
+      await expect(line).toHaveAttribute("data-shown", /^.{23}$/, {
         timeout: 100,
       });
     }).toPass();
     // The words stay for screen readers and search engines meanwhile.
-    await expect(line(page)).toHaveText(words);
+    await expect(line).toHaveText(words);
     await page.clock.runFor(1500);
-    await expect(line(page)).not.toHaveAttribute("data-shown");
-    await expect(line(page)).toHaveCSS("color", "rgb(77, 107, 20)");
+    await expect(line).not.toHaveAttribute("data-shown");
+    await expect(line).toHaveCSS("color", OLIVE);
   });
 
-  test("shows its words at once with reduced motion", async ({ page }) => {
+  test("shows its words at once with reduced motion", async ({
+    page,
+    homePage,
+  }) => {
+    const line = homePage.hero.eyebrow;
     await page.emulateMedia({ reducedMotion: "reduce" });
     // The clock stopped before the page opens, as the line would decode as
     // soon as it is drawn: a decoding that ran against the setting could
     // not end while the check below waits.
     await page.clock.install();
     await pauseClock(page);
-    await page.goto("./");
+    await homePage.goto();
 
     await page.clock.runFor(300);
-    await expect(line(page)).not.toHaveAttribute("data-shown");
-    await expect(line(page)).toHaveText(words);
+    await expect(line).not.toHaveAttribute("data-shown");
+    await expect(line).toHaveText(words);
   });
 });
 
@@ -561,11 +547,9 @@ for (const { screen, viewport, scale, file } of [
   test.describe(`the photo on ${screen}`, () => {
     test.use({ viewport, deviceScaleFactor: scale });
 
-    test("comes in the size the screen needs", async ({ page }) => {
-      await page.goto("./");
-      const photo = page.getByRole("banner").getByRole("img", {
-        name: "Szymon Rojek",
-      });
+    test("comes in the size the screen needs", async ({ homePage }) => {
+      await homePage.goto();
+      const photo = homePage.hero.photo;
       await expect
         .poll(() =>
           photo.evaluate((image) => (image as HTMLImageElement).currentSrc),
@@ -586,44 +570,41 @@ for (const { screen, viewport, scale, file } of [
 // is stopped once the page has loaded and run by hand, so each step can be
 // caught and each wait measured to the millisecond.
 test.describe("The footer heading's ending", () => {
-  const ending = (page: import("@playwright/test").Page) =>
-    page
-      .getByRole("contentinfo")
-      .getByRole("heading", {
-        name: "Let’s ship something that users can trust",
-      })
-      .getByText("users can trust", { exact: true });
   // Runs the clock 40 ms at a time, shorter than any step stays, until the
   // typing shows `text`.
-  const until = (page: import("@playwright/test").Page, text: string) =>
+  const until = (page: Page, ending: Locator, text: string) =>
     expect
       .poll(
         async () => {
           await page.clock.runFor(40);
-          return ending(page).getAttribute("data-shown");
+          return ending.getAttribute("data-shown");
         },
         { intervals: [0] },
       )
       .toBe(text);
 
-  test("types what a tester checks, then what users get", async ({ page }) => {
+  test("types what a tester checks, then what users get", async ({
+    page,
+    homePage,
+  }) => {
+    const ending = homePage.footer.ending;
     await page.clock.install();
-    await page.goto("./");
+    await homePage.goto();
     await pauseClock(page);
 
     // Below the window, it waits as its own words.
-    await expect(ending(page)).not.toHaveAttribute("data-shown");
-    await ending(page).scrollIntoViewIfNeeded();
-    await inView(ending(page), 0.98);
+    await expect(ending).not.toHaveAttribute("data-shown");
+    await ending.scrollIntoViewIfNeeded();
+    await inView(ending, 0.98);
     // It is being typed as it comes into view: the first letter at once,
     // the clock still stopped.
-    await expect(ending(page)).toHaveAttribute("data-shown", "i");
-    await until(page, "is tested");
+    await expect(ending).toHaveAttribute("data-shown", "i");
+    await until(page, ending, "is tested");
     // Typed in Wasabi, with the cursor after the letters, over its own
     // words, which turn clear meanwhile.
     await expect
       .poll(() =>
-        ending(page).evaluate((element) => {
+        ending.evaluate((element) => {
           const after = getComputedStyle(element, "::after");
           return {
             colour: after.color,
@@ -633,21 +614,21 @@ test.describe("The footer heading's ending", () => {
         }),
       )
       .toEqual({
-        colour: "rgb(217, 228, 54)",
+        colour: WASABI,
         cursor: "solid",
-        words: "rgba(0, 0, 0, 0)",
+        words: TRANSPARENT,
       });
-    await until(page, "users can trust");
+    await until(page, ending, "users can trust");
     // The last letter stays one keystroke (120 ms) before the cursor starts
     // to blink, and the clock is stopped, so it is moved on by hand.
     await page.clock.runFor(140);
     // Typed in full, the cursor blinks once at the end of the line and
     // stays off at the end of it, until the typing goes and the words stay:
     // no fade, no flash back on, and all of it within 5 s.
-    await expect(ending(page)).toHaveAttribute("data-idle", "");
+    await expect(ending).toHaveAttribute("data-idle", "");
     await expect
       .poll(() =>
-        ending(page).evaluate((element) => {
+        ending.evaluate((element) => {
           const after = getComputedStyle(element, "::after");
           return {
             times: after.animationIterationCount,
@@ -657,46 +638,54 @@ test.describe("The footer heading's ending", () => {
       )
       .toEqual({ times: "1", stays: "forwards" });
     await page.clock.runFor(1100);
-    await expect(ending(page)).not.toHaveAttribute("data-shown");
-    await expect(ending(page)).not.toHaveAttribute("data-idle");
-    await expect(ending(page)).toHaveCSS("color", "rgb(217, 228, 54)");
+    await expect(ending).not.toHaveAttribute("data-shown");
+    await expect(ending).not.toHaveAttribute("data-idle");
+    await expect(ending).toHaveCSS("color", WASABI);
   });
 
   // The visitor coming back to the footer sees it again: each time the
   // words come into view it types, and leaving puts the words
   // back at once (the user, 2026-12-02: played once a visit, it read as
   // broken when he scrolled back down).
-  test("plays again each time the footer is reached", async ({ page }) => {
+  test("plays again each time the footer is reached", async ({
+    page,
+    homePage,
+  }) => {
+    const ending = homePage.footer.ending;
     await page.clock.install();
-    await page.goto("./");
+    await homePage.goto();
     await pauseClock(page);
-    await ending(page).scrollIntoViewIfNeeded();
-    await inView(ending(page), 0.98);
+    await ending.scrollIntoViewIfNeeded();
+    await inView(ending, 0.98);
     await page.clock.runFor(1000);
-    await expect(ending(page)).toHaveAttribute("data-shown");
+    await expect(ending).toHaveAttribute("data-shown");
 
     // Up the page while it types: the words are back at once.
-    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
-    await expect(ending(page)).not.toHaveAttribute("data-shown");
+    await homePage.jumpToY(0);
+    await expect(ending).not.toHaveAttribute("data-shown");
 
     // Back down: typed again from the start.
-    await ending(page).scrollIntoViewIfNeeded();
-    await inView(ending(page), 0.98);
-    await expect(ending(page)).toHaveAttribute("data-shown", "i");
+    await ending.scrollIntoViewIfNeeded();
+    await inView(ending, 0.98);
+    await expect(ending).toHaveAttribute("data-shown", "i");
   });
 
-  test("shows its words at once with reduced motion", async ({ page }) => {
+  test("shows its words at once with reduced motion", async ({
+    page,
+    homePage,
+  }) => {
+    const ending = homePage.footer.ending;
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.clock.install();
-    await page.goto("./");
+    await homePage.goto();
     await pauseClock(page);
 
-    await ending(page).scrollIntoViewIfNeeded();
-    await inView(ending(page), 0.98);
+    await ending.scrollIntoViewIfNeeded();
+    await inView(ending, 0.98);
     // A moment in, when a typing that ran against the setting would be on
     // screen; with the clock stopped it could not end while the check waits.
     await page.clock.runFor(300);
-    await expect(ending(page)).not.toHaveAttribute("data-shown");
-    await expect(ending(page)).toHaveCSS("color", "rgb(217, 228, 54)");
+    await expect(ending).not.toHaveAttribute("data-shown");
+    await expect(ending).toHaveCSS("color", WASABI);
   });
 });

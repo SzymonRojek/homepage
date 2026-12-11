@@ -4,17 +4,18 @@ The site is one prerendered page with no backend, no login and no database, test
 
 ## Where things live
 
-| Path                                                | What it is                                                                        | When it is used                                              |
-| --------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| [CLAUDE.md](../CLAUDE.md)                           | the rules: how to run tests, what is forbidden, the conventions                   | read automatically at the start of every Claude Code session |
-| [e2e/](../e2e/)                                     | the specs, one per part of the page                                               | `npm run test:e2e`                                           |
-| [e2e/fixtures.ts](../e2e/fixtures.ts)               | the only fixture: fails a test that calls the GitHub API                          | imported by every spec instead of `@playwright/test`         |
-| [playwright.config.ts](../playwright.config.ts)     | projects, tags, the build-and-serve step                                          | every run                                                    |
-| `.claude/commands/e2e-*.md`                         | the audit prompts, as slash commands                                              | when you type `/e2e-…` in Claude Code                        |
-| `.claude/agents/playwright-reviewer.md`             | a read-only reviewer that looks for ways a test can pass while the page is broken | audit step 4, or any time you ask for a review               |
-| [scripts/e2e-summary.ts](../scripts/e2e-summary.ts) | turns a JSON report into a few lines                                              | every run an agent reads                                     |
-| `audit/`                                            | the audit's reports and bug patches                                               | during and after an audit                                    |
-| `docs/e2e-workflow.md`                              | this page                                                                         | for anyone new to the repository                             |
+| Path                                                | What it is                                                                             | When it is used                                              |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| [CLAUDE.md](../CLAUDE.md)                           | the rules: how to run tests, what is forbidden, the conventions                        | read automatically at the start of every Claude Code session |
+| [e2e/](../e2e/)                                     | the specs, one per part of the page                                                    | `npm run test:e2e`                                           |
+| [e2e/fixtures.ts](../e2e/fixtures.ts)               | hands each test the `homePage` page object, and fails a test that calls the GitHub API | imported by every spec instead of `@playwright/test`         |
+| [e2e/pages/](../e2e/pages/)                         | the page objects: `HomePage`, made of one object per part of the page                  | through the `homePage` fixture, in every spec                |
+| [playwright.config.ts](../playwright.config.ts)     | projects, tags, the build-and-serve step                                               | every run                                                    |
+| `.claude/commands/e2e-*.md`                         | the audit prompts, as slash commands                                                   | when you type `/e2e-…` in Claude Code                        |
+| `.claude/agents/playwright-reviewer.md`             | a read-only reviewer that looks for ways a test can pass while the page is broken      | audit step 4, or any time you ask for a review               |
+| [scripts/e2e-summary.ts](../scripts/e2e-summary.ts) | turns a JSON report into a few lines                                                   | every run an agent reads                                     |
+| `audit/`                                            | the audit's reports and bug patches                                                    | during and after an audit                                    |
+| `docs/e2e-workflow.md`                              | this page                                                                              | for anyone new to the repository                             |
 
 `audit/` is deliberately **not** in the repository: everything in it but the two `.gitkeep` files is ignored. The reports name which tests let bugs through and the patches are ready-made sabotage, and this repository is public.
 
@@ -25,6 +26,7 @@ The site is one prerendered page with no backend, no login and no database, test
 | working on one spec                                 | `npm run test:e2e:agent -- e2e/navigation.spec.ts`                                                     |
 | the whole suite, as CI runs it                      | `npm run test:e2e`                                                                                     |
 | a quick check that the page still works             | `npm run test:e2e:smoke`                                                                               |
+| a check that the live site works                    | `npm run test:e2e:live` (CI runs it after every deploy, once the new page is live)                     |
 | several runs in a row, without rebuilding each time | `npm run test:e2e:serve` in another terminal first                                                     |
 | seeing why something failed                         | `npm run test:e2e:report` (opens the HTML report in a browser)                                         |
 | hunting a flaky test                                | `npm run test:e2e:flaky -- e2e/navigation.spec.ts`                                                     |

@@ -1,59 +1,69 @@
-import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
 // Addresses in the <head> point at the live site; the tests fetch the same
 // files from the local build.
 const localPath = (url: string) => new URL(url).pathname;
 
-const meta = (page: Page, selector: string) =>
-  page.locator(`meta[${selector}]`).getAttribute("content");
-
 test.describe("search engines and link previews @desktop", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto("./");
+  test.beforeEach(async ({ homePage }) => {
+    await homePage.goto();
   });
 
   test("the head describes the page in British English @smoke", async ({
     page,
+    homePage,
   }) => {
     await expect(page).toHaveTitle(
       "Szymon Rojek | Test Engineer — Data QA, ETL & Data Migration Testing",
     );
-    await expect(page.locator("html")).toHaveAttribute("lang", "en-GB");
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    await expect(homePage.head.html).toHaveAttribute("lang", "en-GB");
+    await expect(homePage.head.canonical).toHaveAttribute(
       "href",
       "https://szymonrojek.com/",
     );
 
-    const description = await meta(page, 'name="description"');
+    const description = await homePage.head.metaContent('name="description"');
     // Google cuts longer descriptions off in its results.
     expect(description?.length).toBeLessThanOrEqual(160);
-    expect(await meta(page, 'property="og:description"')).toBe(description);
+    expect(await homePage.head.metaContent('property="og:description"')).toBe(
+      description,
+    );
     // The card's title is the only one a preview reads: there is no
     // twitter:title, so X and LinkedIn both fall back to og:title. Tie it to
     // the page's own title, as og:description is tied to the description.
-    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+    await expect(homePage.head.meta('property="og:title"')).toHaveAttribute(
       "content",
       await page.title(),
     );
     // The card's alt text says what the card shows: the name and the
     // tagline, as in the hero, with no job title (the hero carries none).
-    await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute(
+    await expect(homePage.head.meta('property="og:image:alt"')).toHaveAttribute(
       "content",
       "Szymon Rojek: “I don’t stop at green”, beside a photo of Szymon",
     );
-    expect(await meta(page, 'property="og:locale"')).toBe("en_GB");
-    expect(await meta(page, 'property="og:site_name"')).toBe("Szymon Rojek");
+    expect(await homePage.head.metaContent('property="og:locale"')).toBe(
+      "en_GB",
+    );
+    expect(await homePage.head.metaContent('property="og:site_name"')).toBe(
+      "Szymon Rojek",
+    );
     // LinkedIn's Post Inspector reads the author from here.
-    expect(await meta(page, 'name="author"')).toBe("Szymon Rojek");
+    expect(await homePage.head.metaContent('name="author"')).toBe(
+      "Szymon Rojek",
+    );
   });
 
   test("the share image exists at the size the head declares", async ({
     page,
+    homePage,
   }) => {
-    const image = await meta(page, 'property="og:image"');
-    const width = Number(await meta(page, 'property="og:image:width"'));
-    const height = Number(await meta(page, 'property="og:image:height"'));
+    const image = await homePage.head.metaContent('property="og:image"');
+    const width = Number(
+      await homePage.head.metaContent('property="og:image:width"'),
+    );
+    const height = Number(
+      await homePage.head.metaContent('property="og:image:height"'),
+    );
 
     const size = await page.evaluate(async (src) => {
       const img = new Image();
@@ -67,16 +77,16 @@ test.describe("search engines and link previews @desktop", () => {
     // compression (the 1200×630 card looked blurred there, 2026-11-30).
     expect(size).toEqual([2400, 1260]);
     expect([width, height]).toEqual(size);
-    expect(await meta(page, 'name="twitter:card"')).toBe("summary_large_image");
+    expect(await homePage.head.metaContent('name="twitter:card"')).toBe(
+      "summary_large_image",
+    );
   });
 
   test("the structured data names me and links my profiles", async ({
-    page,
+    homePage,
     request,
   }) => {
-    const json = await page
-      .locator('script[type="application/ld+json"]')
-      .textContent();
+    const json = await homePage.head.structuredData.textContent();
     const graph: { "@type": string; mainEntity?: Record<string, unknown> }[] =
       JSON.parse(json!)["@graph"];
 

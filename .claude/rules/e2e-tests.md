@@ -17,6 +17,9 @@ The rules for `e2e/`. The commands for running it are in CLAUDE.md; `eslint-plug
 
 ## Conventions
 
+- Page Object Model: tests reach the page through the `homePage` fixture (`e2e/pages/HomePage.ts`), made of one object per part of the page (`topBar`, `hero`, `howITest`, `howIUseAI`, `projects`, `experience`, `skills`, `references`, `footer`, `backToTop`, `head`). A locator that names a part of the page lives in that part's object; an action or a measurement the page offers (open a case study, scroll in steps, how full the ring is) is a method there. Page objects never `expect`: every assertion stays in the spec, where a reader looks for it and where `playwright/expect-expect` can see it. Expected values (texts, colours, sizes) are test data and stay in the spec. `page` stays in a test for the browser itself: viewport, colour scheme, init scripts, clock, keyboard, mouse, routes. `homePage` does not open the page: set those first, then `homePage.goto()`.
+- The example to copy: `e2e/back-to-top.spec.ts` is short and written wholly in the pattern above (the fixture, the page objects, assertions in the test, named steps). Read it before writing a new spec, and match it rather than an older one.
+- Colours: the palette's colours that several specs check live in `e2e/data/colours.ts`, named as in `src/core/App/theme.ts` (`OLIVE`, `PLUM_NOIR`, `NIGHT_CARD`) but written out, never imported from the code under test, or a wrong colour there would pass. Inside `page.evaluate()` or `addInitScript()` the code runs in the browser, where those names do not exist: write the literal (`playwright/no-unsafe-references` fails lint otherwise).
 - Locators: `getByRole` > `getByLabel` > `getByText` > `getByTestId`. No CSS chains, no XPath, no `nth()`. A CSS selector is allowed only for a document node with no accessible role (`meta`, `link`, `style`, `script`, `html`, `body`, `mark`, `details`) and for a structural step such as `locator("..")`.
 - Web-first assertions only: `await expect(locator).toX()`, never `expect(await ...)`.
 - Assert on content, values, counts, colours and state, not on visibility alone.
@@ -24,7 +27,7 @@ The rules for `e2e/`. The commands for running it are in CLAUDE.md; `eslint-plug
 - There is no backend, no auth and no database here, so there is no test data to prepare and no `storageState`: the page's state comes from the URL hash, `localStorage` and `prefers-color-scheme`, set with `page.goto("#...")`, `addInitScript` and `emulateMedia`. If a backend ever arrives, prepare data through the `request` fixture and authenticate in a setup project, never through the UI.
 - Tags: `@desktop` and `@mobile` pick the project a test runs in (`grepInvert` in the config); `@smoke` marks the handful that must pass before anything else is believed — one per core promise of the page, 13 across the two projects. Keep the set small, and don't tag the axe test: it takes 30 seconds.
 - New page behaviour gets a test here; a bug gets one that fails on the old code.
-- Before writing a helper or a fixture, check `e2e/fixtures.ts` and the specs for one that exists already.
+- Before writing a helper or a fixture, check `e2e/pages/`, `e2e/fixtures.ts` and the specs for one that exists already.
 
 ## The audit
 

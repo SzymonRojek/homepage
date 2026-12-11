@@ -7,11 +7,6 @@ import { test, expect } from "./fixtures";
 // it honest: a policy that is too tight breaks the page silently for a
 // visitor, and one that is too loose is worth nothing.
 
-const policy = (page: Page) =>
-  page
-    .locator('meta[http-equiv="Content-Security-Policy"]')
-    .getAttribute("content");
-
 // Every refusal the browser reports as the page runs, in the order it comes.
 const watchRefusals = async (page: Page) => {
   await page.addInitScript(() => {
@@ -27,11 +22,11 @@ const watchRefusals = async (page: Page) => {
 };
 
 test("the built page carries a policy, with a hash for every inline script", async ({
-  page,
+  homePage,
 }) => {
-  await page.goto("./");
+  await homePage.goto();
 
-  const content = (await policy(page)) ?? "";
+  const content = (await homePage.head.policy()) ?? "";
   expect(content).toContain("default-src 'self'");
   // styled-components writes the page's styles into the document.
   expect(content).toContain("style-src 'self' 'unsafe-inline'");
@@ -48,34 +43,25 @@ test("the built page carries a policy, with a hash for every inline script", asy
   expect(content).not.toContain("*");
 
   const hashes = content.match(/'sha256-[A-Za-z0-9+/=]+'/g) ?? [];
-  expect(hashes).toHaveLength(await page.locator("script:not([src])").count());
+  expect(hashes).toHaveLength(await homePage.head.inlineScripts.count());
 });
 
-test("nothing the page does breaks its own policy", async ({ page }) => {
+test("nothing the page does breaks its own policy", async ({
+  page,
+  homePage,
+}) => {
   const refusals = await watchRefusals(page);
 
-  await page.goto("./");
-  await expect(page.getByRole("list", { name: "Case studies" })).toBeVisible();
+  await homePage.goto();
+  await expect(homePage.projects.cards).toBeVisible();
 
   // The dark theme's styles are written in as the page renders again.
-  await page
-    .getByRole("contentinfo")
-    .getByRole("button", { name: "Dark mode" })
-    .click();
+  await homePage.footer.themeSwitch.click();
 
   // A case study and its technical details hold most of the page's styles.
-  const card = page
-    .getByRole("list", { name: "Case studies" })
-    .getByRole("listitem")
-    .filter({
-      has: page.getByRole("heading", {
-        name: "Nothing ships unless every gate passes.",
-      }),
-    });
-  await card.getByRole("button", { name: "Case study" }).click();
-  const caseStudy = page.getByRole("article", {
-    name: "This website: built and tested like a real product",
-  });
+  const caseStudy = await homePage.projects.openCaseStudy(
+    "This website: built and tested like a real product",
+  );
   await caseStudy.getByText("Technical details").click();
   await expect(
     caseStudy.getByRole("button", { name: "Close the technical details" }),
