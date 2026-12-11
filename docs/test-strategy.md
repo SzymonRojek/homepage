@@ -74,7 +74,9 @@ Each risk to the tests that cover it. A `@smoke` test runs first in every check 
 
 Techniques: equivalence partitioning and boundary values for widths (360, 767, 768, 991, 992 and 1199px sit on the breakpoints), state transition testing for the top bar's three states and the theme's two, decision tables for which theme wins (saved choice, OS, none), error guessing for browsers that refuse, and accessibility-tree snapshots for structure. Every new or fixed test is first run against a deliberately broken copy of the page and must fail.
 
-## Quality characteristics (ISO/IEC 25010)
+## Quality characteristics (ISO/IEC 25010:2023)
+
+The nine characteristics of the product quality model in its 2023 edition, which added Safety and renamed Usability and Portability to Interaction capability and Flexibility.
 
 | Characteristic         | Tested? | How, or why not                                                                                                                                                                     |
 | ---------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
