@@ -18,10 +18,11 @@ export const sitePipeline: Pipeline = {
     "350+ Vitest unit and component tests with a 90% coverage gate",
     "150+ Playwright tests on desktop and mobile, with axe scans of both themes",
     "Lighthouse budgets on the median of three runs",
-    "npm audit on every push and weekly Dependabot updates",
+    "npm audit on every push and monthly Dependabot updates",
     "A fixture that fails any test calling the GitHub API",
   ],
-  result: "Every check passes → deploy to GitHub Pages",
+  result:
+    "Every check passes → deploy to GitHub Pages → smoke tests on the live site",
   badgeURL: `${repositoryURL}/actions/workflows/ci.yml/badge.svg`,
   workflowURL: `${repositoryURL}/actions/workflows/ci.yml`,
   testsURL: `${repositoryURL}/tree/main/e2e`,

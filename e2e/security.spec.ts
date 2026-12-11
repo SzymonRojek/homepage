@@ -60,7 +60,7 @@ test("nothing the page does breaks its own policy", async ({
 
   // A case study and its technical details hold most of the page's styles.
   const caseStudy = await homePage.projects.openCaseStudy(
-    "This website: built and tested like a real product",
+    "This website: a live site with its own test framework",
   );
   await caseStudy.getByText("Technical details").click();
   await expect(

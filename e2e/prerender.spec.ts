@@ -133,7 +133,7 @@ test.describe("the app takes over the static copy", () => {
     await expectAppInCharge(homePage);
     await expect(
       homePage.projects.caseStudy(
-        "This website: built and tested like a real product",
+        "This website: a live site with its own test framework",
       ),
     ).toBeVisible();
     expect(errors).toEqual([]);

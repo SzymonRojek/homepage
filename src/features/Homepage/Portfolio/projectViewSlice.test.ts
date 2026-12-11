@@ -64,11 +64,16 @@ describe("parseCaseStudyHash", () => {
     });
   });
 
-  it("also reads the column, even for a repo name with dashes", () => {
-    expect(
-      parseCaseStudyHash("#case-study-data-quality-checks-developer"),
-    ).toEqual({ openRepo: "data-quality-checks", side: "developer" });
-    expect(parseCaseStudyHash("#case-study-data-quality-checks")).toEqual({
+  it("also reads the column, even for a repo name with dashes", async () => {
+    // With isolate: false another file may have loaded the real data first,
+    // so import the slice afresh for the mock above to apply.
+    vi.resetModules();
+    const { parseCaseStudyHash: parse } = await import("./projectViewSlice");
+    expect(parse("#case-study-data-quality-checks-developer")).toEqual({
+      openRepo: "data-quality-checks",
+      side: "developer",
+    });
+    expect(parse("#case-study-data-quality-checks")).toEqual({
       openRepo: "data-quality-checks",
       side: null,
     });

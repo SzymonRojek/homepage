@@ -141,10 +141,10 @@ export interface Project {
 
 const homepageCaseStudy: CaseStudy = {
   summary:
-    "My portfolio is also a test project: a React and TypeScript site that ships only when unit, end-to-end, accessibility, performance and security checks all pass.",
+    "My portfolio is also where I learn test automation: a React and TypeScript site that ships only when unit, end-to-end, accessibility, performance and security checks all pass.",
   story: {
     brief:
-      "My first website, from 2021, was a learning project: it had no tests, and its project list could fail for a visitor. I rebuilt it to show my testing skills in practice, on a site that never breaks.",
+      "My first website, from 2021, was a learning project: it had no tests, and its project list could fail for a visitor. I rebuilt it as a place to learn test automation hands-on, with every change tested before it reaches the live site.",
     researchAgainst: "Before the rebuild",
     research: [
       {
@@ -173,20 +173,20 @@ const homepageCaseStudy: CaseStudy = {
     ],
     solution: [
       "Content in typed data files, built into static HTML at release time.",
-      "A test pyramid: unit tests for logic, Playwright for what visitors see, axe for accessibility.",
+      "A Playwright framework with page objects, one per part of the page; every assertion stays in the test that makes it.",
       "A protected main branch: changes reach the live site only through a pull request I review, so an AI coding assistant can't ship on its own.",
     ],
     value: [
       "Free hosting on GitHub Pages.",
-      "Nothing can fail for a visitor: no API calls, no loading or error states.",
+      "No API calls, so a visitor never sees a loading or error state.",
       "Anyone can check the work themselves, through the public tests and the CI badge.",
     ],
   },
   developer: {
-    headline: "A static React app with nothing that can fail for a visitor",
+    headline: "A static React app with no API calls at runtime",
     points: [
       "React 19 with strict TypeScript, Redux Toolkit for the theme and styled-components with typed light and dark themes.",
-      "Content lives in typed data files, so there are no runtime API calls and no loading or error states.",
+      "The build renders the whole page into the HTML, and React takes that copy over in the browser instead of drawing it again.",
       "The theme follows the OS live, a saved choice wins, and it's painted before JavaScript loads, so a dark reload never flashes light.",
       "Fallback fonts are size-matched to the real ones, so the swap when they arrive moves nothing on the page.",
     ],
@@ -201,8 +201,13 @@ const homepageCaseStudy: CaseStudy = {
   },
   tester: {
     headline:
-      "Nothing ships unless every gate passes. Every push runs this pipeline:",
-    points: [],
+      "Every push runs this pipeline, and nothing deploys until it passes:",
+    points: [
+      "Playwright with the Page Object Model: one object per part of the page holds its locators and actions, and every assertion stays in the test.",
+      "Each new test is first run against a deliberately broken copy of the page, to prove it fails when it should.",
+      "After each deploy, the smoke tests run again against the live site.",
+      "Stryker mutation testing checks that the unit tests catch changed code, not only run it.",
+    ],
     pipeline: sitePipeline,
     stack: [
       "Vitest",
@@ -215,7 +220,7 @@ const homepageCaseStudy: CaseStudy = {
     ],
   },
   problem: [
-    "The earlier version loaded my projects from the GitHub API in the visitor's browser. That API allows 60 unauthenticated requests per hour per IP address, so a recruiter on a shared office network could see an error box in the middle of a tester's portfolio.",
+    "A portfolio for test automation roles has to show the testing working, not only describe it.",
   ],
   constraints: [
     "Free static hosting on GitHub Pages at my own domain, with no server.",
@@ -237,7 +242,7 @@ const homepageCaseStudy: CaseStudy = {
     {
       title: "Delivery: every change goes through these gates",
       steps: [
-        "Commit on dev",
+        "Push to dev",
         "Dependency audit",
         "Lint and type check",
         "350+ unit tests with a 90% coverage gate",
@@ -246,6 +251,7 @@ const homepageCaseStudy: CaseStudy = {
         "Lighthouse budgets",
         "Pull request to main, merged by me",
         "Deploy to GitHub Pages",
+        "Smoke tests against the live site",
       ],
     },
   ],
@@ -287,6 +293,22 @@ const homepageCaseStudy: CaseStudy = {
         "Font updates are manual: the files live in the site and are preloaded in the HTML.",
     },
     {
+      decision: "Page objects, with every assertion kept in the tests",
+      why: "A locator that changes is fixed in one place, and a reader sees every check in the test itself.",
+      tradeOff: "One more layer to read before a test makes sense.",
+    },
+    {
+      decision: "Every new test proven against an injected bug",
+      why: "A test that has never failed may not be able to.",
+      tradeOff: "Each new test needs a second run against a broken build.",
+    },
+    {
+      decision: "Smoke tests on the live site after each deploy",
+      why: "Only the live site shows that the domain, the certificate and the hosting work.",
+      tradeOff:
+        "It runs after the deploy, so it reports a problem rather than prevents it.",
+    },
+    {
       decision: "Protected main branch with pull requests I merge myself",
       why: "Every push to main deploys. The rule also stops an AI coding assistant from shipping on its own.",
       tradeOff:
@@ -296,19 +318,19 @@ const homepageCaseStudy: CaseStudy = {
   quality: [
     {
       area: "Testing",
-      text: "Vitest and Testing Library cover logic and components. Playwright runs against the production build in desktop and mobile Chrome, and again in Safari on a desktop, an iPad and iPhones, with tests grouped by page section and named steps. Role-based locators also check that every control has an accessible name.",
+      text: "Vitest and Testing Library cover logic and components. Playwright runs against the production build in desktop and mobile Chrome on every push, and in Safari on a desktop, an iPad and iPhones every two months, through page objects, one per part of the page, with named steps. Role-based locators also check that every control has an accessible name.",
     },
     {
       area: "Performance",
-      text: "Lighthouse runs three times on every push and fails CI if the median performance score drops below 0.85 or layout shift goes above 0.1. Self-hosting the font and resizing the photo took the mobile score from 0.84 to 0.96, with layout shift at 0.001 (PageSpeed, 2026-10-18). The build also writes the whole page into the HTML, so it can be read without JavaScript, and in the light theme React takes it over as it is, so the photo isn't drawn twice.",
+      text: "Lighthouse runs three times on every push and fails CI if the median performance score drops below 0.85 or layout shift goes above 0.1. Layout shift measured 0.001 (PageSpeed, 2026-10-18). The build also writes the whole page into the HTML, so it can be read without JavaScript, and in the light theme React takes it over as it is, so the photo isn't drawn twice.",
     },
     {
       area: "Accessibility",
-      text: "axe scans the page in the light and dark themes with every case study expanded, and any serious or critical violation fails the build. Lighthouse accessibility must stay at 95 or above. The page uses semantic headings, landmarks and labelled lists.",
+      text: "axe scans the page in the light and dark themes with the case study expanded, and any serious or critical violation fails the build. Lighthouse accessibility must stay at 95 or above. The page uses semantic headings, landmarks and labelled lists.",
     },
     {
       area: "Security",
-      text: "No secrets and no runtime API calls. The built page carries its own content security policy, with a hash for every inline script, since GitHub Pages cannot send headers, and an end-to-end test fails on any refusal the browser reports. npm audit fails CI on high-severity advisories in the code shipped to visitors, and Dependabot proposes updates every week. External links use rel=“noreferrer”. Development-only tools still carry some advisories, but they never reach the browser.",
+      text: "No secrets and no runtime API calls. The built page carries its own content security policy, with a hash for every inline script, since GitHub Pages cannot send headers, and an end-to-end test fails on any refusal the browser reports. npm audit fails CI on high-severity advisories in the code shipped to visitors, and Dependabot proposes updates every month. External links use rel=“noreferrer”. Development-only tools still carry some advisories, but they never reach the browser.",
     },
   ],
 };
@@ -326,7 +348,7 @@ export const projectsIntro =
 
 export const projects: Project[] = [
   {
-    title: "This website: built and tested like a real product",
+    title: "This website: a live site with its own test framework",
     repo: "homepage",
     language: "TypeScript",
     category: "Testing",
@@ -334,7 +356,7 @@ export const projects: Project[] = [
     cardTitle: "Nothing ships unless every gate passes.",
     gates: siteGates,
     description:
-      "Built in React and TypeScript and tested like a production app: Vitest unit tests, Playwright end-to-end tests and axe accessibility scans run in GitHub Actions before every deploy.",
+      "Built in React and TypeScript and tested on every push: Vitest unit tests, Playwright end-to-end tests and axe accessibility scans run in GitHub Actions before every deploy.",
     caseStudy: homepageCaseStudy,
   },
 ];

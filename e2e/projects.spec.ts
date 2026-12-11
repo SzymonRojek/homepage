@@ -192,9 +192,7 @@ test.describe("Projects", () => {
     // What search engines and AI tools read, without clicking anything.
     const html = await (await request.get("/")).text();
 
-    expect(html).toContain(
-      "A static React app with nothing that can fail for a visitor",
-    );
+    expect(html).toContain("A static React app with no API calls at runtime");
     // Nothing of Talent Outreach is left for them to find.
     expect(html).not.toContain("Talent Outreach");
     await expect(homePage.projects.caseStudies).toHaveCount(0);
@@ -317,7 +315,7 @@ test.describe("Projects", () => {
     ]);
     await expect(
       caseStudy.getByRole("list", { name: /^Delivery/ }).getByRole("listitem"),
-    ).toHaveCount(9);
+    ).toHaveCount(10);
     await expect(
       caseStudy.getByRole("list", { name: /^Runtime/ }).getByRole("listitem"),
     ).toHaveCount(6);
@@ -384,7 +382,9 @@ test.describe("Projects", () => {
     );
     await expect(checks.filter({ hasText: "Dependabot" })).toHaveCount(1);
     await expect(
-      caseStudy.getByText("Every check passes → deploy to GitHub Pages"),
+      caseStudy.getByText(
+        "Every check passes → deploy to GitHub Pages → smoke tests on the live site",
+      ),
     ).toBeVisible();
     await expect(
       caseStudy.getByRole("link", { name: "CI status" }),

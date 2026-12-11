@@ -3,7 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 // The one project's full title, which its case study carries, and the card's
 // own heading. Talent Outreach, the featured card beside it, left the page
 // on 2026-12-11.
-export const HOMEPAGE = "This website: built and tested like a real product";
+export const HOMEPAGE = "This website: a live site with its own test framework";
 export const HOMEPAGE_CARD = "Nothing ships unless every gate passes.";
 
 // The Projects section, named "This site" while it holds this site alone:

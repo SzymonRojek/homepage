@@ -49,11 +49,11 @@ Each CV points at the part of the page that matters for the role it answers. The
 | Quality   | ESLint, Prettier, GitHub Actions, npm audit, Dependabot               |
 | Hosting   | GitHub Pages, deployed automatically from `main`                      |
 
-## Case study: this website, built and tested like a real product
+## Case study: this website, a live site with its own test framework
 
 ### Problem
 
-The earlier version loaded my projects from the GitHub API in the visitor's browser. That API allows 60 unauthenticated requests per hour per IP address, so a recruiter on a shared office network could see an error box in the middle of a tester's portfolio.
+A portfolio for test automation roles has to show the testing working, not only describe it. I built this site to learn test automation hands-on: how a Playwright framework and a CI pipeline work on a live product.
 
 ### Constraints
 
@@ -80,7 +80,7 @@ How every change reaches production:
 
 ```mermaid
 flowchart LR
-  commit["Commit on dev"] --> audit["npm audit<br/>(shipped deps)"]
+  commit["Push to dev"] --> audit["npm audit<br/>(shipped deps)"]
   audit --> lint["ESLint + Prettier<br/>+ TypeScript"]
   lint --> unit["Vitest<br/>90% coverage gate"]
   unit --> build["Production build"]
@@ -88,6 +88,7 @@ flowchart LR
   e2e --> lh["Lighthouse budgets<br/>median of 3 runs"]
   lh --> pr["PR dev → main<br/>merged by me"]
   pr --> deploy["Deploy to<br/>GitHub Pages"]
+  deploy --> live["Smoke tests<br/>against the live site"]
 ```
 
 ### Key decisions and trade-offs
@@ -105,6 +106,9 @@ flowchart LR
 | Prerender the page into the HTML at build time                                                                                                             | Search engines and AI tools that don't run JavaScript saw an empty page                                                                                                                                                                                                                     | Components must render without a browser. A unit test renders the page in Node and fails if one reaches for it                                                    |
 | Self-hosted fonts and a right-sized photo                                                                                                                  | Google Fonts blocked rendering, and the photo was three times larger than displayed                                                                                                                                                                                                         | Font updates are manual: six Poppins woff2 files (three weights, two alphabets) live in `public/fonts`, and the two of the first screen are preloaded in the HTML |
 | Lighthouse judged on the median of three runs                                                                                                              | The default (best run) could let a budget pass by luck                                                                                                                                                                                                                                      | Slower CI, and a stricter budget                                                                                                                                  |
+| Page objects, with every assertion kept in the tests                                                                                                       | A locator that changes is fixed in one place, and a reader sees every check in the test itself                                                                                                                                                                                              |
+| Every new test proven against an injected bug                                                                                                              | A test that has never failed may not be able to                                                                                                                                                                                                                                             |
+| Smoke tests on the live site after each deploy                                                                                                             | Only the live site shows that the domain, the certificate and the hosting work; it runs after the deploy, so it reports a problem rather than prevents it                                                                                                                                   |
 | Protected `main`, dev-first workflow, PRs I merge myself                                                                                                   | Every push to `main` deploys. The rule also stops an AI coding assistant shipping on its own                                                                                                                                                                                                | Even a one-line fix needs a PR and a green pipeline                                                                                                               |
 
 ### Outcomes
@@ -113,7 +117,7 @@ flowchart LR
 - Search engines and AI tools that don't run JavaScript read the whole page, the case study included.
 - No light flash on reload in dark mode, proven by a test that records the background colour on every frame.
 - Lighthouse accessibility, best practices and SEO all score 100; performance is held by a CI budget.
-- Every deploy has passed the full pipeline, because `main` accepts nothing else.
+- Every deploy has passed the full pipeline, because `main` accepts nothing else, and the live site is checked again once it is out.
 
 ## For developers
 
