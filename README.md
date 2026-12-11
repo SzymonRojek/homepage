@@ -130,30 +130,31 @@ npm install
 npm run dev          # http://localhost:3000/
 ```
 
-| Script                    | What it does                                                                |
-| ------------------------- | --------------------------------------------------------------------------- |
-| `npm run dev`             | Start the dev server                                                        |
-| `npm run build`           | Build the site into `dist/` and prerender the page into its HTML            |
-| `npm run preview`         | Serve the production build locally                                          |
-| `npm test`                | Unit and component tests in watch mode                                      |
-| `npm run test:coverage`   | Single test run with a coverage report and thresholds                       |
-| `npm run test:e2e`        | Playwright end-to-end tests (builds and serves the site)                    |
-| `npm run test:e2e:agent`  | One spec or the whole suite, summarised in a few lines                      |
-| `npm run test:e2e:smoke`  | The `@smoke` tests alone, as a quick check                                  |
-| `npm run test:e2e:live`   | The `@smoke` tests against the live site, as CI runs them after each deploy |
-| `npm run test:e2e:flaky`  | One spec five times over, to catch a flake                                  |
-| `npm run test:e2e:report` | Open the last run's HTML report in a browser                                |
-| `npm run test:e2e:serve`  | Build once and serve on :4173, so repeated runs don't rebuild               |
-| `npm run test:mutation`   | Stryker mutation testing of the unit tests (slow, run manually)             |
-| `npm run test:lighthouse` | Lighthouse budgets against `dist/` (run `build` first)                      |
-| `npm run typecheck`       | TypeScript check                                                            |
-| `npm run lint`            | ESLint                                                                      |
-| `npm run format`          | Format everything with Prettier                                             |
-| `npm run format:check`    | Check the formatting, as CI does                                            |
+| Script                    | What it does                                                                  |
+| ------------------------- | ----------------------------------------------------------------------------- |
+| `npm run dev`             | Start the dev server                                                          |
+| `npm run build`           | Build the site into `dist/` and prerender the page into its HTML              |
+| `npm run preview`         | Serve the production build locally                                            |
+| `npm test`                | Unit and component tests in watch mode                                        |
+| `npm run test:coverage`   | Single test run with a coverage report and thresholds                         |
+| `npm run test:e2e`        | Playwright end-to-end tests (builds and serves the site)                      |
+| `npm run test:e2e:agent`  | One spec or the whole suite, summarised in a few lines                        |
+| `npm run test:e2e:smoke`  | The `@smoke` tests alone, as a quick check                                    |
+| `npm run test:e2e:live`   | The `@smoke` tests against the live site, as CI runs them after each deploy   |
+| `npm run test:e2e:links`  | Every external link on the live site fetched, as the daily Live workflow does |
+| `npm run test:e2e:flaky`  | One spec five times over, to catch a flake                                    |
+| `npm run test:e2e:report` | Open the last run's HTML report in a browser                                  |
+| `npm run test:e2e:serve`  | Build once and serve on :4173, so repeated runs don't rebuild                 |
+| `npm run test:mutation`   | Stryker mutation testing of the unit tests (slow, run manually)               |
+| `npm run test:lighthouse` | Lighthouse budgets against `dist/` (run `build` first)                        |
+| `npm run typecheck`       | TypeScript check                                                              |
+| `npm run lint`            | ESLint                                                                        |
+| `npm run format`          | Format everything with Prettier                                               |
+| `npm run format:check`    | Check the formatting, as CI does                                              |
 
 ### CI and deployment
 
-Work happens on the `dev` branch. Every push to `dev` or `main` and every pull request runs, in [GitHub Actions](.github/workflows/ci.yml): the dependency audit, lint, the formatting check, the type check, unit tests with the coverage gate, the build, the end-to-end and accessibility tests and the Lighthouse budgets. Mutation testing runs separately, by hand: the [Mutation testing workflow](.github/workflows/mutation.yml) ("Run workflow" in the Actions tab) runs Stryker on GitHub's servers, writes the score per file to the run summary and uploads the HTML report. `main` is production and is protected: changes reach it only through a pull request from `dev` with passing checks, and only `main` deploys to GitHub Pages. The deploy uses GitHub's own Pages actions: it publishes the build its run has just tested, not a branch, and there is no manual deploy command. Every workflow's token can only read; the deploy job alone may publish to Pages.
+Work happens on the `dev` branch. Every push to `dev` or `main` and every pull request runs, in [GitHub Actions](.github/workflows/ci.yml): the dependency audit, lint, the formatting check, the type check, unit tests with the coverage gate, the build, the end-to-end and accessibility tests and the Lighthouse budgets. Mutation testing runs separately, by hand: the [Mutation testing workflow](.github/workflows/mutation.yml) ("Run workflow" in the Actions tab) runs Stryker on GitHub's servers, writes the score per file to the run summary and uploads the HTML report. `main` is production and is protected: changes reach it only through a pull request from `dev` with passing checks, and only `main` deploys to GitHub Pages. The deploy uses GitHub's own Pages actions: it publishes the build its run has just tested, not a branch, and there is no manual deploy command. After each deploy the `@smoke` tests run against the live site, and the [Live workflow](.github/workflows/live.yml) runs them again every morning, then fetches every external link the page carries (LinkedIn aside, which refuses automated requests). Every workflow's token can only read; the deploy job alone may publish to Pages.
 
 ### Editing content
 
