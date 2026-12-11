@@ -26,6 +26,7 @@ export const sitePipeline: Pipeline = {
   badgeURL: `${repositoryURL}/actions/workflows/ci.yml/badge.svg`,
   workflowURL: `${repositoryURL}/actions/workflows/ci.yml`,
   testsURL: `${repositoryURL}/tree/main/e2e`,
+  strategyURL: `${repositoryURL}/blob/main/docs/test-strategy.md`,
 };
 
 // The same gates, short, on this site's project card, in the order ci.yml

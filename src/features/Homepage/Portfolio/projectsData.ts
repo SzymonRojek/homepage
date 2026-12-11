@@ -20,6 +20,8 @@ export interface Pipeline {
   badgeURL: string;
   workflowURL: string;
   testsURL: string;
+  // The test strategy: risks, traceability, exit criteria (docs/test-strategy.md).
+  strategyURL: string;
 }
 
 // How the problem was solved, in the order an employer asks about it:

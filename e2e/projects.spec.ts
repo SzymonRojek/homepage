@@ -389,6 +389,9 @@ test.describe("Projects", () => {
     await expect(
       caseStudy.getByRole("link", { name: "CI status" }),
     ).toHaveAttribute("href", /actions\/workflows\/ci\.yml$/);
+    await expect(
+      caseStudy.getByRole("link", { name: "Read the test strategy" }),
+    ).toHaveAttribute("href", /\/blob\/main\/docs\/test-strategy\.md$/);
   });
 
   test("the site's gates tick as the card comes into view @desktop", async ({

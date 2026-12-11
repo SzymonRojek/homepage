@@ -16,9 +16,18 @@ import {
 // and in the aria-label that adds the new-tab warning.
 const badgeLabel = "CI status";
 const testsLabel = "See the end-to-end tests";
+const strategyLabel = "Read the test strategy";
 
 export const Pipeline = ({
-  pipeline: { name, checks, result, badgeURL, workflowURL, testsURL },
+  pipeline: {
+    name,
+    checks,
+    result,
+    badgeURL,
+    workflowURL,
+    testsURL,
+    strategyURL,
+  },
 }: {
   pipeline: PipelineData;
 }) => (
@@ -55,6 +64,14 @@ export const Pipeline = ({
         rel="noreferrer"
       >
         {testsLabel}
+      </Link>
+      <Link
+        href={strategyURL}
+        aria-label={withNewTab(strategyLabel)}
+        target="_blank"
+        rel="noreferrer"
+      >
+        {strategyLabel}
       </Link>
     </Footer>
   </div>

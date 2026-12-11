@@ -189,6 +189,7 @@ describe("CaseStudy", () => {
                 badgeURL: "https://example.com/badge.svg",
                 workflowURL: "https://example.com/ci",
                 testsURL: "https://example.com/e2e",
+                strategyURL: "https://example.com/strategy",
               },
             },
           }}
@@ -207,6 +208,11 @@ describe("CaseStudy", () => {
         name: "See the end-to-end tests (opens in a new tab)",
       }),
     ).toHaveAttribute("href", "https://example.com/e2e");
+    expect(
+      screen.getByRole("link", {
+        name: "Read the test strategy (opens in a new tab)",
+      }),
+    ).toHaveAttribute("href", "https://example.com/strategy");
     // The tester lens shows the pipeline, not the points of the default fixture.
     expect(screen.queryByText("Playwright on every push.")).toBeNull();
   });
