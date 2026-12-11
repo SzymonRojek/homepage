@@ -1,7 +1,8 @@
 import type { Locator, Page } from "@playwright/test";
 
 // The hero under the top bar: the line over the headline, the headline, the
-// photo on its panel and the call to action. Its landmark is the banner.
+// photo on its panel. A region named by its headline, first in main (the top
+// bar is the banner).
 export class Hero {
   readonly root: Locator;
   readonly heading: Locator;
@@ -21,7 +22,9 @@ export class Hero {
   readonly photoColumn: Locator;
 
   constructor(page: Page) {
-    this.root = page.getByRole("banner");
+    this.root = page.getByRole("region", {
+      name: /^Szymon Rojek, Test Engineer:/,
+    });
     this.heading = page.getByRole("heading", { level: 1 });
     this.text = this.heading.locator("..");
     this.eyebrow = this.root.getByText("Test Engineer · Data QA", {

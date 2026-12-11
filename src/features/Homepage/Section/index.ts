@@ -100,7 +100,9 @@ export const bigLine = css`
   font-family: ${({ theme }) => theme.fontDisplay};
   /* The reference page's h2: 48px semibold, 40px on tablets. On phones
      26px, so "Tested like production" (11.3 times the font size wide in
-     Poppins Semibold) stays on one line from 360px with room to spare. */
+     Poppins Semibold), the line this was sized for, stayed on one line from
+     360px with room to spare; "Tested on every push", its place since
+     2026-12-11, is shorter. */
   font-size: 48px;
   font-weight: 600;
   line-height: 1.17;

@@ -111,7 +111,7 @@ test.describe("with a light OS theme", () => {
     await expect.poll(backgrounds).toEqual([
       { name: "How I test", color: PAGE },
       { name: "How I use AI", color: WASABI_MIST },
-      { name: "Projects", color: PAGE },
+      { name: "This site", color: PAGE },
       { name: "Experience", color: SURFACE },
       { name: "Skills & learning", color: PAGE },
       { name: "References", color: SURFACE },
@@ -135,7 +135,7 @@ test.describe("with a light OS theme", () => {
     await expect.poll(backgrounds).toEqual([
       { name: "How I test", color: NIGHT },
       { name: "How I use AI", color: NIGHT_AI },
-      { name: "Projects", color: NIGHT },
+      { name: "This site", color: NIGHT },
       { name: "Experience", color: NIGHT_BAND },
       { name: "Skills & learning", color: NIGHT },
       { name: "References", color: NIGHT_BAND },
@@ -209,7 +209,7 @@ test.describe("with a light OS theme", () => {
     // layer. Chromium reported the value once per layer until the build that
     // came with Playwright 1.65, and reports it as written since, so each
     // layer's own value is what is compared, however the browser lists it.
-    // The hero's grid is on the banner's first child, the band.
+    // The hero's grid is on the hero's first child, the band.
     const gridOf = (
       element: import("@playwright/test").Locator,
       onFirstChild: boolean,

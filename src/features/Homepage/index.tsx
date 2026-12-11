@@ -19,14 +19,17 @@ export const Homepage = () => {
     <>
       <SkipLink href="#main">Skip to content</SkipLink>
       <TopBar />
-      <MainHeader />
-      {/* The hero ends in a wave, into the first section's band. It lies
-          under the header, not in it, so the photo still stands on the
-          hero's own bottom edge and the top bar still knows where the hero
-          ends. */}
-      <Wave at="hero" />
-      <Container>
-        <main id="main" tabIndex={-1}>
+      {/* The page's content, the hero first, so the skip link lands on the
+          headline. It spans the window, as the hero's band does; the
+          sections keep to the content column inside it. */}
+      <main id="main" tabIndex={-1}>
+        <MainHeader />
+        {/* The hero ends in a wave, into the first section's band. It lies
+            under the hero, not in it, so the photo still stands on the
+            hero's own bottom edge and the top bar still knows where the hero
+            ends. */}
+        <Wave at="hero" />
+        <Container>
           <HowITest />
 
           <HowIUseAI />
@@ -42,8 +45,8 @@ export const Homepage = () => {
           <Skills />
 
           <Recommendations />
-        </main>
-      </Container>
+        </Container>
+      </main>
       <Footer />
       <BackToTop />
     </>

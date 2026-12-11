@@ -1,9 +1,11 @@
 name: Safari
 
 # The e2e suite in WebKit, Safari's engine, on a desktop, an iPad (both ways
-# round) and two iPhones. A one-page site doesn't need it on every push, so it
-# runs by itself on the 1st of every other month (GitHub emails if it fails)
-# and from the Actions tab ("Run workflow") whenever a change might need it.
+# round) and two iPhones. A one-page site doesn't need all of it on every push
+# (the @smoke tests on one iPhone do run on every push, in ci.yml's
+# safari-smoke job), so it runs by itself on the 1st of every other month
+# (GitHub emails if it fails) and from the Actions tab ("Run workflow")
+# whenever a change might need it.
 # A macOS runner, since Playwright's WebKit there is the closest to Safari.
 on:
   schedule:

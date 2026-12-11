@@ -1,18 +1,13 @@
 import type { Locator, Page } from "@playwright/test";
 
-// The two projects' full titles, which their case studies carry.
-export const TALENT = "Talent Outreach: job offers to the right candidates";
-export const HOMEPAGE = "This website: built and tested like a real product";
-// Each card's own heading; its case study keeps the project's full title.
-// Talent Outreach's is its name alone since 2026-12-08: the sentence under
-// it says what it does.
-export const TALENT_CARD = "Talent Outreach";
+// The one project's full title, which its case study carries, and the card's
+// own heading. Talent Outreach, the featured card beside it, left the page
+// on 2026-12-11.
+export const HOMEPAGE = "This website: a live site with its own test framework";
 export const HOMEPAGE_CARD = "Nothing ships unless every gate passes.";
-export const cardHeading = (name: string) =>
-  name === HOMEPAGE ? HOMEPAGE_CARD : name === TALENT ? TALENT_CARD : name;
 
-// The Projects section: the case-study cards, the case study a card opens,
-// and the other projects.
+// The Projects section, named "This site" while it holds this site alone:
+// the case-study card, the case study it opens, and the other projects.
 export class Projects {
   readonly page: Page;
   readonly root: Locator;
@@ -22,19 +17,11 @@ export class Projects {
   // for inside the Projects section only.
   readonly caseStudies: Locator;
   readonly cards: Locator;
-  // The cards with a heading of their own, and the two of them.
-  readonly headedCards: Locator;
-  readonly featuredCard: Locator;
+  // The site's card.
   readonly siteCard: Locator;
   // One "Case study" button per card, and the one whose case study is open.
   readonly caseStudyButtons: Locator;
   readonly openCaseStudyButton: Locator;
-  // The running app on the featured card: the desktop and the phone.
-  readonly desktopScreen: Locator;
-  readonly phoneScreen: Locator;
-  // The featured card's numbers, and the figures that count up in them.
-  readonly numbers: Locator;
-  readonly figures: Locator;
   // The site card's CI gates, and the wrapper round them that carries the
   // run's state.
   readonly gates: Locator;
@@ -50,17 +37,12 @@ export class Projects {
 
   constructor(page: Page) {
     this.page = page;
-    this.root = page.getByRole("region", { name: "Projects" });
+    // The id is still "projects", so #projects links land here.
+    this.root = page.getByRole("region", { name: "This site", exact: true });
     this.title = page.getByText("Built in my own time", { exact: true });
     this.caseStudies = this.root.getByRole("article");
     this.cards = page.getByRole("list", { name: "Case studies" });
-    this.headedCards = this.cards
-      .getByRole("listitem")
-      .filter({ has: page.getByRole("heading", { level: 3 }) });
-    this.featuredCard = this.headedCards.filter({
-      hasText: "Talent Outreach",
-    });
-    this.siteCard = this.headedCards.filter({ hasText: HOMEPAGE_CARD });
+    this.siteCard = this.card(HOMEPAGE);
     this.caseStudyButtons = this.cards.getByRole("button", {
       name: "Case study",
     });
@@ -68,14 +50,6 @@ export class Projects {
       name: "Case study",
       expanded: true,
     });
-    this.desktopScreen = this.cards.getByRole("img", {
-      name: /^Talent Outreach's dashboard on a desktop: /,
-    });
-    this.phoneScreen = this.cards.getByRole("img", {
-      name: "Talent Outreach's dashboard on a phone",
-    });
-    this.numbers = page.getByRole("list", { name: /in numbers$/ });
-    this.figures = this.numbers.locator("strong");
     this.gates = page.getByRole("list", { name: /CI gates, all passing$/ });
     this.gatesRun = this.gates.locator("..");
     this.viewSwitch = page.getByRole("group", { name: "View projects as" });
@@ -85,11 +59,14 @@ export class Projects {
     this.errorState = page.getByText(/something went wrong/i);
   }
 
-  // A project's card, found by the heading it shows.
+  // A project's card, by the project's full title: found by its "Case
+  // study" button, which names the project from the title before its colon
+  // ("Case study: This website"), as a screen reader hears it. The card's
+  // heading can differ from the title, so it is not used.
   card(name: string) {
     return this.cards.getByRole("listitem").filter({
-      has: this.page.getByRole("heading", {
-        name: cardHeading(name),
+      has: this.page.getByRole("button", {
+        name: `Case study: ${name.split(":")[0]}`,
         exact: true,
       }),
     });
@@ -101,7 +78,7 @@ export class Projects {
   }
 
   // The element a case study's side is scrolled to, by its id: the link's
-  // hash, as "case-study-talent-outreach-developer".
+  // hash, as "case-study-homepage-developer".
   side(id: string) {
     return this.page.locator(`#${id}`);
   }

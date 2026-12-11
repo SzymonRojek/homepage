@@ -9,7 +9,7 @@ import { Sentence } from "./styled";
 // only), and the intro.
 export const Portfolio = () => (
   <Section aria-labelledby="projects">
-    <SectionLabel id="projects">Projects</SectionLabel>
+    <SectionLabel id="projects">This site</SectionLabel>
     <BigLine>
       {/* The space keeps the sentences apart for screen readers and in the
           page's text, where the line breaks don't show. */}

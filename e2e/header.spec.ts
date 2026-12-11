@@ -112,7 +112,7 @@ test.describe("Header and footer", () => {
     await expect(homePage.main.getByRole("heading", { level: 2 })).toHaveText([
       "How I test",
       "How I use AI",
-      "Projects",
+      "This site",
       "Experience",
       "Skills & learning",
       "References",

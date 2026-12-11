@@ -1,21 +1,22 @@
 # End-to-end tests: how this repository works
 
-The site is one prerendered page with no backend, no login and no database, tested with Playwright and axe. 131 tests run in two projects (desktop Chrome and a Pixel 7), 227 runs in all, and five more projects run in WebKit on demand. This page explains where everything lives and how a change gets tested. The rules themselves — what is forbidden, how to run things, the conventions — live in one place only, the "E2E tests (Playwright)" section of [CLAUDE.md](../CLAUDE.md), so they cannot drift from what the agents read.
+The site is one prerendered page with no backend, no login and no database, tested with Playwright and axe. The tests run in two projects (desktop Chrome and a Pixel 7) on every push, and in five more WebKit projects on demand; `npm run test:count` gives the current numbers, so none are written down here to go stale. This page explains where everything lives and how a change gets tested. The rules themselves — what is forbidden and the conventions — live in one place only, [.claude/rules/e2e-tests.md](../.claude/rules/e2e-tests.md), which Claude Code loads whenever a file in `e2e/` is touched, and how to run things is in the "Running the e2e tests" section of [CLAUDE.md](../CLAUDE.md), so neither can drift from what the agents read.
 
 ## Where things live
 
-| Path                                                | What it is                                                                             | When it is used                                              |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| [CLAUDE.md](../CLAUDE.md)                           | the rules: how to run tests, what is forbidden, the conventions                        | read automatically at the start of every Claude Code session |
-| [e2e/](../e2e/)                                     | the specs, one per part of the page                                                    | `npm run test:e2e`                                           |
-| [e2e/fixtures.ts](../e2e/fixtures.ts)               | hands each test the `homePage` page object, and fails a test that calls the GitHub API | imported by every spec instead of `@playwright/test`         |
-| [e2e/pages/](../e2e/pages/)                         | the page objects: `HomePage`, made of one object per part of the page                  | through the `homePage` fixture, in every spec                |
-| [playwright.config.ts](../playwright.config.ts)     | projects, tags, the build-and-serve step                                               | every run                                                    |
-| `.claude/commands/e2e-*.md`                         | the audit prompts, as slash commands                                                   | when you type `/e2e-…` in Claude Code                        |
-| `.claude/agents/playwright-reviewer.md`             | a read-only reviewer that looks for ways a test can pass while the page is broken      | audit step 4, or any time you ask for a review               |
-| [scripts/e2e-summary.ts](../scripts/e2e-summary.ts) | turns a JSON report into a few lines                                                   | every run an agent reads                                     |
-| `audit/`                                            | the audit's reports and bug patches                                                    | during and after an audit                                    |
-| `docs/e2e-workflow.md`                              | this page                                                                              | for anyone new to the repository                             |
+| Path                                                        | What it is                                                                             | When it is used                                              |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| [CLAUDE.md](../CLAUDE.md)                                   | how to run the tests                                                                   | read automatically at the start of every Claude Code session |
+| [.claude/rules/e2e-tests.md](../.claude/rules/e2e-tests.md) | the rules: what is forbidden, the conventions, the audit                               | loaded when a file in `e2e/` is touched                      |
+| [e2e/](../e2e/)                                             | the specs, one per part of the page                                                    | `npm run test:e2e`                                           |
+| [e2e/fixtures.ts](../e2e/fixtures.ts)                       | hands each test the `homePage` page object, and fails a test that calls the GitHub API | imported by every spec instead of `@playwright/test`         |
+| [e2e/pages/](../e2e/pages/)                                 | the page objects: `HomePage`, made of one object per part of the page                  | through the `homePage` fixture, in every spec                |
+| [playwright.config.ts](../playwright.config.ts)             | projects, tags, the build-and-serve step                                               | every run                                                    |
+| `.claude/commands/e2e-*.md`                                 | the audit prompts, as slash commands                                                   | when you type `/e2e-…` in Claude Code                        |
+| `.claude/agents/playwright-reviewer.md`                     | a read-only reviewer that looks for ways a test can pass while the page is broken      | audit step 4, or any time you ask for a review               |
+| [scripts/e2e-summary.ts](../scripts/e2e-summary.ts)         | turns a JSON report into a few lines                                                   | every run an agent reads                                     |
+| `audit/`                                                    | the audit's reports and bug patches                                                    | during and after an audit                                    |
+| `docs/e2e-workflow.md`                                      | this page                                                                              | for anyone new to the repository                             |
 
 `audit/` is deliberately **not** in the repository: everything in it but the two `.gitkeep` files is ignored. The reports name which tests let bugs through and the patches are ready-made sabotage, and this repository is public.
 
@@ -31,9 +32,10 @@ The site is one prerendered page with no backend, no login and no database, test
 | seeing why something failed                         | `npm run test:e2e:report` (opens the HTML report in a browser)                                         |
 | hunting a flaky test                                | `npm run test:e2e:flaky -- e2e/navigation.spec.ts`                                                     |
 | before pushing                                      | nothing locally: CI runs the full suite on every push to `dev`, and only a merged pull request deploys |
+| how many tests there are                            | `npm run test:count` (runs Vitest once, only lists Playwright)                                         |
 | reviewing new tests                                 | ask Claude Code: "use the playwright-reviewer agent on e2e/x.spec.ts"                                  |
 
-`@smoke` marks one test per core promise of the page — the hero, the section links, a case study opening, the theme surviving a reload, the built HTML holding the content, the head, and the page surviving blocked storage. Thirteen tests across the two projects; list them with `npx playwright test --grep @smoke --list`. The other tags, `@desktop` and `@mobile`, pick which project a test runs in.
+`@smoke` marks one test per core promise of the page — the hero, the section links, a case study opening, the theme surviving a reload, the built HTML holding the content, the head, and the page surviving blocked storage. List them with `npx playwright test --grep @smoke --list`, or count them with `npm run test:count`. The other tags, `@desktop` and `@mobile`, pick which project a test runs in.
 
 Every run rebuilds the site first (`webServer` runs `npm run build`), which is why `test:e2e:serve` exists: start it once and the runs reuse it.
 
@@ -43,7 +45,7 @@ Pushing to `dev` runs the full suite in CI, along with the audit, lint, formatti
 
 ## The audit
 
-A periodic check that the tests catch real bugs — worth repeating after a large change, or a couple of times a year. Each step writes a report into `audit/` and stops, so a person reads the result before the next step runs.
+A periodic check that the tests catch real bugs — run after every redesign, since a redesign moves the page under the tests and that is when one passes for the wrong reason, and otherwise a couple of times a year. Its counts (seeded bugs caught and missed, never which) go into the dated table in [the test strategy](test-strategy.md). Each step writes a report into `audit/` and stops, so a person reads the result before the next step runs.
 
 1. Commit everything first; `git status` must be clean for step 3.
 2. `/e2e-setup` — once. Checks the rules, the agent, the scripts and the `@smoke` set are in place.

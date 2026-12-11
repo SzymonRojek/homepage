@@ -54,7 +54,7 @@ export const ProjectCard = ({
 }: ProjectCardProps) => {
   const $featured = featured === true;
   // Every card has the same three buttons, so screen readers hear which
-  // project each is for ("Case study: Talent Outreach"), from the part of
+  // project each is for ("Case study: This website"), from the part of
   // the title before its colon; on screen the card says it. Each name starts
   // with the button's visible words (WCAG 2.5.3, Label in Name).
   const forProject = (label: string) => `${label}: ${title.split(":")[0]}`;

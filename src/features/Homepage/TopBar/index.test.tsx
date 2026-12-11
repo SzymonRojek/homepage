@@ -33,7 +33,7 @@ describe("TopBar", () => {
     expect(links.map(({ textContent }) => textContent)).toEqual([
       "How I test",
       "AI",
-      "Projects",
+      "This site",
       "Experience",
       "Skills",
       "References",
@@ -134,7 +134,7 @@ describe("TopBar", () => {
     const button = screen.getByLabelText("Menu");
     fireEvent.click(button);
 
-    fireEvent.click(screen.getByRole("link", { name: "Projects" }));
+    fireEvent.click(screen.getByRole("link", { name: "This site" }));
 
     expect(button).toHaveAttribute("aria-expanded", "false");
   });

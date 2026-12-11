@@ -74,11 +74,66 @@ jobs:
           name: dist
           path: dist
 
+  # Every assertion this push or PR removed or rewrote, in the run's summary
+  # (scripts/changed-assertions.ts), so a test changed to pass is seen at
+  # review rather than found later. It informs and never fails: a removed
+  # assertion is often right. Unit tests and e2e specs alike; no npm ci, as
+  # the script imports nothing. A push that opens a branch has no "before".
+  assertions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: List the assertions removed or rewritten
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "No earlier commit to compare with." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git diff -U0 "$BASE" HEAD -- ':(glob)e2e/**/*.spec.ts' ':(glob)src/**/*.test.ts' ':(glob)src/**/*.test.tsx' ':(glob)scripts/**/*.test.ts' \
+            | node scripts/changed-assertions.ts >> "$GITHUB_STEP_SUMMARY"
+
+  # A recruiter who opens the link from LinkedIn on an iPhone gets WebKit,
+  # whatever the browser is called, so the @smoke tests run there on every
+  # push, beside the build, and the deploy waits for them. One phone and the
+  # smoke tests alone keep it small; the whole suite on five Safari devices
+  # stays in safari.yml. It builds the page itself, in parallel with the
+  # build job, rather than waiting for that job's dist.
+  safari-smoke:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install webkit
+      - run: npx playwright test --grep @smoke --project=safari-iphone
+        env:
+          SAFARI: 1
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-safari-smoke
+          path: playwright-report
+
   # GitHub's own Pages actions publish the build this run tested. The site
   # comes from here alone, not from a branch, so nothing reaches it without a
   # pull request into main and every check above.
   deploy:
-    needs: build
+    needs: [build, safari-smoke]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

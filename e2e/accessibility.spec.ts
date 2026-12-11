@@ -108,10 +108,46 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+// The landmarks a screen reader jumps between: one banner, one main and one
+// contentinfo, each at the top level, and nothing a visitor reads outside
+// them. axe rates these rules moderate, under the serious line the scans
+// above hold, so they are asked for here by name and fail at any impact.
+// axe counts any link to an #anchor on the page as a skip link and lets it
+// stand outside, the wordmark (#top) too, so the outline snapshot below is
+// what checks that the wordmark and the section links are in the banner.
+test("puts every part of the page in a landmark", async ({
+  page,
+  homePage,
+}) => {
+  await homePage.goto();
+  await expect(homePage.projects.cards).toBeVisible();
+
+  const { violations } = await new AxeBuilder({ page })
+    .withRules([
+      "region",
+      "landmark-one-main",
+      "landmark-no-duplicate-banner",
+      "landmark-no-duplicate-contentinfo",
+      "landmark-banner-is-top-level",
+      "landmark-main-is-top-level",
+      "landmark-unique",
+    ])
+    .analyze();
+
+  expect(
+    violations.map(({ id, nodes }) => ({
+      id,
+      targets: nodes.map(({ target }) => target.join(" ")),
+    })),
+  ).toEqual([]);
+});
+
 // target="_blank" is silent, so a screen reader gives no warning that a link
 // leaves the page for a new tab. Every external link has to say so itself,
-// in its aria-label (src/common/newTab.ts).
-test("every external link says that it opens a new tab", async ({
+// in its aria-label (src/common/newTab.ts). It also carries rel="noreferrer",
+// as the convention asks and the site's case study claims, so the page it
+// opens learns nothing of where the visitor came from.
+test("every external link says that it opens a new tab, and sends no referrer", async ({
   page,
   homePage,
 }) => {
@@ -127,6 +163,9 @@ test("every external link says that it opens a new tab", async ({
         .map((link) => ({
           href: link.getAttribute("href"),
           name: link.getAttribute("aria-label") ?? link.textContent ?? "",
+          noReferrer: (link.getAttribute("rel") ?? "")
+            .split(/\s+/)
+            .includes("noreferrer"),
         })),
     );
 
@@ -139,9 +178,16 @@ test("every external link says that it opens a new tab", async ({
       .map(({ href }) => href);
   };
 
+  // The hrefs of the ones that would send a referrer.
+  const referring = async () =>
+    (await external())
+      .filter(({ noReferrer }) => !noReferrer)
+      .map(({ href }) => href);
+
   // The cards and the footer first, then the links inside each case study:
   // only one is open at a time, so each is checked as it opens.
   expect(await unannounced()).toEqual([]);
+  expect(await referring()).toEqual([]);
 
   const cards = homePage.projects.caseStudyButtons;
 
@@ -153,5 +199,95 @@ test("every external link says that it opens a new tab", async ({
         elements.forEach((element) => element.setAttribute("open", "")),
       );
     expect(await unannounced()).toEqual([]);
+    expect(await referring()).toEqual([]);
   }
+});
+
+// The page's outline as a screen reader moves through it: the landmarks, the
+// sections as named regions, every heading at its level, and the controls
+// with their names and states. Other specs check each part's own content;
+// this one fails if a landmark, a region or a heading level goes missing, or
+// a control loses its name or its state. The template matches in part: what
+// it leaves out may change freely, what it names must stay, in this order.
+// Desktop alone, since on a phone the section links are in the closed menu.
+// A line whose name holds ": " is quoted whole, or YAML reads it as a key.
+test("the page's outline holds its landmarks, regions and headings @desktop", async ({
+  page,
+  homePage,
+}) => {
+  await homePage.goto();
+
+  await expect(page.locator("body")).toMatchAriaSnapshot(`
+    - link "Skip to content"
+    - banner:
+      - link "Szymon Rojek"
+      - navigation "Sections":
+        - list:
+          - listitem:
+            - link "How I test"
+          - listitem:
+            - link "AI"
+          - listitem:
+            - link "This site"
+          - listitem:
+            - link "Experience"
+          - listitem:
+            - link "Skills"
+          - listitem:
+            - link "References"
+        - link "Let’s talk"
+    - main:
+      - region /^Szymon Rojek, Test Engineer:/:
+        - heading /^Szymon Rojek, Test Engineer:/ [level=1]
+        - img "Szymon Rojek"
+      - region "How I test":
+        - heading "How I test" [level=2]
+        - heading /Static SQL audit/ [level=3]:
+          - button [expanded]
+        - region "Static SQL audit"
+        - heading /Rules & Gherkin/ [level=3]:
+          - button [expanded=false]
+        - heading /SQL reconciliation/ [level=3]:
+          - button [expanded=false]
+        - heading /Root-cause analysis/ [level=3]:
+          - button [expanded=false]
+      - region "How I use AI":
+        - heading "How I use AI" [level=2]
+        - heading [level=3]
+        - heading [level=3]
+        - heading [level=3]
+        - heading [level=3]
+      - region "This site":
+        - heading "This site" [level=2]
+        - list "Case studies":
+          - listitem:
+            - heading [level=3]
+            - 'button "Case study: This website" [expanded=false]'
+            - 'link "Code: This website (opens in a new tab)"'
+      - region "Experience":
+        - heading "Experience" [level=2]
+        - article "Test Engineer, Equiniti":
+          - heading "Test Engineer" [level=3]
+      - region "Skills & learning":
+        - heading "Skills & learning" [level=2]
+        - heading "Testing" [level=3]
+        - heading "Automation" [level=3]
+        - heading "Programming" [level=3]
+        - heading "Learning" [level=3]
+      - region "References":
+        - heading "References" [level=2]
+        - list "Recommendations from colleagues"
+        - button "Show all references" [expanded=false]
+    - contentinfo:
+      - region:
+        - heading [level=2]
+        - button /^Copy my email address, /
+        - status
+      - list:
+        - listitem:
+          - link "GitHub (opens in a new tab)"
+        - listitem:
+          - link "LinkedIn (opens in a new tab)"
+      - button "Dark mode" [pressed=false]
+  `);
 });

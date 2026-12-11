@@ -7,7 +7,7 @@ Guidance for AI agents (Claude Code) working in this repository.
 Personal portfolio homepage of **Szymon Rojek**, Test Engineer (data migration, SQL and API testing) who also builds front-end.
 Live: https://szymonrojek.com/ (GitHub Pages with a custom domain bought at Cloudflare; `public/CNAME`, `homepage` field in `package.json`). The old https://szymonrojek.github.io/homepage/ redirects there.
 
-A single page aimed at recruiters for test automation and QA roles, developer roles too through the `#case-study-talent-outreach-developer` link. Its theme is a tester who also builds software, told with as little repetition as possible: each fact lives in one place. The page part by part, and every design decision behind it, is in `.claude/rules/page-design.md`.
+A single page aimed at recruiters for test automation and QA roles, developer roles too through the `#case-study-homepage-developer` link. Its theme is a tester who also builds software, told with as little repetition as possible: each fact lives in one place. The page part by part, and every design decision behind it, is in `.claude/rules/page-design.md`.
 
 The site itself is a showcase: it is built in React + TypeScript and tested with Vitest, Playwright and axe in CI. Keep it that way. New behaviour gets tests.
 
@@ -22,7 +22,7 @@ The site itself is a showcase: it is built in React + TypeScript and tested with
 - **ESLint 9** with typescript-eslint and **eslint-plugin-playwright** on `e2e/**` (`eslint.config.js`), and **Prettier 3**
 - **Vitest** + **Testing Library** (jsdom): setup in `src/setupTests.ts`, config in the `test` block of `vite.config.ts`
 - **Playwright** + **@axe-core/playwright**: `playwright.config.ts`, tests in `e2e/`
-- **GitHub Actions** (`.github/workflows/`): `ci.yml` gates every push and PR (`npm audit`, lint, `prettier --check`, typecheck, unit tests with a coverage gate, build, e2e, Lighthouse budgets) and deploys from `main` alone, then runs the `@smoke` tests against the live site; `safari.yml`, `flaky.yml` and `mutation.yml` run on a schedule or by hand. Workflow by workflow: `.claude/rules/ci-and-release.md`.
+- **GitHub Actions** (`.github/workflows/`): `ci.yml` gates every push and PR (`npm audit`, lint, `prettier --check`, typecheck, unit tests with a coverage gate, build, e2e, Lighthouse budgets) and deploys from `main` alone, then runs the `@smoke` tests against the live site; `live.yml`, `safari.yml`, `flaky.yml` and `mutation.yml` run on a schedule or by hand. Workflow by workflow: `.claude/rules/ci-and-release.md`.
 
 ## Git workflow (mandatory)
 
@@ -53,11 +53,13 @@ npm run test:e2e   # Playwright: builds, serves on :4173, runs desktop + mobile 
 npm run test:e2e:agent -- e2e/x.spec.ts   # one spec (or the suite): JSON into audit/run.json, a few lines from scripts/e2e-summary.ts, an HTML report left behind
 npm run test:e2e:smoke     # the @smoke tests alone, as a quick check that the page still works
 npm run test:e2e:live      # the @smoke tests against the live site (BASE_URL), no build; CI runs it after each deploy
+npm run test:e2e:links     # every external link on the live site fetched (LinkedIn left out); the Live workflow runs it daily
 npm run test:e2e:flaky -- e2e/x.spec.ts   # the same spec five times over, to catch a flake
 npm run test:e2e:report    # open the last run's HTML report in a browser (nothing to read into context)
 npm run test:e2e:serve     # build once and serve :4173, so repeated runs don't rebuild
 npm run test:e2e:changed   # only the specs changed since HEAD (npx playwright test --only-changed origin/main for the whole branch); it fails rather than pass quietly when nothing matches
 npm run test:lighthouse  # Lighthouse CI budgets against dist/ (run npm run build first)
+npm run test:count     # how many tests there are: runs Vitest once, only lists Playwright (the README's figures come from here)
 npm run test:mutation -- --mutate src/x.ts   # Stryker on one file, minutes; the whole project belongs in the Mutation workflow (monthly, or "Run workflow" with a since ref), not on your machine
 npm run typecheck  # tsc --noEmit
 npm run lint       # ESLint
@@ -181,15 +183,16 @@ What is forbidden in a test, the conventions and the audit are in `.claude/rules
 
 Each file below loads only when it is needed, which is why this one stays short.
 
-| File                                 | Holds                                                                         | Loads when                                                                                            |
-| ------------------------------------ | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `.claude/rules/page-design.md`       | the page part by part, colour roles, bands, decorations, rhythm, fonts, icons | you touch `src/features/Homepage/**`, `src/core/App/**`, `src/common/**` or `index.html`              |
-| `.claude/rules/no-ai-boilerplate.md` | what reads as AI-made (badges, stripes, chips, stock words) and was dropped   | you touch `src/features/Homepage/**`, `src/core/App/**`, `src/common/**`, `index.html` or `README.md` |
-| `.claude/rules/e2e-tests.md`         | the suite's conventions, what is forbidden, the audit                         | you touch `e2e/**` or `playwright.config.ts`                                                          |
-| `.claude/rules/ci-and-release.md`    | the five workflows and what each gates                                        | you touch `.github/**`                                                                                |
-| `.claude/rules/prerender.md`         | the static copy, the head, the structured data, the content security policy   | you touch `scripts/**`, `src/entry-server.tsx` or `index.html`                                        |
-| `docs/open-items.md`                 | the to-do list in priority order                                              | you ask what is left to do                                                                            |
-| `docs/e2e-workflow.md`               | how the suite is run and audited, for a reader new to it                      | someone new reads the repository                                                                      |
-| `/fix-issue <n>`                     | the flow for a bug reported as a GitHub issue                                 | you invoke it                                                                                         |
+| File                                 | Holds                                                                                            | Loads when                                                                                            |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `.claude/rules/page-design.md`       | the page part by part, colour roles, bands, decorations, rhythm, fonts, icons                    | you touch `src/features/Homepage/**`, `src/core/App/**`, `src/common/**` or `index.html`              |
+| `.claude/rules/no-ai-boilerplate.md` | what reads as AI-made (badges, stripes, chips, stock words) and was dropped                      | you touch `src/features/Homepage/**`, `src/core/App/**`, `src/common/**`, `index.html` or `README.md` |
+| `.claude/rules/e2e-tests.md`         | the suite's conventions, what is forbidden, the audit                                            | you touch `e2e/**` or `playwright.config.ts`                                                          |
+| `.claude/rules/ci-and-release.md`    | the six workflows and what each gates                                                            | you touch `.github/**`                                                                                |
+| `.claude/rules/prerender.md`         | the static copy, the head, the structured data, the content security policy                      | you touch `scripts/**`, `src/entry-server.tsx` or `index.html`                                        |
+| `docs/open-items.md`                 | the to-do list in priority order                                                                 | you ask what is left to do                                                                            |
+| `docs/test-strategy.md`              | the public test strategy: risks, traceability, levels, exit criteria, AI controls, dated results | the testing changes, or someone new reads the repository                                              |
+| `docs/e2e-workflow.md`               | how the suite is run and audited, for a reader new to it                                         | someone new reads the repository                                                                      |
+| `/fix-issue <n>`                     | the flow for a bug reported as a GitHub issue                                                    | you invoke it                                                                                         |
 
 A path rule loads on a Read, Write or Edit of a matching file, and on `cat`, `head` or `sed -n` of a single one — **not** on an edit made through a script. So when a change touches the page, the suite, CI or the build and you have not read a matching file, open the rule yourself first.

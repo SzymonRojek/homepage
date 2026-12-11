@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
-  "_comment": "The vitest runner does not activate mutants with Vitest 5 (0 tests ran per mutant), so each mutant runs the whole suite through the command runner: correct but slow. The suite itself went from 65.7s to 28.5s when per-file isolation came off, and this run costs roughly mutants x suite, so it followed. Run it from the Mutation workflow, not on your own machine; locally, use --mutate <file> for one file. Incremental mode is on, which only helps a repeated run on the same machine (reports/ is gitignored, and a fresh CI runner has no file to reuse); --force rebuilds it.",
+  "_comment": "The vitest runner does not activate mutants with Vitest 5 (0 tests ran per mutant), so each mutant runs the whole suite through the command runner: correct but slow. The suite itself went from 65.7s to 28.5s when per-file isolation came off, and this run costs roughly mutants x suite, so it followed. Run it from the Mutation workflow, not on your own machine; locally, use --mutate <file> for one file. Incremental mode is on, which only helps a repeated run on the same machine (reports/ is gitignored, and a fresh CI runner has no file to reuse); --force rebuilds it. thresholds.break fails the run below 73%: five points under the last full run, 78.55% on 2026-11-15, so a real drop fails and run-to-run noise does not; a run with mutate or since judges only the files it mutates, so one weak file can fail it, which is the point. Raise it as the score rises.",
   "testRunner": "command",
   "commandRunner": {
     "command": "npx vitest run --reporter=dot"
@@ -36,7 +36,7 @@
   "thresholds": {
     "high": 80,
     "low": 60,
-    "break": null
+    "break": 73
   },
   "timeoutMS": 60000,
   "timeoutFactor": 3,

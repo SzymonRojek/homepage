@@ -10,9 +10,14 @@ const safari = !!process.env.SAFARI;
 // one after a deploy (npm run test:e2e:live), and skips the build and the
 // local server. Unset, the suite builds the site and serves it on :4173.
 const baseURL = process.env.BASE_URL;
+// CHECK_LINKS=1 lets in e2e/links.spec.ts, which fetches every external link:
+// the Live workflow runs it against the live site each day. Left out of every
+// other run, so another site's outage can never stop a deploy.
+const checkLinks = !!process.env.CHECK_LINKS;
 
 export default defineConfig({
   testDir: "./e2e",
+  testIgnore: checkLinks ? undefined : "links.spec.ts",
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,

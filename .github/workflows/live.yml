@@ -1,0 +1,54 @@
+name: Live
+
+# The live site between deploys: once a day, the @smoke tests against
+# https://szymonrojek.com/, then every external link it carries. The deploy's
+# own smoke-live job proves a release landed; this catches what can break with
+# no release at all: the domain, its certificate, Cloudflare, GitHub Pages, or
+# a page the site links to going away. Not part of the deploy gate: it turns
+# red and GitHub emails.
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - id: playwright-version
+        run: echo "version=$(node -p 'require("@playwright/test/package.json").version')" >> "$GITHUB_OUTPUT"
+      - id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+      - if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Smoke tests on the live site
+        run: npm run test:e2e:live
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/smoke
+      # Run even when the smoke tests fail: a dead link is its own news.
+      - name: External links
+        if: success() || failure()
+        run: npm run test:e2e:links
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/links
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-live
+          path: playwright-report

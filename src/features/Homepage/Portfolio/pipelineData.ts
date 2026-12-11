@@ -7,8 +7,8 @@ const repositoryURL = "https://github.com/SzymonRojek/homepage";
 // unit tests and 161 Playwright tests (274 runs across the desktop and
 // mobile projects) when counted on 2026-12-02, after the proposals that
 // brought the page to life and the footer's typing (325 and 142 on
-// 2026-11-30). Count the unit tests from a
-// real run (`vitest list` leaves out the cases of it.each). Count again
+// 2026-11-30). `npm run test:count` counts both (the unit tests from a
+// real run, since `vitest list` leaves out the cases of it.each). Count again
 // when either changes by much, here, in siteGates, in projectsData and in
 // the README.
 export const sitePipeline: Pipeline = {
@@ -18,13 +18,15 @@ export const sitePipeline: Pipeline = {
     "350+ Vitest unit and component tests with a 90% coverage gate",
     "150+ Playwright tests on desktop and mobile, with axe scans of both themes",
     "Lighthouse budgets on the median of three runs",
-    "npm audit on every push and weekly Dependabot updates",
+    "npm audit on every push and monthly Dependabot updates",
     "A fixture that fails any test calling the GitHub API",
   ],
-  result: "Every check passes → deploy to GitHub Pages",
+  result:
+    "Every check passes → deploy to GitHub Pages → smoke tests on the live site",
   badgeURL: `${repositoryURL}/actions/workflows/ci.yml/badge.svg`,
   workflowURL: `${repositoryURL}/actions/workflows/ci.yml`,
   testsURL: `${repositoryURL}/tree/main/e2e`,
+  strategyURL: `${repositoryURL}/blob/main/docs/test-strategy.md`,
 };
 
 // The same gates, short, on this site's project card, in the order ci.yml
