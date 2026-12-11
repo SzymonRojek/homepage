@@ -168,3 +168,91 @@ test("every external link says that it opens a new tab, and sends no referrer", 
     expect(await referring()).toEqual([]);
   }
 });
+
+// The page's outline as a screen reader moves through it: the landmarks, the
+// sections as named regions, every heading at its level, and the controls
+// with their names and states. Other specs check each part's own content;
+// this one fails if a landmark, a region or a heading level goes missing, or
+// a control loses its name or its state. The template matches in part: what
+// it leaves out may change freely, what it names must stay, in this order.
+// Desktop alone, since on a phone the section links are in the closed menu.
+// A line whose name holds ": " is quoted whole, or YAML reads it as a key.
+test("the page's outline holds its landmarks, regions and headings @desktop", async ({
+  page,
+  homePage,
+}) => {
+  await homePage.goto();
+
+  await expect(page.locator("body")).toMatchAriaSnapshot(`
+    - link "Skip to content"
+    - link "Szymon Rojek"
+    - navigation "Sections":
+      - list:
+        - listitem:
+          - link "How I test"
+        - listitem:
+          - link "AI"
+        - listitem:
+          - link "This site"
+        - listitem:
+          - link "Experience"
+        - listitem:
+          - link "Skills"
+        - listitem:
+          - link "References"
+      - link "Let’s talk"
+    - banner:
+      - heading /^Szymon Rojek, Test Engineer:/ [level=1]
+      - img "Szymon Rojek"
+    - main:
+      - region "How I test":
+        - heading "How I test" [level=2]
+        - heading /Static SQL audit/ [level=3]:
+          - button [expanded]
+        - region "Static SQL audit"
+        - heading /Rules & Gherkin/ [level=3]:
+          - button [expanded=false]
+        - heading /SQL reconciliation/ [level=3]:
+          - button [expanded=false]
+        - heading /Root-cause analysis/ [level=3]:
+          - button [expanded=false]
+      - region "How I use AI":
+        - heading "How I use AI" [level=2]
+        - heading [level=3]
+        - heading [level=3]
+        - heading [level=3]
+        - heading [level=3]
+      - region "This site":
+        - heading "This site" [level=2]
+        - list "Case studies":
+          - listitem:
+            - heading [level=3]
+            - 'button "Case study: This website" [expanded=false]'
+            - 'link "Code: This website (opens in a new tab)"'
+      - region "Experience":
+        - heading "Experience" [level=2]
+        - article "Test Engineer, Equiniti":
+          - heading "Test Engineer" [level=3]
+      - region "Skills & learning":
+        - heading "Skills & learning" [level=2]
+        - heading "Testing" [level=3]
+        - heading "Automation" [level=3]
+        - heading "Programming" [level=3]
+        - heading "Learning" [level=3]
+      - region "References":
+        - heading "References" [level=2]
+        - list "Recommendations from colleagues"
+        - button "Show all references" [expanded=false]
+    - contentinfo:
+      - region:
+        - heading [level=2]
+        - button /^Copy my email address, /
+        - status
+      - list:
+        - listitem:
+          - link "GitHub (opens in a new tab)"
+        - listitem:
+          - link "LinkedIn (opens in a new tab)"
+      - button "Dark mode" [pressed=false]
+  `);
+});
