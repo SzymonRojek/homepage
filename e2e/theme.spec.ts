@@ -1,4 +1,16 @@
 import { test, expect } from "./fixtures";
+import {
+  PAGE,
+  SURFACE,
+  WASABI_MIST,
+  PLUM_NOIR,
+  OLIVE,
+  WASABI,
+  NIGHT,
+  NIGHT_BAND,
+  NIGHT_AI,
+  NIGHT_TEXT,
+} from "./data/colours";
 
 test.describe("with a light OS theme", () => {
   test.use({ colorScheme: "light" });
@@ -54,9 +66,9 @@ test.describe("with a light OS theme", () => {
         return shapes.map((shape) => getComputedStyle(shape).fill);
       });
     // Light: the olive (#4D6B14), then the headings' Plum Noir (#1E1218).
-    const light = ["rgb(77, 107, 20)", "rgb(30, 18, 24)"];
+    const light = [OLIVE, PLUM_NOIR];
     // Dark: Wasabi (#D9E436), then the theme's near-white (#F7F4F6).
-    const dark = ["rgb(217, 228, 54)", "rgb(247, 244, 246)"];
+    const dark = [WASABI, NIGHT_TEXT];
 
     await expect.poll(colours).toEqual(light);
     await homePage.footer.themeSwitch.click();
@@ -95,17 +107,17 @@ test.describe("with a light OS theme", () => {
     // (#FAF9FA) and the bands take turns around How I use AI on a pale
     // Wasabi (#EAF0C2; Plum Noir until 2026-12-08), all light, down to the
     // Plum Noir footer, the one dark block.
-    await expect.poll(heroBand).toBe("rgb(237, 230, 234)");
+    await expect.poll(heroBand).toBe(SURFACE);
     await expect.poll(backgrounds).toEqual([
-      { name: "How I test", color: "rgb(250, 249, 250)" },
-      { name: "How I use AI", color: "rgb(234, 240, 194)" },
-      { name: "Projects", color: "rgb(250, 249, 250)" },
-      { name: "Experience", color: "rgb(237, 230, 234)" },
-      { name: "Skills & learning", color: "rgb(250, 249, 250)" },
-      { name: "References", color: "rgb(237, 230, 234)" },
+      { name: "How I test", color: PAGE },
+      { name: "How I use AI", color: WASABI_MIST },
+      { name: "Projects", color: PAGE },
+      { name: "Experience", color: SURFACE },
+      { name: "Skills & learning", color: PAGE },
+      { name: "References", color: SURFACE },
     ]);
     const light = await backgrounds();
-    await expect(footer).toHaveCSS("background-color", "rgb(30, 18, 24)");
+    await expect(footer).toHaveCSS("background-color", PLUM_NOIR);
 
     await homePage.footer.themeSwitch.click();
     await expect(homePage.footer.themeSwitch).toHaveAttribute(
@@ -113,26 +125,23 @@ test.describe("with a light OS theme", () => {
       "true",
     );
     // Read once the page has finished turning dark, not mid-change.
-    await expect(homePage.body).toHaveCSS(
-      "background-color",
-      "rgb(34, 22, 29)",
-    );
+    await expect(homePage.body).toHaveCSS("background-color", NIGHT);
     // Dark: the page is a dark plum (#22161D), its bands one step up
     // (#30232B), How I use AI a plum of its own (#3A2933), and the footer
     // Plum Noir (#1E1218), as in the light theme: the same in both themes
     // again since 2026-12-07, when the dark one was lifted a step (its
     // footer had been #0D080B, near black).
-    await expect.poll(heroBand).toBe("rgb(48, 35, 43)");
+    await expect.poll(heroBand).toBe(NIGHT_BAND);
     await expect.poll(backgrounds).toEqual([
-      { name: "How I test", color: "rgb(34, 22, 29)" },
-      { name: "How I use AI", color: "rgb(58, 41, 51)" },
-      { name: "Projects", color: "rgb(34, 22, 29)" },
-      { name: "Experience", color: "rgb(48, 35, 43)" },
-      { name: "Skills & learning", color: "rgb(34, 22, 29)" },
-      { name: "References", color: "rgb(48, 35, 43)" },
+      { name: "How I test", color: NIGHT },
+      { name: "How I use AI", color: NIGHT_AI },
+      { name: "Projects", color: NIGHT },
+      { name: "Experience", color: NIGHT_BAND },
+      { name: "Skills & learning", color: NIGHT },
+      { name: "References", color: NIGHT_BAND },
     ]);
     const dark = await backgrounds();
-    await expect(footer).toHaveCSS("background-color", "rgb(30, 18, 24)");
+    await expect(footer).toHaveCSS("background-color", PLUM_NOIR);
 
     // The user's firm rule, whatever the colours are: no section between
     // the hero and the footer looks the same in both themes.
@@ -242,10 +251,7 @@ test.describe("with a light OS theme", () => {
       "true",
     );
     // Read once the page has finished turning dark, not mid-change.
-    await expect(homePage.body).toHaveCSS(
-      "background-color",
-      "rgb(34, 22, 29)",
-    );
+    await expect(homePage.body).toHaveCSS("background-color", NIGHT);
     for (const [index, { wave, band, shape }] of waves.entries()) {
       await expect.poll(band).not.toBe(lightBands[index]);
       await expect(wave).toHaveCSS("background-color", await band());
@@ -443,5 +449,5 @@ test("opens the new theme as a circle from the switch @chromium", async ({
     "aria-pressed",
     "true",
   );
-  await expect(homePage.body).toHaveCSS("background-color", "rgb(34, 22, 29)");
+  await expect(homePage.body).toHaveCSS("background-color", NIGHT);
 });

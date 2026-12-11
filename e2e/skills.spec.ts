@@ -1,4 +1,5 @@
 import { test, expect } from "./fixtures";
+import { WHITE, SURFACE, PLUM_NOIR, INK_MUTED, OLIVE } from "./data/colours";
 
 test.describe("Skills & learning", () => {
   test.beforeEach(async ({ homePage }) => {
@@ -28,7 +29,7 @@ test.describe("Skills & learning", () => {
     // capitals: the colours mark the name instead of colouring it.
     await expect(homePage.skills.heading("Testing")).toHaveCSS(
       "color",
-      "rgb(30, 18, 24)",
+      PLUM_NOIR,
     );
     await expect(homePage.skills.heading("Testing")).toHaveCSS(
       "font-size",
@@ -41,13 +42,13 @@ test.describe("Skills & learning", () => {
     // The accent for testing, the ink for code, half of each for
     // automation, which is both, and the muted plum for learning.
     expect(await homePage.skills.square("Testing")).toMatchObject({
-      backgroundColor: "rgb(77, 107, 20)",
+      backgroundColor: OLIVE,
     });
     expect(await homePage.skills.square("Programming")).toMatchObject({
-      backgroundColor: "rgb(30, 18, 24)",
+      backgroundColor: PLUM_NOIR,
     });
     expect(await homePage.skills.square("Learning")).toMatchObject({
-      backgroundColor: "rgb(87, 72, 80)",
+      backgroundColor: INK_MUTED,
     });
     const halves = (await homePage.skills.square("Automation")).backgroundImage;
     expect(halves).toContain("rgb(77, 107, 20) 50%");
@@ -56,7 +57,7 @@ test.describe("Skills & learning", () => {
     // Learning stands apart on a soft card with a thin border: the band's
     // colour on the off-white page.
     const learning = homePage.skills.learningCard;
-    await expect(learning).toHaveCSS("background-color", "rgb(237, 230, 234)");
+    await expect(learning).toHaveCSS("background-color", SURFACE);
     await expect(learning).toHaveCSS("border-top-width", "1px");
     await expect(learning).toHaveCSS("border-top-left-radius", "24px");
   });
@@ -79,8 +80,8 @@ test.describe("Skills & learning", () => {
     await expect(courses.nth(0)).toContainText("Next");
     // The course I'm preparing for is tagged in the olive, with white words.
     const next = courses.nth(0).getByText("Next", { exact: true });
-    await expect(next).toHaveCSS("background-color", "rgb(77, 107, 20)");
-    await expect(next).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(next).toHaveCSS("background-color", OLIVE);
+    await expect(next).toHaveCSS("color", WHITE);
     await expect(courses.nth(1)).toContainText("2026");
     await expect(courses.nth(2)).toContainText("2025");
     await expect(courses.nth(3)).toContainText("2023 – now");
@@ -146,11 +147,8 @@ test.describe("Skills & learning", () => {
     await expect(tools.filter({ hasText: "Azure DevOps" })).toHaveCount(1);
     await expect(tools.last()).toHaveText("Claude");
     // A tag: quiet words on a soft fill of its own, with round corners.
-    await expect(tools.last()).toHaveCSS(
-      "background-color",
-      "rgb(237, 230, 234)",
-    );
-    await expect(tools.last()).toHaveCSS("color", "rgb(87, 72, 80)");
+    await expect(tools.last()).toHaveCSS("background-color", SURFACE);
+    await expect(tools.last()).toHaveCSS("color", INK_MUTED);
     await expect(tools.last()).toHaveCSS("border-top-left-radius", "14px");
   });
 

@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, pageErrors, test } from "./fixtures";
+import { WHITE, PAGE, PLUM_NOIR } from "./data/colours";
 import type { HomePage } from "./pages/HomePage";
 
 const sections = [
@@ -51,11 +52,8 @@ test.describe("the page without JavaScript", () => {
       // page (#FAF9FA; a bare body has no background at all) and the
       // headline in the headings' Plum Noir (#1E1218), not the default
       // black.
-      await expect(homePage.body).toHaveCSS(
-        "background-color",
-        "rgb(250, 249, 250)",
-      );
-      await expect(homePage.hero.heading).toHaveCSS("color", "rgb(30, 18, 24)");
+      await expect(homePage.body).toHaveCSS("background-color", PAGE);
+      await expect(homePage.hero.heading).toHaveCSS("color", PLUM_NOIR);
 
       const photo = homePage.hero.photo;
       await expect(photo).toBeVisible();
@@ -124,7 +122,7 @@ test.describe("the app takes over the static copy", () => {
       homePage.footer.root.getByRole("button", {
         name: "Copy my email address, sz.rojek@proton.me",
       }),
-    ).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    ).toHaveCSS("background-color", WHITE);
     expect(errors).toEqual([]);
   });
 

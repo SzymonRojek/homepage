@@ -1,4 +1,5 @@
 import { test, expect } from "./fixtures";
+import { WHITE, OLIVE, WASABI, NIGHT } from "./data/colours";
 
 test.describe("Back to top", () => {
   test.beforeEach(async ({ homePage }) => {
@@ -155,14 +156,8 @@ test.describe("Back to top", () => {
     await homePage.goto();
     await homePage.jumpTo(0.5);
     // Light: the olive (#4D6B14) with a white arrow and ring.
-    await expect(homePage.backToTop.link).toHaveCSS(
-      "background-color",
-      "rgb(77, 107, 20)",
-    );
-    await expect(homePage.backToTop.link).toHaveCSS(
-      "color",
-      "rgb(255, 255, 255)",
-    );
+    await expect(homePage.backToTop.link).toHaveCSS("background-color", OLIVE);
+    await expect(homePage.backToTop.link).toHaveCSS("color", WHITE);
 
     // The theme switch is in the footer, where the button is hidden, so
     // back up the page for another look at it.
@@ -173,10 +168,7 @@ test.describe("Back to top", () => {
     );
     await homePage.jumpTo(0.5);
     // Dark: Wasabi (#D9E436) with a plum-black arrow and ring.
-    await expect(homePage.backToTop.link).toHaveCSS(
-      "background-color",
-      "rgb(217, 228, 54)",
-    );
-    await expect(homePage.backToTop.link).toHaveCSS("color", "rgb(34, 22, 29)");
+    await expect(homePage.backToTop.link).toHaveCSS("background-color", WASABI);
+    await expect(homePage.backToTop.link).toHaveCSS("color", NIGHT);
   });
 });

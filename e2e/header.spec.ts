@@ -1,5 +1,13 @@
 import type { Locator, Page } from "@playwright/test";
 import { test, expect, inView, pauseClock } from "./fixtures";
+import {
+  WHITE,
+  TRANSPARENT,
+  PLUM_NOIR,
+  INK_MUTED,
+  OLIVE,
+  WASABI,
+} from "./data/colours";
 
 const address = "sz.rojek@proton.me";
 
@@ -43,7 +51,7 @@ test.describe("Header and footer", () => {
     const eyebrow = homePage.hero.eyebrow;
     await expect(eyebrow).toBeVisible();
     await expect(eyebrow).toHaveCSS("text-transform", "uppercase");
-    await expect(eyebrow).toHaveCSS("color", "rgb(77, 107, 20)");
+    await expect(eyebrow).toHaveCSS("color", OLIVE);
     expect((await eyebrow.boundingBox())!.y).toBeLessThan(
       (await headline.boundingBox())!.y,
     );
@@ -152,7 +160,7 @@ test.describe("Header and footer", () => {
     // head rises above the panel, as on the Pinterest Palette 2026 page
     // (2026-11-30).
     const panel = homePage.hero.photoFrame;
-    await expect(panel).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(panel).toHaveCSS("background-color", TRANSPARENT);
     await expect(panel).toHaveCSS(
       "clip-path",
       "inset(0px round 0px 0px 24px 24px)",
@@ -175,7 +183,7 @@ test.describe("Header and footer", () => {
         };
       });
     await expect.poll(drawnPanel).toEqual({
-      colour: "rgb(87, 72, 80)",
+      colour: INK_MUTED,
       corners: "24px",
       startsAt: 22,
       reachesTheBottom: true,
@@ -215,7 +223,7 @@ test.describe("Header and footer", () => {
     await expect.poll(circles).toEqual([
       {
         hidden: "true",
-        colour: "rgb(77, 107, 20)",
+        colour: OLIVE,
         corners: "50%",
         round: true,
         behind: "-1",
@@ -225,7 +233,7 @@ test.describe("Header and footer", () => {
       },
       {
         hidden: "true",
-        colour: "rgb(77, 107, 20)",
+        colour: OLIVE,
         corners: "50%",
         round: true,
         behind: "-1",
@@ -356,10 +364,10 @@ test.describe("Header and footer", () => {
     await expect(heading).toBeVisible();
     // "users can trust" in the accent, Wasabi, the rest of the line white
     // (since 2026-12-02), once its typing is done; "that" on its line.
-    await expect(heading).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(heading).toHaveCSS("color", WHITE);
     const ending = homePage.footer.ending;
     await expect(ending).not.toHaveAttribute("data-shown");
-    await expect(ending).toHaveCSS("color", "rgb(217, 228, 54)");
+    await expect(ending).toHaveCSS("color", WASABI);
     // A box with the line's own metrics, so the typing drawn over it sits
     // on its words' baseline: as an inline box it sat 4px higher.
     await expect(ending).toHaveCSS("display", "inline-block");
@@ -381,20 +389,20 @@ test.describe("Header and footer", () => {
       homePage.footer.themeSwitch,
     ];
 
-    await expect(copy).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(copy).toHaveCSS("background-color", WHITE);
     // Plum Noir words on white (brand.onLight): they were white on white
     // for a moment on 2026-11-30, when the palette changed.
-    await expect(copy).toHaveCSS("color", "rgb(30, 18, 24)");
+    await expect(copy).toHaveCSS("color", PLUM_NOIR);
     await copy.hover();
-    await expect(copy).toHaveCSS("background-color", "rgb(87, 72, 80)");
-    await expect(copy).toHaveCSS("border-top-color", "rgb(87, 72, 80)");
-    await expect(copy).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(copy).toHaveCSS("background-color", INK_MUTED);
+    await expect(copy).toHaveCSS("border-top-color", INK_MUTED);
+    await expect(copy).toHaveCSS("color", WHITE);
 
     for (const square of squares) {
-      await expect(square).not.toHaveCSS("border-top-color", "rgb(87, 72, 80)");
+      await expect(square).not.toHaveCSS("border-top-color", INK_MUTED);
       await square.hover();
-      await expect(square).toHaveCSS("border-top-color", "rgb(87, 72, 80)");
-      await expect(square).toHaveCSS("color", "rgb(255, 255, 255)");
+      await expect(square).toHaveCSS("border-top-color", INK_MUTED);
+      await expect(square).toHaveCSS("color", WHITE);
     }
   });
 
@@ -450,7 +458,7 @@ test.describe("Header and footer", () => {
     };
     // At rest its top is on the button's inner edge, inside the 2px border.
     await expect.poll(offset).toBe(2);
-    await expect(stamp).toHaveCSS("background-color", "rgb(217, 228, 54)");
+    await expect(stamp).toHaveCSS("background-color", WASABI);
     await expect
       .poll(() =>
         stamp.evaluate((bar) => getComputedStyle(bar, "::after").content),
@@ -491,7 +499,7 @@ test.describe("The line over the headline", () => {
     await expect(line).toHaveText(words);
     await page.clock.runFor(1500);
     await expect(line).not.toHaveAttribute("data-shown");
-    await expect(line).toHaveCSS("color", "rgb(77, 107, 20)");
+    await expect(line).toHaveCSS("color", OLIVE);
   });
 
   test("shows its words at once with reduced motion", async ({
@@ -606,9 +614,9 @@ test.describe("The footer heading's ending", () => {
         }),
       )
       .toEqual({
-        colour: "rgb(217, 228, 54)",
+        colour: WASABI,
         cursor: "solid",
-        words: "rgba(0, 0, 0, 0)",
+        words: TRANSPARENT,
       });
     await until(page, ending, "users can trust");
     // The last letter stays one keystroke (120 ms) before the cursor starts
@@ -632,7 +640,7 @@ test.describe("The footer heading's ending", () => {
     await page.clock.runFor(1100);
     await expect(ending).not.toHaveAttribute("data-shown");
     await expect(ending).not.toHaveAttribute("data-idle");
-    await expect(ending).toHaveCSS("color", "rgb(217, 228, 54)");
+    await expect(ending).toHaveCSS("color", WASABI);
   });
 
   // The visitor coming back to the footer sees it again: each time the
@@ -678,6 +686,6 @@ test.describe("The footer heading's ending", () => {
     // screen; with the clock stopped it could not end while the check waits.
     await page.clock.runFor(300);
     await expect(ending).not.toHaveAttribute("data-shown");
-    await expect(ending).toHaveCSS("color", "rgb(217, 228, 54)");
+    await expect(ending).toHaveCSS("color", WASABI);
   });
 });

@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "./fixtures";
+import { TRANSPARENT, OLIVE, WASABI, NIGHT } from "./data/colours";
 
 // The stages in the order the tests open them: from 01 round to 00, since
 // 00 is open on load in a row, where the open stage is aria-disabled and
@@ -46,8 +47,8 @@ test.describe("How I test", () => {
     ]);
     // "obvious" is marked by its colour alone, the olive accent.
     const marked = story.getByText("obvious", { exact: true });
-    await expect(marked).toHaveCSS("color", "rgb(77, 107, 20)");
-    await expect(marked).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(marked).toHaveCSS("color", OLIVE);
+    await expect(marked).toHaveCSS("background-color", TRANSPARENT);
 
     // The first section, right under the hero, since 2026-11-27.
     await expect(
@@ -135,7 +136,7 @@ test.describe("How I test in a row", () => {
     // It stays open in a row, so it has no chevron to close it.
     await expect(audit.getByTestId("stage-chevron")).toBeHidden();
     // The open stage: a card with the accent's 2px edge.
-    await expect(audit).toHaveCSS("border-top-color", "rgb(77, 107, 20)");
+    await expect(audit).toHaveCSS("border-top-color", OLIVE);
     await expect(audit).toHaveCSS("border-top-width", "2px");
     // A slab: its face shades from white at the top to a step darker.
     await expect(audit).toHaveCSS(
@@ -173,10 +174,7 @@ test.describe("How I test in a row", () => {
       "none",
     );
     // No outline on a closed stage: its shadow alone lifts it.
-    await expect(reconciliation).toHaveCSS(
-      "border-top-color",
-      "rgba(0, 0, 0, 0)",
-    );
+    await expect(reconciliation).toHaveCSS("border-top-color", TRANSPARENT);
     await reconciliation.click();
     await expect(reconciliation).toHaveAttribute("aria-expanded", "true");
     await expect(audit).toHaveAttribute("aria-expanded", "false");
@@ -184,14 +182,8 @@ test.describe("How I test in a row", () => {
     await expect(homePage.howITest.details("Static SQL audit")).toBeHidden();
 
     await homePage.footer.themeSwitch.click();
-    await expect(homePage.body).toHaveCSS(
-      "background-color",
-      "rgb(34, 22, 29)",
-    );
-    await expect(reconciliation).toHaveCSS(
-      "border-top-color",
-      "rgb(217, 228, 54)",
-    );
+    await expect(homePage.body).toHaveCSS("background-color", NIGHT);
+    await expect(reconciliation).toHaveCSS("border-top-color", WASABI);
     await expect(reconciliation).toHaveCSS(
       "background-image",
       "linear-gradient(rgb(63, 47, 57), rgb(57, 42, 51))",
@@ -313,7 +305,7 @@ test.describe("How I test before the script runs", () => {
     await expect(homePage.howITest.details("Static SQL audit")).toBeVisible();
     await expect(homePage.howITest.stage("Static SQL audit")).toHaveCSS(
       "border-top-color",
-      "rgb(77, 107, 20)",
+      OLIVE,
     );
     await expect(
       homePage.howITest.stage("Static SQL audit").getByText("Viewing details"),
@@ -440,7 +432,7 @@ test.describe("The track beside the stages", () => {
       .toEqual([null, null, null, null]);
     await expect(homePage.howITest.points.first()).toHaveCSS(
       "background-color",
-      "rgb(77, 107, 20)",
+      OLIVE,
     );
   });
 });

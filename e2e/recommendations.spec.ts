@@ -1,4 +1,15 @@
 import { test, expect } from "./fixtures";
+import {
+  WHITE,
+  TRANSPARENT,
+  SURFACE,
+  PLUM_NOIR,
+  OLIVE,
+  WASABI,
+  NIGHT_BAND,
+  NIGHT_CARD,
+  NIGHT_TEXT,
+} from "./data/colours";
 
 const jimsClosingLine =
   "I'd gladly work with him in the future and you will be fortunate if you get to work with him.";
@@ -368,16 +379,16 @@ test.describe("Recommendations", () => {
     // the title's marked words in the olive, with no marker behind them.
     await expect(homePage.references.root).toHaveCSS(
       "background-color",
-      "rgb(237, 230, 234)",
+      SURFACE,
     );
-    await expect(sushant).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(sushant).toHaveCSS("background-color", WHITE);
     await expect(sushant).toHaveCSS("border-top-left-radius", "24px");
     await expect(sushant).toHaveCSS("border-top-width", "0px");
-    await expect(marked).toHaveCSS("color", "rgb(77, 107, 20)");
-    await expect(marked).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(marked).toHaveCSS("color", OLIVE);
+    await expect(marked).toHaveCSS("background-color", TRANSPARENT);
     // Who wrote it, in the headings' Plum Noir: it is not a link, and no
     // longer wears a link's colour.
-    await expect(name).toHaveCSS("color", "rgb(30, 18, 24)");
+    await expect(name).toHaveCSS("color", PLUM_NOIR);
     // The key phrase on a pale Wasabi marker.
     await expect(phrase).toHaveCSS("background-color", "rgb(238, 243, 201)");
 
@@ -386,12 +397,12 @@ test.describe("Recommendations", () => {
     // see-through Wasabi marker, and Wasabi for the title's words.
     await expect(homePage.references.root).toHaveCSS(
       "background-color",
-      "rgb(48, 35, 43)",
+      NIGHT_BAND,
     );
-    await expect(sushant).toHaveCSS("background-color", "rgb(63, 47, 57)");
+    await expect(sushant).toHaveCSS("background-color", NIGHT_CARD);
     await expect(sushant).toHaveCSS("border-top-width", "0px");
-    await expect(marked).toHaveCSS("color", "rgb(217, 228, 54)");
-    await expect(name).toHaveCSS("color", "rgb(247, 244, 246)");
+    await expect(marked).toHaveCSS("color", WASABI);
+    await expect(name).toHaveCSS("color", NIGHT_TEXT);
     await expect(phrase).toHaveCSS(
       "background-color",
       "rgba(217, 228, 54, 0.22)",

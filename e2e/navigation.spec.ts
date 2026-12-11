@@ -1,4 +1,15 @@
 import { test, expect } from "./fixtures";
+import {
+  WHITE,
+  TRANSPARENT,
+  PLUM_NOIR,
+  INK_MUTED,
+  OLIVE,
+  WASABI,
+  NIGHT_CARD,
+  NIGHT_AI,
+  NIGHT_TEXT,
+} from "./data/colours";
 
 test.describe("Navigation", () => {
   test.beforeEach(async ({ homePage }) => {
@@ -75,7 +86,7 @@ test.describe("Navigation", () => {
     // page; raised, it is white (#FFFFFF), a little see-through.
     const wide = {
       height: 144,
-      atTop: "rgba(0, 0, 0, 0)",
+      atTop: TRANSPARENT,
       raised: "rgba(255, 255, 255, 0.94)",
     };
     // Up to 991px it is one row of 80px, with no fill at the top either, so
@@ -83,8 +94,8 @@ test.describe("Navigation", () => {
     // filled from the start until then), and solid white once filled.
     const narrow = {
       height: 80,
-      atTop: "rgba(0, 0, 0, 0)",
-      raised: "rgb(255, 255, 255)",
+      atTop: TRANSPARENT,
+      raised: WHITE,
     };
     // eslint-disable-next-line playwright/no-conditional-in-test -- the strip differs by project: one row of 80px, solid once filled, up to tabletVerticalMax (991px), 144px and a little see-through once filled above it
     const strip = page.viewportSize()!.width <= 991 ? narrow : wide;
@@ -261,7 +272,7 @@ test.describe("Navigation", () => {
           return [x, y, width].map(Math.round);
         })
         .toEqual([0, 80, content]);
-      await expect(nav).toHaveCSS("background-color", "rgb(255, 255, 255)");
+      await expect(nav).toHaveCSS("background-color", WHITE);
       // The theme switch is in the footer, not the menu.
       await expect(nav.getByRole("button", { name: "Dark mode" })).toHaveCount(
         0,
@@ -363,13 +374,13 @@ test.describe("Navigation", () => {
     const contact = homePage.topBar.contactLink;
 
     // The olive (#4D6B14) with white words, and the buttons' 8px corners.
-    await expect(contact).toHaveCSS("background-color", "rgb(77, 107, 20)");
-    await expect(contact).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(contact).toHaveCSS("background-color", OLIVE);
+    await expect(contact).toHaveCSS("color", WHITE);
     await expect(contact).toHaveCSS("border-top-left-radius", "8px");
     await contact.hover();
     // The headings' Plum Noir (#1E1218) with white words, once the fade ends.
-    await expect(contact).toHaveCSS("background-color", "rgb(30, 18, 24)");
-    await expect(contact).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(contact).toHaveCSS("background-color", PLUM_NOIR);
+    await expect(contact).toHaveCSS("color", WHITE);
   });
 
   test("a link under the pointer turns to the link colour, with no background or line @desktop", async ({
@@ -388,15 +399,13 @@ test.describe("Navigation", () => {
 
     // At rest the headings' Plum Noir (#1E1218), on the bare bar at the top
     // of the page and on the filled one alike.
-    expect(await look()).toMatchObject({ color: "rgb(30, 18, 24)" });
+    expect(await look()).toMatchObject({ color: PLUM_NOIR });
     await link.hover();
     // The links' olive (#4D6B14) under the pointer, once the fade ends.
-    await expect
-      .poll(async () => (await look()).color)
-      .toBe("rgb(77, 107, 20)");
+    await expect.poll(async () => (await look()).color).toBe(OLIVE);
     // No pill behind the link and no line under it: both were dropped.
     expect(await look()).toMatchObject({
-      background: "rgba(0, 0, 0, 0)",
+      background: TRANSPARENT,
       line: "none",
     });
   });
@@ -416,13 +425,13 @@ test.describe("Navigation", () => {
       })
       .toEqual([48, 48]);
     await expect(menu).toHaveCSS("border-top-left-radius", "8px");
-    await expect(menu).toHaveCSS("background-color", "rgb(87, 72, 80)");
+    await expect(menu).toHaveCSS("background-color", INK_MUTED);
     // Its three lines are drawn in its text colour, white.
-    await expect(menu).toHaveCSS("color", "rgb(255, 255, 255)");
-    await expect.poll(lineColour).toBe("rgb(255, 255, 255)");
+    await expect(menu).toHaveCSS("color", WHITE);
+    await expect.poll(lineColour).toBe(WHITE);
     await menu.hover();
     // Plum Noir (#1E1218) under the pointer, once the fade ends.
-    await expect(menu).toHaveCSS("background-color", "rgb(30, 18, 24)");
+    await expect(menu).toHaveCSS("background-color", PLUM_NOIR);
   });
 
   test("a reload keeps the place, without scrolling by itself", async ({
@@ -595,12 +604,12 @@ test.describe("Navigation in the dark theme", () => {
     // The card colour (#3F2F39), a little see-through, with the theme's
     // near-white words (#F7F4F6).
     await expect(bar).toHaveCSS("background-color", "rgba(63, 47, 57, 0.94)");
-    await expect(bar).toHaveCSS("color", "rgb(247, 244, 246)");
+    await expect(bar).toHaveCSS("color", NIGHT_TEXT);
     // The strongest band it floats over is How I use AI, #3A2933 in this
     // theme: a different colour, so the bar stands out.
     await expect(homePage.howIUseAI.root).toHaveCSS(
       "background-color",
-      "rgb(58, 41, 51)",
+      NIGHT_AI,
     );
   });
 
@@ -611,12 +620,12 @@ test.describe("Navigation in the dark theme", () => {
     const hire = homePage.topBar.contactLink;
 
     // The accent at rest: Wasabi here, where the light theme has the olive.
-    await expect(hire).toHaveCSS("background-color", "rgb(217, 228, 54)");
+    await expect(hire).toHaveCSS("background-color", WASABI);
     await hire.hover();
     // White (#FFFFFF) with black words, the footer button's resting look,
     // once the 0.3 s fade ends: the light theme's Plum Noir would vanish on
     // this theme's dark header.
-    await expect(hire).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(hire).toHaveCSS("background-color", WHITE);
     await expect(hire).toHaveCSS("color", "rgb(0, 0, 0)");
   });
 
@@ -629,8 +638,8 @@ test.describe("Navigation in the dark theme", () => {
     // At the top of the page it shows nothing of itself: the hero's band,
     // which starts under it, runs on behind the wordmark and the menu button
     // with its grid (the user, 2026-12-02). Near-white words, no shadow.
-    await expect(bar).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-    await expect(bar).toHaveCSS("color", "rgb(247, 244, 246)");
+    await expect(bar).toHaveCSS("background-color", TRANSPARENT);
+    await expect(bar).toHaveCSS("color", NIGHT_TEXT);
     await expect(bar).toHaveCSS("box-shadow", "none");
     await expect
       .poll(() =>
@@ -651,7 +660,7 @@ test.describe("Navigation in the dark theme", () => {
     await homePage.scrollInSteps(-150);
     await expect(bar).toBeInViewport();
     await expect(bar).not.toHaveCSS("box-shadow", "none");
-    await expect(bar).toHaveCSS("background-color", "rgb(63, 47, 57)");
+    await expect(bar).toHaveCSS("background-color", NIGHT_CARD);
   });
 });
 

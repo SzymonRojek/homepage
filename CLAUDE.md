@@ -122,6 +122,7 @@ scripts/
 e2e/
   fixtures.ts                 # `test` with the `homePage` page object, failing if the page calls api.github.com (the projects must stay static)
   pages/                      # Page Object Model: HomePage, made of one object per part of the page; locators and actions, never assertions
+  data/colours.ts             # the palette's colours as the browser reports them, written out (never imported from src)
   *.spec.ts                   # one per part of the page, plus layout, theme, fonts, accessibility, seo, prerender, startup and security
 ```
 

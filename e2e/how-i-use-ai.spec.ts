@@ -1,4 +1,16 @@
 import { test, expect } from "./fixtures";
+import {
+  WHITE,
+  TRANSPARENT,
+  PAGE,
+  WASABI_MIST,
+  PLUM_NOIR,
+  INK_MUTED,
+  OLIVE,
+  WASABI,
+  NIGHT,
+  NIGHT_AI,
+} from "./data/colours";
 
 const leads = [
   "I built this one",
@@ -65,30 +77,18 @@ test.describe("How I use AI", () => {
     // Light: How I test is the page's own off-white, right under the
     // plum-tinted hero, and this section a pale Wasabi, light as every
     // section is since 2026-12-08 (Plum Noir from 2026-11-29 until then).
-    await expect(band("How I test")).toHaveCSS(
-      "background-color",
-      "rgb(250, 249, 250)",
-    );
+    await expect(band("How I test")).toHaveCSS("background-color", PAGE);
     await expect(band("How I use AI")).toHaveCSS(
       "background-color",
-      "rgb(234, 240, 194)",
+      WASABI_MIST,
     );
 
     await homePage.footer.themeSwitch.click();
-    await expect(homePage.body).toHaveCSS(
-      "background-color",
-      "rgb(34, 22, 29)",
-    );
+    await expect(homePage.body).toHaveCSS("background-color", NIGHT);
     // Dark: How I test is the page's own dark plum, and this band a step
     // up from it.
-    await expect(band("How I test")).toHaveCSS(
-      "background-color",
-      "rgb(34, 22, 29)",
-    );
-    await expect(band("How I use AI")).toHaveCSS(
-      "background-color",
-      "rgb(58, 41, 51)",
-    );
+    await expect(band("How I test")).toHaveCSS("background-color", NIGHT);
+    await expect(band("How I use AI")).toHaveCSS("background-color", NIGHT_AI);
   });
 
   test("gives the agent and me two voices, parted by hairlines alone", async ({
@@ -106,35 +106,35 @@ test.describe("How I use AI", () => {
     // in Projects.
     await expect(agent).toHaveCSS("font-family", /mono|Menlo|Consolas/i);
     await expect(agent).toHaveCSS("font-size", "14px");
-    await expect(agent).toHaveCSS("color", "rgb(87, 72, 80)");
+    await expect(agent).toHaveCSS("color", INK_MUTED);
     // Mine: the page's own face, larger, in the ink at full strength.
     await expect(me).toHaveCSS("font-family", /Poppins/);
     await expect(me).not.toHaveCSS("font-family", /mono/i);
-    await expect(me).toHaveCSS("color", "rgb(30, 18, 24)");
-    await expect(lead).toHaveCSS("color", "rgb(30, 18, 24)");
+    await expect(me).toHaveCSS("color", PLUM_NOIR);
+    await expect(lead).toHaveCSS("color", PLUM_NOIR);
     // No card on my side any more: straight on the band.
-    await expect(me).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(me).toHaveCSS("background-color", TRANSPARENT);
     await expect(me).toHaveCSS("padding-left", "0px");
     // The rows are parted by a hairline and nothing else.
     const firstRow = homePage.howIUseAI.row(leads[0]);
     await expect(firstRow).toHaveCSS("border-top-width", "1px");
     await expect(firstRow).toHaveCSS("border-top-style", "solid");
-    await expect(firstRow).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(firstRow).toHaveCSS("background-color", TRANSPARENT);
     await expect(firstRow).toHaveCSS("box-shadow", "none");
     // "mine" in the big line stands on a block of the accent: the olive
     // with white letters, as "green" in the hero.
     await expect(marked).toHaveCSS("display", "inline-block");
-    await expect(marked).toHaveCSS("background-color", "rgb(77, 107, 20)");
-    await expect(marked).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(marked).toHaveCSS("background-color", OLIVE);
+    await expect(marked).toHaveCSS("color", WHITE);
 
     await homePage.footer.themeSwitch.click();
     // Dark: the same two voices on the band a step up from the page, white
     // and the muted plum, and "mine" on Wasabi with the page's colour.
     await expect(agent).toHaveCSS("color", "rgb(184, 170, 178)");
-    await expect(me).toHaveCSS("color", "rgb(255, 255, 255)");
-    await expect(lead).toHaveCSS("color", "rgb(255, 255, 255)");
-    await expect(marked).toHaveCSS("background-color", "rgb(217, 228, 54)");
-    await expect(marked).toHaveCSS("color", "rgb(34, 22, 29)");
+    await expect(me).toHaveCSS("color", WHITE);
+    await expect(lead).toHaveCSS("color", WHITE);
+    await expect(marked).toHaveCSS("background-color", WASABI);
+    await expect(marked).toHaveCSS("color", NIGHT);
   });
 
   test("@desktop sets each row in three columns, under the column names once", async ({
@@ -159,11 +159,11 @@ test.describe("How I use AI", () => {
     await expect(columns).toHaveText("The agentMe");
     await expect(columns.getByText("The agent", { exact: true })).toHaveCSS(
       "color",
-      "rgb(87, 72, 80)",
+      INK_MUTED,
     );
     await expect(columns.getByText("Me", { exact: true })).toHaveCSS(
       "color",
-      "rgb(77, 107, 20)",
+      OLIVE,
     );
     const hiddenName = homePage.howIUseAI
       .myPart(leads[0])
@@ -188,8 +188,8 @@ test.describe("How I use AI", () => {
     const meName = me.getByText("Me", { exact: true });
     await expect(agentName).toBeVisible();
     await expect(meName).toBeVisible();
-    await expect(agentName).toHaveCSS("color", "rgb(87, 72, 80)");
-    await expect(meName).toHaveCSS("color", "rgb(77, 107, 20)");
+    await expect(agentName).toHaveCSS("color", INK_MUTED);
+    await expect(meName).toHaveCSS("color", OLIVE);
     await expect(meName).toHaveCSS("position", "static");
     await expect(homePage.howIUseAI.columns).toBeHidden();
   });

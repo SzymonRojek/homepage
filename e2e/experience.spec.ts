@@ -1,4 +1,5 @@
 import { test, expect, inView, pauseClock } from "./fixtures";
+import { TRANSPARENT, SURFACE, OLIVE } from "./data/colours";
 
 test.describe("Experience", () => {
   test.beforeEach(async ({ homePage }) => {
@@ -53,8 +54,8 @@ test.describe("Experience", () => {
     await expect(marked).toBeVisible();
     // Marked by their colour alone, the olive accent: no marker stands
     // behind the words since 2026-11-29.
-    await expect(marked).toHaveCSS("color", "rgb(77, 107, 20)");
-    await expect(marked).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(marked).toHaveCSS("color", OLIVE);
+    await expect(marked).toHaveCSS("background-color", TRANSPARENT);
   });
 
   test("sets the job on the plum-tinted band and the points on olive dots", async ({
@@ -62,10 +63,7 @@ test.describe("Experience", () => {
   }) => {
     const experience = homePage.experience.root;
 
-    await expect(experience).toHaveCSS(
-      "background-color",
-      "rgb(237, 230, 234)",
-    );
+    await expect(experience).toHaveCSS("background-color", SURFACE);
     // A rule only parts one job from the next, so the first has none above.
     await expect(homePage.experience.jobs.first()).toHaveCSS(
       "border-top-width",
@@ -78,7 +76,7 @@ test.describe("Experience", () => {
       return { backgroundColor, borderTopLeftRadius, height, width };
     });
     expect(dot).toEqual({
-      backgroundColor: "rgb(77, 107, 20)",
+      backgroundColor: OLIVE,
       borderTopLeftRadius: "50%",
       height: "10px",
       width: "10px",
@@ -138,7 +136,7 @@ test.describe("Experience's label", () => {
     // Then the words alone, for good.
     await page.clock.runFor(1500);
     await expect(label).not.toHaveAttribute("data-shown");
-    await expect(label).toHaveCSS("color", "rgb(77, 107, 20)");
+    await expect(label).toHaveCSS("color", OLIVE);
   });
 
   test("shows its words at once with reduced motion", async ({

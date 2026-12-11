@@ -1,18 +1,21 @@
 import { test, expect } from "./fixtures";
+import {
+  WHITE,
+  TRANSPARENT,
+  SURFACE,
+  PLUM_NOIR,
+  OLIVE,
+  WASABI,
+  NIGHT,
+  NIGHT_CARD,
+  NIGHT_TEXT,
+} from "./data/colours";
 import { TALENT, HOMEPAGE, TALENT_CARD, HOMEPAGE_CARD } from "./pages/Projects";
 
-// The colours of the two cards (src/core/App/theme.ts), as the browser
-// reports them. Each theme has its own since 2026-11-30: Plum Noir and the
-// olive in the light theme, the card colour and Wasabi in the dark one.
-const WHITE = "rgb(255, 255, 255)";
-const PLUM_NOIR = "rgb(30, 18, 24)";
-const OLIVE = "rgb(77, 107, 20)";
-const WASABI = "rgb(217, 228, 54)";
-// The light bands' plum, the featured card's colour in the light theme
-// since 2026-12-08.
-const BAND = "rgb(237, 230, 234)";
-const NIGHT = "rgb(34, 22, 29)";
-const NIGHT_CARD = "rgb(63, 47, 57)";
+// The two cards take their theme's colours: Plum Noir and the olive in the
+// light theme, the card colour and Wasabi in the dark one (since
+// 2026-11-30), and the featured card the light bands' surface (since
+// 2026-12-08).
 
 test.describe("Projects", () => {
   test.beforeEach(async ({ homePage }) => {
@@ -36,8 +39,8 @@ test.describe("Projects", () => {
     // theme takes the olive.
     await expect(first).toHaveCSS("color", PLUM_NOIR);
     await expect(second).toHaveCSS("color", OLIVE);
-    await expect(first).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-    await expect(second).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(first).toHaveCSS("background-color", TRANSPARENT);
+    await expect(second).toHaveCSS("background-color", TRANSPARENT);
     // No element inside a sentence, so no word can wear a look of its own.
     await expect(first.locator("*")).toHaveCount(0);
     await expect(second.locator("*")).toHaveCount(0);
@@ -48,10 +51,10 @@ test.describe("Projects", () => {
     // Dark: the theme's near-white ink and Wasabi itself, which reads on the
     // dark plum page.
     await homePage.footer.themeSwitch.click();
-    await expect(first).toHaveCSS("color", "rgb(247, 244, 246)");
+    await expect(first).toHaveCSS("color", NIGHT_TEXT);
     await expect(second).toHaveCSS("color", WASABI);
-    await expect(first).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-    await expect(second).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(first).toHaveCSS("background-color", TRANSPARENT);
+    await expect(second).toHaveCSS("background-color", TRANSPARENT);
   });
 
   test("features Talent Outreach across the row, the site on the olive under it", async ({
@@ -64,7 +67,7 @@ test.describe("Projects", () => {
     await expect(cards.first()).toContainText("Full-stack app");
     // The featured card is light in the light theme since 2026-12-08 (it
     // was Plum Noir): the bands' plum with Plum Noir words.
-    await expect(featured).toHaveCSS("background-color", BAND);
+    await expect(featured).toHaveCSS("background-color", SURFACE);
     await expect(featured.getByRole("heading", { level: 3 })).toHaveCSS(
       "color",
       PLUM_NOIR,
@@ -96,7 +99,6 @@ test.describe("Projects", () => {
     // is transparent for the same reason. 90px, 60px on phones. The
     // featured card's circles lie under its screenshots' corners since
     // 2026-12-08 (the tests of the screenshots check them).
-    const TRANSPARENT = "rgba(0, 0, 0, 0)";
     for (const card of [featured, site]) {
       await expect(card).toHaveCSS("background-origin", "border-box");
       await expect(card).toHaveCSS("border-top-color", TRANSPARENT);
@@ -187,7 +189,7 @@ test.describe("Projects", () => {
       );
       await expect(featuredToggle).toHaveCSS("color", featuredLook.onAccent);
       const demo = featured.getByRole("link", { name: "Demo" });
-      await expect(demo).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      await expect(demo).toHaveCSS("background-color", TRANSPARENT);
       await expect(demo).toHaveCSS("color", featuredLook.words);
       await expect(demo).toHaveCSS("border-top-color", featuredLook.edge);
       // On the accent card: the plum card's colour with white words, and
@@ -240,7 +242,7 @@ test.describe("Projects", () => {
     // Closed, a card's border is transparent, so it shows no edge and its
     // corner circle runs to the rim. Open, it is the olive on the featured
     // card (Wasabi in the dark theme) and Plum Noir on the olive one.
-    const none = "rgba(0, 0, 0, 0)";
+    const none = TRANSPARENT;
     await expect(featured).toHaveCSS("border-top-width", "2px");
     await expect(featured).toHaveCSS("border-top-color", none);
     await expect(site).toHaveCSS("border-top-color", none);
@@ -635,7 +637,7 @@ test.describe("Projects", () => {
     await expect(running.getByText("✓")).toHaveCSS("opacity", "0");
     await expect(running.getByTestId("gate-ring")).toHaveCSS(
       "border-right-color",
-      "rgba(0, 0, 0, 0)",
+      TRANSPARENT,
     );
     await expect(running.getByTestId("gate-ring")).toHaveCSS(
       "border-top-color",
