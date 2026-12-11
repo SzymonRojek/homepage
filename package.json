@@ -15,6 +15,7 @@
     "test:e2e": "playwright test",
     "test:e2e:agent": "node scripts/e2e-summary.ts --run",
     "test:e2e:smoke": "playwright test --grep @smoke --retries=0 --reporter=line",
+    "test:e2e:live": "BASE_URL=https://szymonrojek.com/ playwright test --grep @smoke",
     "test:e2e:flaky": "playwright test --repeat-each=5 --retries=0 --reporter=line",
     "test:e2e:report": "playwright show-report",
     "test:e2e:serve": "npm run build && npm run preview -- --port 4173 --strictPort",

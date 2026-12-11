@@ -6,6 +6,10 @@ const channel = isCI ? undefined : "chrome";
 // SAFARI=1 runs the suite in WebKit, Safari's engine, instead. WebKit needs macOS 14 or later,
 // so CI runs it in a job of its own.
 const safari = !!process.env.SAFARI;
+// BASE_URL points the suite at a site that is already up, such as the live
+// one after a deploy (npm run test:e2e:live), and skips the build and the
+// local server. Unset, the suite builds the site and serves it on :4173.
+const baseURL = process.env.BASE_URL;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -14,7 +18,7 @@ export default defineConfig({
   retries: isCI ? 1 : 0,
   reporter: isCI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
-    baseURL: "http://localhost:4173/",
+    baseURL: baseURL ?? "http://localhost:4173/",
     trace: "on-first-retry",
   },
   // Tests tagged @desktop or @mobile run only in the matching project; tablets
@@ -63,9 +67,11 @@ export default defineConfig({
           grepInvert: /@desktop/,
         },
       ],
-  webServer: {
-    command: "npm run build && npm run preview -- --port 4173 --strictPort",
-    url: "http://localhost:4173/",
-    reuseExistingServer: !isCI,
-  },
+  webServer: baseURL
+    ? undefined
+    : {
+        command: "npm run build && npm run preview -- --port 4173 --strictPort",
+        url: "http://localhost:4173/",
+        reuseExistingServer: !isCI,
+      },
 });

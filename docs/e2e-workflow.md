@@ -26,6 +26,7 @@ The site is one prerendered page with no backend, no login and no database, test
 | working on one spec                                 | `npm run test:e2e:agent -- e2e/navigation.spec.ts`                                                     |
 | the whole suite, as CI runs it                      | `npm run test:e2e`                                                                                     |
 | a quick check that the page still works             | `npm run test:e2e:smoke`                                                                               |
+| a check that the live site works                    | `npm run test:e2e:live` (CI runs it after every deploy, once the new page is live)                     |
 | several runs in a row, without rebuilding each time | `npm run test:e2e:serve` in another terminal first                                                     |
 | seeing why something failed                         | `npm run test:e2e:report` (opens the HTML report in a browser)                                         |
 | hunting a flaky test                                | `npm run test:e2e:flaky -- e2e/navigation.spec.ts`                                                     |

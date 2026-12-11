@@ -140,25 +140,26 @@ npm install
 npm run dev          # http://localhost:3000/
 ```
 
-| Script                    | What it does                                                     |
-| ------------------------- | ---------------------------------------------------------------- |
-| `npm run dev`             | Start the dev server                                             |
-| `npm run build`           | Build the site into `dist/` and prerender the page into its HTML |
-| `npm run preview`         | Serve the production build locally                               |
-| `npm test`                | Unit and component tests in watch mode                           |
-| `npm run test:coverage`   | Single test run with a coverage report and thresholds            |
-| `npm run test:e2e`        | Playwright end-to-end tests (builds and serves the site)         |
-| `npm run test:e2e:agent`  | One spec or the whole suite, summarised in a few lines           |
-| `npm run test:e2e:smoke`  | The `@smoke` tests alone, as a quick check                       |
-| `npm run test:e2e:flaky`  | One spec five times over, to catch a flake                       |
-| `npm run test:e2e:report` | Open the last run's HTML report in a browser                     |
-| `npm run test:e2e:serve`  | Build once and serve on :4173, so repeated runs don't rebuild    |
-| `npm run test:mutation`   | Stryker mutation testing of the unit tests (slow, run manually)  |
-| `npm run test:lighthouse` | Lighthouse budgets against `dist/` (run `build` first)           |
-| `npm run typecheck`       | TypeScript check                                                 |
-| `npm run lint`            | ESLint                                                           |
-| `npm run format`          | Format everything with Prettier                                  |
-| `npm run format:check`    | Check the formatting, as CI does                                 |
+| Script                    | What it does                                                                |
+| ------------------------- | --------------------------------------------------------------------------- |
+| `npm run dev`             | Start the dev server                                                        |
+| `npm run build`           | Build the site into `dist/` and prerender the page into its HTML            |
+| `npm run preview`         | Serve the production build locally                                          |
+| `npm test`                | Unit and component tests in watch mode                                      |
+| `npm run test:coverage`   | Single test run with a coverage report and thresholds                       |
+| `npm run test:e2e`        | Playwright end-to-end tests (builds and serves the site)                    |
+| `npm run test:e2e:agent`  | One spec or the whole suite, summarised in a few lines                      |
+| `npm run test:e2e:smoke`  | The `@smoke` tests alone, as a quick check                                  |
+| `npm run test:e2e:live`   | The `@smoke` tests against the live site, as CI runs them after each deploy |
+| `npm run test:e2e:flaky`  | One spec five times over, to catch a flake                                  |
+| `npm run test:e2e:report` | Open the last run's HTML report in a browser                                |
+| `npm run test:e2e:serve`  | Build once and serve on :4173, so repeated runs don't rebuild               |
+| `npm run test:mutation`   | Stryker mutation testing of the unit tests (slow, run manually)             |
+| `npm run test:lighthouse` | Lighthouse budgets against `dist/` (run `build` first)                      |
+| `npm run typecheck`       | TypeScript check                                                            |
+| `npm run lint`            | ESLint                                                                      |
+| `npm run format`          | Format everything with Prettier                                             |
+| `npm run format:check`    | Check the formatting, as CI does                                            |
 
 ### CI and deployment
 
