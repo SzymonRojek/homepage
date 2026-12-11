@@ -110,8 +110,10 @@ for (const colorScheme of ["light", "dark"] as const) {
 
 // target="_blank" is silent, so a screen reader gives no warning that a link
 // leaves the page for a new tab. Every external link has to say so itself,
-// in its aria-label (src/common/newTab.ts).
-test("every external link says that it opens a new tab", async ({
+// in its aria-label (src/common/newTab.ts). It also carries rel="noreferrer",
+// as the convention asks and the site's case study claims, so the page it
+// opens learns nothing of where the visitor came from.
+test("every external link says that it opens a new tab, and sends no referrer", async ({
   page,
   homePage,
 }) => {
@@ -127,6 +129,9 @@ test("every external link says that it opens a new tab", async ({
         .map((link) => ({
           href: link.getAttribute("href"),
           name: link.getAttribute("aria-label") ?? link.textContent ?? "",
+          noReferrer: (link.getAttribute("rel") ?? "")
+            .split(/\s+/)
+            .includes("noreferrer"),
         })),
     );
 
@@ -139,9 +144,16 @@ test("every external link says that it opens a new tab", async ({
       .map(({ href }) => href);
   };
 
+  // The hrefs of the ones that would send a referrer.
+  const referring = async () =>
+    (await external())
+      .filter(({ noReferrer }) => !noReferrer)
+      .map(({ href }) => href);
+
   // The cards and the footer first, then the links inside each case study:
   // only one is open at a time, so each is checked as it opens.
   expect(await unannounced()).toEqual([]);
+  expect(await referring()).toEqual([]);
 
   const cards = homePage.projects.caseStudyButtons;
 
@@ -153,5 +165,6 @@ test("every external link says that it opens a new tab", async ({
         elements.forEach((element) => element.setAttribute("open", "")),
       );
     expect(await unannounced()).toEqual([]);
+    expect(await referring()).toEqual([]);
   }
 });
