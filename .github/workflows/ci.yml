@@ -74,11 +74,39 @@ jobs:
           name: dist
           path: dist
 
+  # A recruiter who opens the link from LinkedIn on an iPhone gets WebKit,
+  # whatever the browser is called, so the @smoke tests run there on every
+  # push, beside the build, and the deploy waits for them. One phone and the
+  # smoke tests alone keep it small; the whole suite on five Safari devices
+  # stays in safari.yml. It builds the page itself, in parallel with the
+  # build job, rather than waiting for that job's dist.
+  safari-smoke:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install webkit
+      - run: npx playwright test --grep @smoke --project=safari-iphone
+        env:
+          SAFARI: 1
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-safari-smoke
+          path: playwright-report
+
   # GitHub's own Pages actions publish the build this run tested. The site
   # comes from here alone, not from a branch, so nothing reaches it without a
   # pull request into main and every check above.
   deploy:
-    needs: build
+    needs: [build, safari-smoke]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
