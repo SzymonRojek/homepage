@@ -179,7 +179,6 @@ const homepageCaseStudy: CaseStudy = {
       "A protected main branch: changes reach the live site only through a pull request I review, so an AI coding assistant can't ship on its own.",
     ],
     value: [
-      "Free hosting on GitHub Pages.",
       "No API calls, so a visitor never sees a loading or error state.",
       "Anyone can check the work themselves, through the public tests and the CI badge.",
     ],
@@ -225,7 +224,7 @@ const homepageCaseStudy: CaseStudy = {
     "A portfolio for test automation roles has to show the testing working, not only describe it.",
   ],
   constraints: [
-    "Free static hosting on GitHub Pages at my own domain, with no server.",
+    "Static hosting on GitHub Pages at my own domain, with no server.",
     "One maintainer with limited time, so automation has to catch regressions.",
     "WCAG AA colour contrast in both the light and the dark theme.",
   ],

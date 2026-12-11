@@ -59,7 +59,7 @@ A portfolio for test automation roles has to show the testing working, not only 
 
 ### Constraints
 
-- Free static hosting on GitHub Pages at my own domain, with no server.
+- Static hosting on GitHub Pages at my own domain, with no server.
 - One maintainer with limited time, so automation has to catch regressions.
 - WCAG AA colour contrast in both the light and the dark theme.
 
