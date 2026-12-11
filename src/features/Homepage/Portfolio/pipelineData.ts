@@ -7,8 +7,8 @@ const repositoryURL = "https://github.com/SzymonRojek/homepage";
 // unit tests and 161 Playwright tests (274 runs across the desktop and
 // mobile projects) when counted on 2026-12-02, after the proposals that
 // brought the page to life and the footer's typing (325 and 142 on
-// 2026-11-30). Count the unit tests from a
-// real run (`vitest list` leaves out the cases of it.each). Count again
+// 2026-11-30). `npm run test:count` counts both (the unit tests from a
+// real run, since `vitest list` leaves out the cases of it.each). Count again
 // when either changes by much, here, in siteGates, in projectsData and in
 // the README.
 export const sitePipeline: Pipeline = {
