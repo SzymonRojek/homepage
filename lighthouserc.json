@@ -29,8 +29,8 @@
           { "minScore": 1, "aggregationMethod": "pessimistic" }
         ],
         "largest-contentful-paint": [
-          "warn",
-          { "maxNumericValue": 2500, "aggregationMethod": "median-run" }
+          "error",
+          { "maxNumericValue": 4000, "aggregationMethod": "median-run" }
         ],
         "cumulative-layout-shift": [
           "error",
