@@ -7,7 +7,7 @@
 // between the tests and the page.
 export const newTabHint = "(opens in a new tab)";
 
-// For a link named by aria-label: "Demo: Talent Outreach (opens in a new
+// For a link named by aria-label: "Code: This website (opens in a new
 // tab)". The visible words stay at the front, so the name still starts with
 // what the link says on screen (WCAG 2.5.3, Label in Name).
 export const withNewTab = (name: string) => `${name} ${newTabHint}`;

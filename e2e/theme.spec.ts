@@ -111,7 +111,7 @@ test.describe("with a light OS theme", () => {
     await expect.poll(backgrounds).toEqual([
       { name: "How I test", color: PAGE },
       { name: "How I use AI", color: WASABI_MIST },
-      { name: "Projects", color: PAGE },
+      { name: "This site", color: PAGE },
       { name: "Experience", color: SURFACE },
       { name: "Skills & learning", color: PAGE },
       { name: "References", color: SURFACE },
@@ -135,7 +135,7 @@ test.describe("with a light OS theme", () => {
     await expect.poll(backgrounds).toEqual([
       { name: "How I test", color: NIGHT },
       { name: "How I use AI", color: NIGHT_AI },
-      { name: "Projects", color: NIGHT },
+      { name: "This site", color: NIGHT },
       { name: "Experience", color: NIGHT_BAND },
       { name: "Skills & learning", color: NIGHT },
       { name: "References", color: NIGHT_BAND },

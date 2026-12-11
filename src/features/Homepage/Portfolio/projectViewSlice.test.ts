@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import projectViewReducer, {
   openCaseStudy,
   openFromAddress,
@@ -6,6 +6,20 @@ import projectViewReducer, {
   selectOpenRepo,
   selectSide,
 } from "./projectViewSlice";
+
+// The real list holds this site alone since 2026-12-11, so a second case
+// study with dashes in its repo name, as the next project's may have, keeps
+// the parsing of such names tested.
+vi.mock("./projectsData", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./projectsData")>();
+  return {
+    ...actual,
+    projects: [
+      ...actual.projects,
+      { ...actual.projects[0], repo: "data-quality-checks" },
+    ],
+  };
+});
 
 const read = (state: ReturnType<typeof projectViewReducer>) => ({
   openRepo: selectOpenRepo({ projectView: state }),
@@ -23,7 +37,7 @@ describe("projectViewSlice", () => {
   it("opens and closes a case study, forgetting any side", () => {
     const sided = projectViewReducer(
       undefined,
-      openFromAddress({ openRepo: "talent-outreach", side: "developer" }),
+      openFromAddress({ openRepo: "data-quality-checks", side: "developer" }),
     );
     const opened = projectViewReducer(sided, openCaseStudy("homepage"));
     expect(read(opened)).toEqual({ openRepo: "homepage", side: null });
@@ -51,11 +65,11 @@ describe("parseCaseStudyHash", () => {
   });
 
   it("also reads the column, even for a repo name with dashes", () => {
-    expect(parseCaseStudyHash("#case-study-talent-outreach-developer")).toEqual(
-      { openRepo: "talent-outreach", side: "developer" },
-    );
-    expect(parseCaseStudyHash("#case-study-talent-outreach")).toEqual({
-      openRepo: "talent-outreach",
+    expect(
+      parseCaseStudyHash("#case-study-data-quality-checks-developer"),
+    ).toEqual({ openRepo: "data-quality-checks", side: "developer" });
+    expect(parseCaseStudyHash("#case-study-data-quality-checks")).toEqual({
+      openRepo: "data-quality-checks",
       side: null,
     });
   });
@@ -66,6 +80,11 @@ describe("parseCaseStudyHash", () => {
     expect(parseCaseStudyHash("#projects")).toEqual(closed);
     expect(parseCaseStudyHash("#case-study-unknown")).toEqual(closed);
     expect(parseCaseStudyHash("#case-study-unknown-tester")).toEqual(closed);
+    // A link to Talent Outreach, taken off the page on 2026-12-11, opens
+    // the page with nothing open.
+    expect(parseCaseStudyHash("#case-study-talent-outreach-developer")).toEqual(
+      closed,
+    );
   });
 
   // An address bar takes anything, and this is read as the page starts

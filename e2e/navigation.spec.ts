@@ -18,7 +18,7 @@ test.describe("Navigation", () => {
 
   test("the top bar links to each section @smoke", async ({ homePage }) => {
     for (const [link, section] of [
-      ["Projects", "Projects"],
+      ["This site", "This site"],
       ["Experience", "Experience"],
       ["Skills", "Skills & learning"],
       ["References", "References"],
@@ -172,9 +172,13 @@ test.describe("Navigation", () => {
 
     // The links scroll smoothly, in steps that would otherwise read as
     // scrolling down and hide the bar.
-    for (const name of ["Projects", "Experience", "References"]) {
+    for (const [name, hash] of [
+      ["This site", "projects"],
+      ["Experience", "experience"],
+      ["References", "references"],
+    ]) {
       await homePage.topBar.link(name).click();
-      await expect(page).toHaveURL(new RegExp(`#${name.toLowerCase()}$`));
+      await expect(page).toHaveURL(new RegExp(`#${hash}$`));
       // eslint-disable-next-line playwright/no-wait-for-timeout -- waits for the link's smooth scroll to settle; replace with a poll on scrollY (audit step 5)
       await page.waitForTimeout(800);
       await expect(bar).toBeInViewport();
@@ -245,7 +249,7 @@ test.describe("Navigation", () => {
     homePage,
   }) => {
     const menu = homePage.topBar.menuButton;
-    const projects = homePage.topBar.link("Projects");
+    const projects = homePage.topBar.link("This site");
 
     await test.step("closed: no links, no sideways scroll", async () => {
       await expect(menu).toHaveAttribute("aria-expanded", "false");
@@ -386,7 +390,7 @@ test.describe("Navigation", () => {
   test("a link under the pointer turns to the link colour, with no background or line @desktop", async ({
     homePage,
   }) => {
-    const link = homePage.topBar.link("Projects");
+    const link = homePage.topBar.link("This site");
     const look = () =>
       link.evaluate((element) => {
         const style = getComputedStyle(element);

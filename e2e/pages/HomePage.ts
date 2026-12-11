@@ -53,7 +53,7 @@ export class HomePage {
   }
 
   // A path or a hash, relative to baseURL: "./", "#projects",
-  // "#case-study-talent-outreach".
+  // "#case-study-homepage".
   async goto(path = "./") {
     return this.page.goto(path);
   }

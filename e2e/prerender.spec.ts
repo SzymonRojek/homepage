@@ -5,7 +5,7 @@ import type { HomePage } from "./pages/HomePage";
 
 const sections = [
   "How I test",
-  "Projects",
+  "This site",
   "Experience",
   "Skills & learning",
   "References",

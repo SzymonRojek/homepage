@@ -264,52 +264,47 @@ describe("Projects", () => {
     ).not.toBeInTheDocument();
   });
 
+  // An address is read against the real projects (projectViewSlice), so the
+  // address tests name a real repo: "homepage", the one left since
+  // 2026-12-11, when "talent-outreach" left the page and these broke.
   it("opens the case study in an address typed while the page is open", () => {
     renderProjects([
       createProject({
-        title: "Talent",
-        repo: "talent-outreach",
-        caseStudy: caseStudy("Talent"),
+        title: "This website",
+        repo: "homepage",
+        caseStudy: caseStudy("This website"),
       }),
     ]);
     expect(screen.queryByRole("article")).toBeNull();
 
-    window.history.replaceState(
-      null,
-      "",
-      "/#case-study-talent-outreach-tester",
-    );
+    window.history.replaceState(null, "", "/#case-study-homepage-tester");
     fireEvent(window, new HashChangeEvent("hashchange"));
 
-    expect(screen.getByRole("article", { name: "Talent" })).toBeVisible();
+    expect(screen.getByRole("article", { name: "This website" })).toBeVisible();
   });
 
   it("opens a case study whose address arrived before the page was ready", () => {
     // The store was created with no case study open; the address changed
     // before the listener existed, so no hashchange will reach it.
-    window.history.replaceState(
-      null,
-      "",
-      "/#case-study-talent-outreach-developer",
-    );
+    window.history.replaceState(null, "", "/#case-study-homepage-developer");
 
     renderProjects([
       createProject({
-        title: "Talent",
-        repo: "talent-outreach",
-        caseStudy: caseStudy("Talent"),
+        title: "This website",
+        repo: "homepage",
+        caseStudy: caseStudy("This website"),
       }),
     ]);
 
-    expect(screen.getByRole("article", { name: "Talent" })).toBeVisible();
+    expect(screen.getByRole("article", { name: "This website" })).toBeVisible();
   });
 
   it("ignores an address change that names no case study", () => {
     renderProjects([
       createProject({
-        title: "Talent",
-        repo: "talent-outreach",
-        caseStudy: caseStudy("Talent"),
+        title: "This website",
+        repo: "homepage",
+        caseStudy: caseStudy("This website"),
       }),
     ]);
 

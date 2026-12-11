@@ -19,7 +19,7 @@ import {
 const navLinks = [
   { href: "#how-i-test", label: "How I test" },
   { href: "#how-i-use-ai", label: "AI" },
-  { href: "#projects", label: "Projects" },
+  { href: "#projects", label: "This site" },
   { href: "#experience", label: "Experience" },
   // Added on 2026-11-21: "does he have X?" is answered in Skills, and it was
   // the one section the bar could not reach.

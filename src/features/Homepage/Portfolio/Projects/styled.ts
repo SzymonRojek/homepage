@@ -150,10 +150,10 @@ export const OtherList = styled.ul`
 
 export const OtherItem = styled.li``;
 
-// The case-study cards, one under the other across the row: the featured
-// project first, over the app's screenshots, then the site with its gates
-// (since 2026-12-08, the user's pick "C"; until then the two stood side by
-// side, the featured one about 1.45 times the other's width).
+// The case-study cards, one under the other across the row (since
+// 2026-12-08; side by side until then). Since 2026-12-11 the site's card
+// stands alone, across the row with its gates: Talent Outreach, the
+// featured card over its app's screenshots, was taken off the page.
 export const Cards = styled.ul`
   display: grid;
   grid-template-columns: minmax(0, 1fr);

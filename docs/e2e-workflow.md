@@ -1,6 +1,6 @@
 # End-to-end tests: how this repository works
 
-The site is one prerendered page with no backend, no login and no database, tested with Playwright and axe. 131 tests run in two projects (desktop Chrome and a Pixel 7), 227 runs in all, and five more projects run in WebKit on demand. This page explains where everything lives and how a change gets tested. The rules themselves — what is forbidden, how to run things, the conventions — live in one place only, the "E2E tests (Playwright)" section of [CLAUDE.md](../CLAUDE.md), so they cannot drift from what the agents read.
+The site is one prerendered page with no backend, no login and no database, tested with Playwright and axe. 151 tests run in two projects (desktop Chrome and a Pixel 7), 275 runs in all, and five more projects run in WebKit on demand. This page explains where everything lives and how a change gets tested. The rules themselves — what is forbidden, how to run things, the conventions — live in one place only, the "E2E tests (Playwright)" section of [CLAUDE.md](../CLAUDE.md), so they cannot drift from what the agents read.
 
 ## Where things live
 

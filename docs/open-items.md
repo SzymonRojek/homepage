@@ -26,8 +26,7 @@ A to-do list in priority order, kept out of CLAUDE.md so it isn't read into ever
    - [ ] Me: the staging site on Cloudflare Pages, with `noindex` on it alone and the e2e suite run against it. Its design, the token's scope and the README and CLAUDE.md updates that go with it are kept outside this repository.
 4. **GitHub:**
    - [x] Me: the `homepage` repo's website is `https://szymonrojek.com` and its description now names what the site actually is (2026-10-23; it had said "…Redux & Saga…").
-   - [ ] Me: link the site from the profile README and the talent-outreach README footer (separate repos: a commit and push each, with the user's yes).
-   - [ ] Me, next time Talent Outreach facts are read: pull `~/email-campaign-react-airtable` first. On 2026-10-23 the local branch sat a merge behind `origin/main` (PR #57), so the figures were taken off `origin/main` instead. `df-automation-tests` has no description at all, and nothing from it is on the site.
+   - [ ] Me: link the site from the profile README (a separate repo: a commit and push, with the user's yes). The talent-outreach README footer is off the list since the project left the page (2026-12-11).
    - [x] The user: the profile's Website field is set to https://szymonrojek.com (checked 2026-10-22).
 5. **LinkedIn (the user):**
    - [ ] Refresh the preview of `https://szymonrojek.com/` with the [Post Inspector](https://www.linkedin.com/post-inspector/), **after** the next deploy: the card was redrawn on 2026-11-06 (the full stop taken off "green", with the page's headings), and LinkedIn re-reads only what is live. Since the redesign of 2026-11-29 the card is to be redrawn again, under a new file name (item 1), so refresh once that one is live.

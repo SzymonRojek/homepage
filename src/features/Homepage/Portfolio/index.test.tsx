@@ -82,18 +82,21 @@ describe("Portfolio", () => {
   it("opens with its heading, one big line and the intro", () => {
     renderPortfolio();
 
-    const heading = screen.getByRole("heading", { level: 2, name: "Projects" });
+    const heading = screen.getByRole("heading", {
+      level: 2,
+      name: "This site",
+    });
     expect(heading).not.toHaveAttribute("data-number");
     const line = heading.nextElementSibling;
     expect(line).toHaveTextContent(
-      /^Built in my own time Tested like production$/,
+      /^Built in my own time Tested on every push$/,
     );
     // Two lines, one under the other.
     expect(
       Array.from(line?.children ?? [], ({ textContent }) => textContent),
-    ).toEqual(["Built in my own time", "Tested like production"]);
+    ).toEqual(["Built in my own time", "Tested on every push"]);
     expect(line?.nextElementSibling).toHaveTextContent(
-      /^Two apps I built to practise development, then tested the way I test at work\./,
+      /^I built this site to learn test automation hands-on: how a Playwright framework and a CI pipeline work on a live product\./,
     );
   });
 
@@ -103,7 +106,10 @@ describe("Portfolio", () => {
   it("colours each sentence whole, one side each, with no word picked out", () => {
     renderPortfolio();
 
-    const heading = screen.getByRole("heading", { level: 2, name: "Projects" });
+    const heading = screen.getByRole("heading", {
+      level: 2,
+      name: "This site",
+    });
     const rows = Array.from(heading.nextElementSibling?.children ?? []);
     expect(rows).toHaveLength(2);
     for (const row of rows) {
@@ -113,9 +119,9 @@ describe("Portfolio", () => {
     }
     const [built, tested] = rows;
     expect(built.textContent).toBe("Built in my own time");
-    expect(tested.textContent).toBe("Tested like production");
+    expect(tested.textContent).toBe("Tested on every push");
     expect(screen.getByText("Built in my own time")).toBe(built);
-    expect(screen.getByText("Tested like production")).toBe(tested);
+    expect(screen.getByText("Tested on every push")).toBe(tested);
     // One side each, so the two are styled apart.
     expect(built.className).not.toBe(tested.className);
   });
