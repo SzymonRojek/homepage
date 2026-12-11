@@ -45,7 +45,7 @@ Pushing to `dev` runs the full suite in CI, along with the audit, lint, formatti
 
 ## The audit
 
-A periodic check that the tests catch real bugs — worth repeating after a large change, or a couple of times a year. Each step writes a report into `audit/` and stops, so a person reads the result before the next step runs.
+A periodic check that the tests catch real bugs — run after every redesign, since a redesign moves the page under the tests and that is when one passes for the wrong reason, and otherwise a couple of times a year. Its counts (seeded bugs caught and missed, never which) go into the dated table in [the test strategy](test-strategy.md). Each step writes a report into `audit/` and stops, so a person reads the result before the next step runs.
 
 1. Commit everything first; `git status` must be clean for step 3.
 2. `/e2e-setup` — once. Checks the rules, the agent, the scripts and the `@smoke` set are in place.
