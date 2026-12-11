@@ -1,55 +1,11 @@
-import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 
-// Up to tabletVerticalMax (991px) the section links sit behind the menu
-// button; an iPad on its side is wider and has them in the bar.
-const sectionLink = async (page: Page, name: string) => {
-  if (page.viewportSize()!.width <= 991) {
-    await page.getByRole("button", { name: "Menu" }).click();
-  }
-  return page
-    .getByRole("navigation", { name: "Sections" })
-    .getByRole("link", { name });
-};
-
-// My name in the top bar, which goes back to the top.
-const wordmark = (page: Page) =>
-  page.getByRole("link", { name: /^Szymon Rojek/ });
-
-// The top bar is a strip across the window with no role of its own, so it is
-// found from the wordmark in it: the content column around the wordmark,
-// then the strip itself, which carries the fill, the shadow and the slide.
-const topBar = (page: Page) => wordmark(page).locator("..").locator("..");
-
-// Where the strip ends in the window. Hidden, nothing of it may be left in
-// sight, so its bottom edge is at the window's top edge or above it.
-const barBottom = async (page: Page) => {
-  const strip = (await topBar(page).boundingBox())!;
-  return strip.y + strip.height;
-};
-
-// Scrolls in small steps, as a wheel or a finger does (one big step counts
-// as a jump, after which the top bar stays in sight). Each step is instant,
-// as a wheel's is: the page's smooth scrolling applies only to scrolls from
-// script, and in Safari the steps were still gliding when the test went on.
-const scrollBy = async (page: Page, distance: number) => {
-  const steps = Math.ceil(Math.abs(distance) / 100);
-  for (let step = 0; step < steps; step++) {
-    await page.evaluate(
-      (dy) => window.scrollBy({ top: dy, behavior: "instant" }),
-      distance / steps,
-    );
-    // eslint-disable-next-line playwright/no-wait-for-timeout -- paces the simulated scroll, so the page sees separate steps as a finger would send them
-    await page.waitForTimeout(30);
-  }
-};
-
 test.describe("Navigation", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto("./");
+  test.beforeEach(async ({ homePage }) => {
+    await homePage.goto();
   });
 
-  test("the top bar links to each section @smoke", async ({ page }) => {
+  test("the top bar links to each section @smoke", async ({ homePage }) => {
     for (const [link, section] of [
       ["Projects", "Projects"],
       ["Experience", "Experience"],
@@ -59,7 +15,7 @@ test.describe("Navigation", () => {
       ["AI", "How I use AI"],
     ]) {
       await test.step(link, async () => {
-        await (await sectionLink(page, link)).click();
+        await (await homePage.topBar.sectionLink(link)).click();
         // The section itself is checked: it starts just under the top bar,
         // which stays in sight after a link. The section's heading lands
         // 16px under the bar (scroll-padding-top, and a pixel for the
@@ -67,7 +23,7 @@ test.describe("Navigation", () => {
         // above the heading, so the section's top edge is never further
         // under the bar than that, however tall the bar is (144px from
         // 992px, 80px up to it).
-        const region = page.getByRole("region", { name: section });
+        const region = homePage.section(section);
         await expect(region).toBeInViewport();
         await expect
           .poll(async () => Math.round((await region.boundingBox())!.y))
@@ -75,39 +31,36 @@ test.describe("Navigation", () => {
         await expect
           .poll(async () => {
             const top = (await region.boundingBox())!.y;
-            return Math.round(top - (await barBottom(page)));
+            return Math.round(top - (await homePage.topBar.bottom()));
           })
           .toBeLessThanOrEqual(18);
       });
     }
   });
 
-  test("the contact button scrolls to the contact card", async ({ page }) => {
-    await (await sectionLink(page, "Let’s talk")).click();
+  test("the contact button scrolls to the contact card", async ({
+    page,
+    homePage,
+  }) => {
+    await (await homePage.topBar.sectionLink("Let’s talk")).click();
 
     await expect(page).toHaveURL(/#contact$/);
-    await expect(
-      page.getByRole("button", {
-        name: "Copy my email address, sz.rojek@proton.me",
-      }),
-    ).toBeInViewport();
+    await expect(homePage.footer.copyButton).toBeInViewport();
   });
 
   test("an old #contact link lands above the footer's heading", async ({
-    page,
+    homePage,
   }) => {
     // Nothing on the page links to #contact any more, but a shared link
     // still can. The jump must not scroll the footer itself, which would cut
     // off the space above its heading (24px on a phone, 40px on a desktop;
     // it was 0 when the footer scrolled).
-    await page.goto("./#contact");
+    await homePage.goto("./#contact");
 
-    const footer = page.getByRole("contentinfo");
+    const footer = homePage.footer.root;
     await expect(footer).toBeVisible();
     expect(await footer.evaluate((element) => element.scrollTop)).toBe(0);
-    const heading = page.getByRole("heading", {
-      name: "Let’s ship something that users can trust",
-    });
+    const heading = homePage.footer.heading;
     expect((await heading.boundingBox())!.y).toBeGreaterThan(
       (await footer.boundingBox())!.y + 20,
     );
@@ -115,8 +68,9 @@ test.describe("Navigation", () => {
 
   test("the top bar shows nothing of itself at the top of the page, takes its fill and goes with scrolling down, and returns raised on scroll up", async ({
     page,
+    homePage,
   }) => {
-    const bar = topBar(page);
+    const bar = homePage.topBar.strip;
     // From 992px the strip is 144px tall and has no fill at the top of the
     // page; raised, it is white (#FFFFFF), a little see-through.
     const wide = {
@@ -136,47 +90,45 @@ test.describe("Navigation", () => {
     const strip = page.viewportSize()!.width <= 991 ? narrow : wide;
 
     await test.step("at the top: across the window, over the hero, with no shadow", async () => {
-      const content = await page.evaluate(
-        () => document.documentElement.clientWidth,
-      );
+      const content = await homePage.contentWidth();
       await expect
         .poll(async () => {
           const { x, y, width, height } = (await bar.boundingBox())!;
           return [x, y, width, height].map(Math.round);
         })
         .toEqual([0, 0, content, strip.height]);
-      expect((await page.getByRole("banner").boundingBox())?.y).toBe(0);
+      expect((await homePage.hero.root.boundingBox())?.y).toBe(0);
       await expect(bar).toHaveCSS("background-color", strip.atTop);
       await expect(bar).toHaveCSS("box-shadow", "none");
     });
 
     await test.step("scrolling down, still over the hero: all of it out of sight, filled as it goes", async () => {
-      await scrollBy(page, 200);
+      await homePage.scrollInSteps(200);
       await expect(bar).not.toBeInViewport();
       // Nothing of the strip is left in the window.
-      await expect.poll(() => barBottom(page)).toBeLessThanOrEqual(0);
+      await expect.poll(() => homePage.topBar.bottom()).toBeLessThanOrEqual(0);
       // It has no fill only where it started: it took its fill with the
       // first step down, so it never crossed the hero's text bare.
       await expect(bar).toHaveCSS("background-color", strip.raised);
     });
 
     await test.step("further down: still out of sight", async () => {
-      await scrollBy(page, 1500);
+      await homePage.scrollInSteps(1500);
       await expect(bar).not.toBeInViewport();
-      await expect.poll(() => barBottom(page)).toBeLessThanOrEqual(0);
+      await expect.poll(() => homePage.topBar.bottom()).toBeLessThanOrEqual(0);
     });
 
     await test.step("a slight move up: still out of sight", async () => {
-      await scrollBy(page, -10);
+      await homePage.scrollInSteps(-10);
       // Longer than the bar's slide, so it would have come back by now.
       // eslint-disable-next-line playwright/no-wait-for-timeout -- a dwell longer than the bar's 0.3s slide: the assertion is that it has not come back
       await page.waitForTimeout(500);
       await expect(bar).not.toBeInViewport();
-      expect(await barBottom(page)).toBeLessThanOrEqual(0);
+      expect(await homePage.topBar.bottom()).toBeLessThanOrEqual(0);
     });
 
     await test.step("scrolling up: back, raised", async () => {
-      await scrollBy(page, -300);
+      await homePage.scrollInSteps(-300);
       await expect(bar).toBeInViewport();
       await expect
         .poll(async () => Math.round((await bar.boundingBox())!.y))
@@ -186,9 +138,7 @@ test.describe("Navigation", () => {
     });
 
     await test.step("a little short of the top: still filled, over the hero's first lines", async () => {
-      await page.evaluate(() =>
-        window.scrollTo({ top: 30, behavior: "instant" }),
-      );
+      await homePage.jumpToY(30);
 
       await expect(bar).toBeInViewport();
       await expect(bar).toHaveCSS("background-color", strip.raised);
@@ -196,9 +146,7 @@ test.describe("Navigation", () => {
     });
 
     await test.step("back where it started: the shadow and the fill go", async () => {
-      await page.evaluate(() =>
-        window.scrollTo({ top: 0, behavior: "instant" }),
-      );
+      await homePage.jumpToY(0);
 
       await expect(bar).toHaveCSS("background-color", strip.atTop);
       await expect(bar).toHaveCSS("box-shadow", "none");
@@ -207,14 +155,14 @@ test.describe("Navigation", () => {
 
   test("the top bar stays in sight after each section link, for the next one @desktop", async ({
     page,
+    homePage,
   }) => {
-    const bar = topBar(page);
-    const nav = page.getByRole("navigation", { name: "Sections" });
+    const bar = homePage.topBar.strip;
 
     // The links scroll smoothly, in steps that would otherwise read as
     // scrolling down and hide the bar.
     for (const name of ["Projects", "Experience", "References"]) {
-      await nav.getByRole("link", { name }).click();
+      await homePage.topBar.link(name).click();
       await expect(page).toHaveURL(new RegExp(`#${name.toLowerCase()}$`));
       // eslint-disable-next-line playwright/no-wait-for-timeout -- waits for the link's smooth scroll to settle; replace with a poll on scrollY (audit step 5)
       await page.waitForTimeout(800);
@@ -224,10 +172,10 @@ test.describe("Navigation", () => {
     // hides it.
     await expect
       .poll(async () => {
-        const before = await page.evaluate(() => window.scrollY);
+        const before = await homePage.scrollY();
         // eslint-disable-next-line playwright/no-wait-for-timeout -- measures scrollY over a window, to prove the scroll has stopped
         await page.waitForTimeout(500);
-        return (await page.evaluate(() => window.scrollY)) - before;
+        return (await homePage.scrollY()) - before;
       })
       .toBe(0);
     for (let step = 0; step < 6; step++) {
@@ -236,17 +184,17 @@ test.describe("Navigation", () => {
       await page.waitForTimeout(40);
     }
     await expect(bar).not.toBeInViewport();
-    await expect.poll(() => barBottom(page)).toBeLessThanOrEqual(0);
+    await expect.poll(() => homePage.topBar.bottom()).toBeLessThanOrEqual(0);
   });
 
   test("after a jump down the page the top bar is solid at once, never mid-fade @desktop", async ({
-    page,
+    homePage,
   }) => {
     // Watch every frame from the click, made at the top of the page where
     // the bar is bare: the first colour after that must already be the final
     // white (#FFFFFF at 94%). A fade would show the bar half filled first,
     // over the sections the jump lands on.
-    const firstChange = topBar(page).evaluate(
+    const firstChange = homePage.topBar.strip.evaluate(
       (el) =>
         new Promise<string>((resolve) => {
           const start = getComputedStyle(el).backgroundColor;
@@ -258,23 +206,20 @@ test.describe("Navigation", () => {
           requestAnimationFrame(frame);
         }),
     );
-    await page
-      .getByRole("navigation", { name: "Sections" })
-      .getByRole("link", { name: "Experience" })
-      .click();
+    await homePage.topBar.link("Experience").click();
     expect(await firstChange).toBe("rgba(255, 255, 255, 0.94)");
   });
 
   test("coming back over the hero, the top bar fills smoothly @desktop", async ({
-    page,
+    homePage,
   }) => {
-    const bar = topBar(page);
+    const bar = homePage.topBar.strip;
 
     // Down a little, then back up, still over the hero. It took its fill
     // with the first step down, while it slid away; over the hero that fill
     // may fade (a jump fills it at once, see above).
-    await scrollBy(page, 300);
-    await scrollBy(page, -100);
+    await homePage.scrollInSteps(300);
+    await homePage.scrollInSteps(-100);
     await expect(bar).toHaveCSS(
       "background-color",
       "rgba(255, 255, 255, 0.94)",
@@ -284,11 +229,12 @@ test.describe("Navigation", () => {
     ).toContain("background-color");
   });
 
-  test("on a phone the links sit behind a menu @mobile", async ({ page }) => {
-    const menu = page.getByRole("button", { name: "Menu" });
-    const projects = page
-      .getByRole("navigation", { name: "Sections" })
-      .getByRole("link", { name: "Projects" });
+  test("on a phone the links sit behind a menu @mobile", async ({
+    page,
+    homePage,
+  }) => {
+    const menu = homePage.topBar.menuButton;
+    const projects = homePage.topBar.link("Projects");
 
     await test.step("closed: no links, no sideways scroll", async () => {
       await expect(menu).toHaveAttribute("aria-expanded", "false");
@@ -300,17 +246,15 @@ test.describe("Navigation", () => {
     });
 
     await test.step("Let’s talk is hidden until it opens, in a panel across the window under the bar", async () => {
-      const nav = page.getByRole("navigation", { name: "Sections" });
-      await expect(nav.getByRole("link", { name: "Let’s talk" })).toBeHidden();
+      const nav = homePage.topBar.sections;
+      await expect(homePage.topBar.contactLink).toBeHidden();
 
       await menu.click();
-      await expect(nav.getByRole("link", { name: "Let’s talk" })).toBeVisible();
+      await expect(homePage.topBar.contactLink).toBeVisible();
       // The panel is the navigation itself: from one edge of the window to
       // the other, right under the bar's 80px row, in the bar's own white
       // (#FFFFFF), once it has slid into place.
-      const content = await page.evaluate(
-        () => document.documentElement.clientWidth,
-      );
+      const content = await homePage.contentWidth();
       await expect
         .poll(async () => {
           const { x, y, width } = (await nav.boundingBox())!;
@@ -333,9 +277,7 @@ test.describe("Navigation", () => {
       await projects.click();
       await expect(projects).toBeHidden();
       // The section's big line, its first line on screen.
-      await expect(
-        page.getByText("Built in my own time", { exact: true }),
-      ).toBeInViewport();
+      await expect(homePage.projects.title).toBeInViewport();
     });
 
     await test.step("Escape closes it and returns focus", async () => {
@@ -347,33 +289,31 @@ test.describe("Navigation", () => {
   });
 
   test("on a desktop the six links sit in the bar under “Let’s talk”, bare or raised @desktop", async ({
-    page,
+    homePage,
   }) => {
-    const bar = topBar(page);
-    const nav = page.getByRole("navigation", { name: "Sections" });
-    const contact = nav.getByRole("link", { name: "Let’s talk" });
-    const first = nav.getByRole("link", { name: "How I test" });
-    const last = nav.getByRole("link", { name: "References" });
+    const bar = homePage.topBar.strip;
+    const nav = homePage.topBar.sections;
+    const contact = homePage.topBar.contactLink;
+    const first = homePage.topBar.link("How I test");
+    const last = homePage.topBar.link("References");
 
-    await expect(page.getByRole("button", { name: "Menu" })).toBeHidden();
+    await expect(homePage.topBar.menuButton).toBeHidden();
     await expect(last).toBeVisible();
     await expect(nav.getByRole("listitem")).toHaveCount(6);
     // 18px semibold, as the reference page's menu, beside the wordmark: a
     // drawing 76px tall, which is two lines of 40px letters and the j's tail.
     await expect(last).toHaveCSS("font-size", "18px");
     await expect(last).toHaveCSS("font-weight", "600");
-    await expect(wordmark(page)).toHaveCSS("height", "76px");
+    await expect(homePage.topBar.wordmark).toHaveCSS("height", "76px");
 
-    const content = await page.evaluate(
-      () => document.documentElement.clientWidth,
-    );
+    const content = await homePage.contentWidth();
     // The content's edge, as far in from the window's as the wordmark
     // starts on the left (the layout spec checks that one against the
     // gutters): half of what the page's width leaves beside the 1160px of
     // content, which takes in 12px of centring and the 48px gutter. 60px
     // in Chrome's 1280px; 55px in Safari, whose scrollbar takes 10px of the
     // page's width (the Safari workflow, 2026-12-02).
-    const edge = Math.round((await wordmark(page).boundingBox())!.x);
+    const edge = Math.round((await homePage.topBar.wordmark.boundingBox())!.x);
     expect(edge).toBe(Math.round((content - 1160) / 2));
     // Measured against the strip's own edges, so it holds while the strip
     // slides back into the window.
@@ -411,18 +351,16 @@ test.describe("Navigation", () => {
     await expect(bar).toHaveCSS("box-shadow", "none");
     // Down, then back up: the strip returns raised, with the same contents
     // in the same places.
-    await scrollBy(page, 300);
-    await scrollBy(page, -100);
+    await homePage.scrollInSteps(300);
+    await homePage.scrollInSteps(-100);
     await expect(bar).not.toHaveCSS("box-shadow", "none");
     await expect.poll(layout).toEqual(expected);
   });
 
   test("“Let’s talk” is the bar's olive button, Plum Noir with white words under the pointer @desktop", async ({
-    page,
+    homePage,
   }) => {
-    const contact = page
-      .getByRole("navigation", { name: "Sections" })
-      .getByRole("link", { name: "Let’s talk" });
+    const contact = homePage.topBar.contactLink;
 
     // The olive (#4D6B14) with white words, and the buttons' 8px corners.
     await expect(contact).toHaveCSS("background-color", "rgb(77, 107, 20)");
@@ -435,11 +373,9 @@ test.describe("Navigation", () => {
   });
 
   test("a link under the pointer turns to the link colour, with no background or line @desktop", async ({
-    page,
+    homePage,
   }) => {
-    const link = page
-      .getByRole("navigation", { name: "Sections" })
-      .getByRole("link", { name: "Projects" });
+    const link = homePage.topBar.link("Projects");
     const look = () =>
       link.evaluate((element) => {
         const style = getComputedStyle(element);
@@ -466,14 +402,10 @@ test.describe("Navigation", () => {
   });
 
   test("the menu button is a plum square with white lines, darker under the pointer @mobile", async ({
-    page,
+    homePage,
   }) => {
-    const menu = page.getByRole("button", { name: "Menu" });
-    const lineColour = () =>
-      menu.evaluate((button) => {
-        const line = button.querySelector("span > span")!;
-        return getComputedStyle(line).backgroundColor;
-      });
+    const menu = homePage.topBar.menuButton;
+    const lineColour = async () => (await homePage.topBar.menuColours()).line;
 
     // 48px, more than a finger's width, with the buttons' 8px corners, in
     // the muted plum (#574850).
@@ -495,21 +427,20 @@ test.describe("Navigation", () => {
 
   test("a reload keeps the place, without scrolling by itself", async ({
     page,
+    homePage,
   }) => {
-    await page.getByRole("button", { name: "Case study" }).first().click();
-    await expect(
-      page.getByRole("region", { name: "Projects" }).getByRole("article"),
-    ).toBeInViewport();
+    await homePage.projects.caseStudyButtons.first().click();
+    await expect(homePage.projects.caseStudies).toBeInViewport();
     // Wait until the smooth scroll to the case study has settled.
     await expect
       .poll(async () => {
-        const first = await page.evaluate(() => window.scrollY);
+        const first = await homePage.scrollY();
         // eslint-disable-next-line playwright/no-wait-for-timeout -- measures scrollY over a window, to prove the scroll has stopped
         await page.waitForTimeout(200);
-        return (await page.evaluate(() => window.scrollY)) - first;
+        return (await homePage.scrollY()) - first;
       })
       .toBe(0);
-    const place = await page.evaluate(() => Math.round(window.scrollY));
+    const place = Math.round(await homePage.scrollY());
 
     // Record the position on every frame of the reload.
     await page.addInitScript(() => {
@@ -522,9 +453,7 @@ test.describe("Navigation", () => {
       requestAnimationFrame(record);
     });
     await page.reload();
-    await expect(
-      page.getByRole("region", { name: "Projects" }).getByRole("article"),
-    ).toBeVisible();
+    await expect(homePage.projects.caseStudies).toBeVisible();
     // eslint-disable-next-line playwright/no-wait-for-timeout -- collects the page's scroll frames over a window, to prove nothing jumped after the reload
     await page.waitForTimeout(500);
 
@@ -546,11 +475,12 @@ test.describe("Navigation", () => {
 
   test("a reload below the top never shows the top bar, until a scroll up (#25)", async ({
     page,
+    homePage,
   }) => {
-    const bar = topBar(page);
-    await scrollBy(page, 1500);
+    const bar = homePage.topBar.strip;
+    await homePage.scrollInSteps(1500);
     await expect(bar).not.toBeInViewport();
-    const place = await page.evaluate(() => Math.round(window.scrollY));
+    const place = Math.round(await homePage.scrollY());
 
     // Record, on every frame of the reload, whether the visitor can see the
     // bar: the page is shown and any of the strip is in the window.
@@ -558,7 +488,7 @@ test.describe("Navigation", () => {
       const frames: { y: number; seen: boolean }[] = [];
       Object.assign(window, { barFrames: frames });
       const record = () => {
-        // The strip is two steps up from the wordmark, as in topBar above.
+        // The strip is two steps up from the wordmark, as in TopBar's strip.
         const wordmark = document.querySelector('a[href="#top"]');
         const strip =
           wordmark?.parentElement?.parentElement?.getBoundingClientRect();
@@ -576,7 +506,7 @@ test.describe("Navigation", () => {
     await page.reload();
     // Within a few lines: scroll anchoring may move it as the fonts arrive.
     await expect
-      .poll(() => page.evaluate(() => Math.round(window.scrollY)))
+      .poll(async () => Math.round(await homePage.scrollY()))
       .toBeGreaterThan(place - 200);
     // eslint-disable-next-line playwright/no-wait-for-timeout -- collects the page's scroll frames over a window, to prove nothing jumped after the reload
     await page.waitForTimeout(500);
@@ -592,18 +522,19 @@ test.describe("Navigation", () => {
       "frames with the top bar in sight",
     ).toEqual([]);
 
-    await scrollBy(page, -300);
+    await homePage.scrollInSteps(-300);
     await expect(bar).toBeInViewport();
   });
 
   test("a reload at the top stays at the top, even when the browser skips pagehide (#26)", async ({
     page,
+    homePage,
   }) => {
     // A reload part way down leaves that place saved.
-    await scrollBy(page, 1500);
+    await homePage.scrollInSteps(1500);
     await page.reload();
     await expect
-      .poll(() => page.evaluate(() => Math.round(window.scrollY)))
+      .poll(async () => Math.round(await homePage.scrollY()))
       .toBeGreaterThan(1000);
 
     // From here nothing this page saves on pagehide is kept, as on an iPhone
@@ -616,23 +547,24 @@ test.describe("Navigation", () => {
         }
       };
     });
-    await scrollBy(page, -2000);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await homePage.scrollInSteps(-2000);
+    await expect.poll(() => homePage.scrollY()).toBe(0);
     // eslint-disable-next-line playwright/no-wait-for-timeout -- lets the scroll position be saved before the reload
     await page.waitForTimeout(300);
     await page.reload();
     // eslint-disable-next-line playwright/no-wait-for-timeout -- lets the restore run; replace with a poll on the bar's state (audit step 5)
     await page.waitForTimeout(800);
 
-    expect(await page.evaluate(() => window.scrollY)).toBe(0);
-    await expect(topBar(page)).toBeInViewport();
+    expect(await homePage.scrollY()).toBe(0);
+    await expect(homePage.topBar.strip).toBeInViewport();
   });
 
   test("keyboard users can skip straight to the content", async ({
     page,
+    homePage,
     browserName,
   }) => {
-    const skip = page.getByRole("link", { name: "Skip to content" });
+    const skip = homePage.skipLink;
     // The page renders with JavaScript; a Tab pressed earlier has nothing to focus.
     await expect(skip).toBeAttached();
 
@@ -644,7 +576,7 @@ test.describe("Navigation", () => {
 
     await page.keyboard.press("Enter");
 
-    await expect(page.getByRole("main")).toBeFocused();
+    await expect(homePage.main).toBeFocused();
   });
 });
 
@@ -652,13 +584,13 @@ test.describe("Navigation in the dark theme", () => {
   test.use({ colorScheme: "dark" });
 
   test("the raised top bar is the card colour, which no band under it takes @desktop", async ({
-    page,
+    homePage,
   }) => {
-    await page.goto("./");
-    const bar = topBar(page);
+    await homePage.goto();
+    const bar = homePage.topBar.strip;
     // Down, then a little back up: the bar returns, raised.
-    await scrollBy(page, 800);
-    await scrollBy(page, -150);
+    await homePage.scrollInSteps(800);
+    await homePage.scrollInSteps(-150);
 
     // The card colour (#3F2F39), a little see-through, with the theme's
     // near-white words (#F7F4F6).
@@ -666,19 +598,17 @@ test.describe("Navigation in the dark theme", () => {
     await expect(bar).toHaveCSS("color", "rgb(247, 244, 246)");
     // The strongest band it floats over is How I use AI, #3A2933 in this
     // theme: a different colour, so the bar stands out.
-    await expect(page.getByRole("region", { name: "How I use AI" })).toHaveCSS(
+    await expect(homePage.howIUseAI.root).toHaveCSS(
       "background-color",
       "rgb(58, 41, 51)",
     );
   });
 
   test("“Let’s talk” turns white with black words under the pointer, where Plum Noir would vanish @desktop", async ({
-    page,
+    homePage,
   }) => {
-    await page.goto("./");
-    const hire = page
-      .getByRole("navigation", { name: "Sections" })
-      .getByRole("link", { name: "Let’s talk" });
+    await homePage.goto();
+    const hire = homePage.topBar.contactLink;
 
     // The accent at rest: Wasabi here, where the light theme has the olive.
     await expect(hire).toHaveCSS("background-color", "rgb(217, 228, 54)");
@@ -691,10 +621,10 @@ test.describe("Navigation in the dark theme", () => {
   });
 
   test("up to tablets the top bar lets the hero's grid show at the top, and is the card colour once filled, solid @mobile", async ({
-    page,
+    homePage,
   }) => {
-    await page.goto("./");
-    const bar = topBar(page);
+    await homePage.goto();
+    const bar = homePage.topBar.strip;
 
     // At the top of the page it shows nothing of itself: the hero's band,
     // which starts under it, runs on behind the wordmark and the menu button
@@ -704,7 +634,7 @@ test.describe("Navigation in the dark theme", () => {
     await expect(bar).toHaveCSS("box-shadow", "none");
     await expect
       .poll(() =>
-        page.getByRole("banner").evaluate((header) => {
+        homePage.hero.root.evaluate((header) => {
           const band = header.firstElementChild!;
           return {
             top: Math.round(band.getBoundingClientRect().top),
@@ -717,8 +647,8 @@ test.describe("Navigation in the dark theme", () => {
       .toEqual({ top: 0, grid: true });
     // Down, then a little back up: it returns filled (#3F2F39), solid, with
     // its shadow.
-    await scrollBy(page, 800);
-    await scrollBy(page, -150);
+    await homePage.scrollInSteps(800);
+    await homePage.scrollInSteps(-150);
     await expect(bar).toBeInViewport();
     await expect(bar).not.toHaveCSS("box-shadow", "none");
     await expect(bar).toHaveCSS("background-color", "rgb(63, 47, 57)");
@@ -732,19 +662,10 @@ test.describe("Navigation in the dark theme", () => {
 test.describe("Navigation in forced colours", () => {
   test.use({ forcedColors: "active" });
 
-  test("the menu button's lines stay visible @mobile", async ({ page }) => {
-    await page.goto("./");
-    const menu = page.getByRole("button", { name: "Menu" });
+  test("the menu button's lines stay visible @mobile", async ({ homePage }) => {
+    await homePage.goto();
 
-    const colours = await menu.evaluate((button) => {
-      const line = button.querySelector("span > span");
-
-      return {
-        line: getComputedStyle(line!).backgroundColor,
-        text: getComputedStyle(button).color,
-        behind: getComputedStyle(button).backgroundColor,
-      };
-    });
+    const colours = await homePage.topBar.menuColours();
 
     // The system's own text colour, whichever palette the visitor has, and
     // never the colour it sits on.

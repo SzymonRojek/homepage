@@ -120,7 +120,8 @@ scripts/
   prerender.ts                # after vite build: writes the page, its CSS, the JSON-LD and the content security policy into dist/index.html
   e2e-summary.ts              # a Playwright JSON report in a few lines; exits 1 if anything failed
 e2e/
-  fixtures.ts                 # `test` that fails if the page calls api.github.com (the projects must stay static)
+  fixtures.ts                 # `test` with the `homePage` page object, failing if the page calls api.github.com (the projects must stay static)
+  pages/                      # Page Object Model: HomePage, made of one object per part of the page; locators and actions, never assertions
   *.spec.ts                   # one per part of the page, plus layout, theme, fonts, accessibility, seo, prerender, startup and security
 ```
 

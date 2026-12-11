@@ -1,12 +1,12 @@
 import { test, expect, inView, pauseClock } from "./fixtures";
 
 test.describe("Experience", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto("./");
+  test.beforeEach(async ({ homePage }) => {
+    await homePage.goto();
   });
 
-  test("shows the current job in six points", async ({ page }) => {
-    const experience = page.getByRole("region", { name: "Experience" });
+  test("shows the current job in six points", async ({ homePage }) => {
+    const experience = homePage.experience.root;
     await expect(
       experience.getByRole("heading", { name: "Test Engineer" }),
     ).toBeVisible();
@@ -34,22 +34,22 @@ test.describe("Experience", () => {
     expect(await size(place)).toBeLessThan(await size(company));
     // Six: the Power BI point came over from the CV on 2026-11-21, and the
     // regulatory one from the Data QA CV on 2026-11-27.
-    await expect(experience.getByRole("listitem")).toHaveCount(6);
+    await expect(homePage.experience.points).toHaveCount(6);
     await expect(
-      experience
-        .getByRole("listitem")
-        .filter({ hasText: "data protection requirements" }),
+      homePage.experience.points.filter({
+        hasText: "data protection requirements",
+      }),
     ).toHaveCount(1);
     await expect(
-      experience.getByRole("listitem").filter({ hasText: "Power BI" }),
+      homePage.experience.points.filter({ hasText: "Power BI" }),
     ).toHaveCount(1);
     // The section opens on a fact in large type, its key words marked;
     // without the years since 2026-12-02 (the bio says "Four years").
     await expect(experience).toContainText("Financial data migration");
     await expect(experience).not.toContainText("4 years");
-    const marked = experience
-      .locator("mark")
-      .filter({ hasText: "data migration" });
+    const marked = homePage.experience.marked.filter({
+      hasText: "data migration",
+    });
     await expect(marked).toBeVisible();
     // Marked by their colour alone, the olive accent: no marker stands
     // behind the words since 2026-11-29.
@@ -58,28 +58,25 @@ test.describe("Experience", () => {
   });
 
   test("sets the job on the plum-tinted band and the points on olive dots", async ({
-    page,
+    homePage,
   }) => {
-    const experience = page.getByRole("region", { name: "Experience" });
+    const experience = homePage.experience.root;
 
     await expect(experience).toHaveCSS(
       "background-color",
       "rgb(237, 230, 234)",
     );
     // A rule only parts one job from the next, so the first has none above.
-    await expect(experience.getByRole("article").first()).toHaveCSS(
+    await expect(homePage.experience.jobs.first()).toHaveCSS(
       "border-top-width",
       "0px",
     );
     // Each point's dot is drawn by CSS, so it is read from the pseudo-element.
-    const dot = await experience
-      .getByRole("listitem")
-      .first()
-      .evaluate((point) => {
-        const { backgroundColor, borderTopLeftRadius, height, width } =
-          getComputedStyle(point, "::before");
-        return { backgroundColor, borderTopLeftRadius, height, width };
-      });
+    const dot = await homePage.experience.points.first().evaluate((point) => {
+      const { backgroundColor, borderTopLeftRadius, height, width } =
+        getComputedStyle(point, "::before");
+      return { backgroundColor, borderTopLeftRadius, height, width };
+    });
     expect(dot).toEqual({
       backgroundColor: "rgb(77, 107, 20)",
       borderTopLeftRadius: "50%",
@@ -88,8 +85,8 @@ test.describe("Experience", () => {
     });
   });
 
-  test("doesn't repeat what How I test already says", async ({ page }) => {
-    const experience = page.getByRole("region", { name: "Experience" });
+  test("doesn't repeat what How I test already says", async ({ homePage }) => {
+    const experience = homePage.experience.root;
 
     await expect(
       experience.getByText(/mapping documents and transformation rules/),
@@ -98,9 +95,9 @@ test.describe("Experience", () => {
   });
 
   test("shows only the job: education and languages live elsewhere", async ({
-    page,
+    homePage,
   }) => {
-    const experience = page.getByRole("region", { name: "Experience" });
+    const experience = homePage.experience.root;
 
     await expect(experience.getByText("ISTQB")).toHaveCount(0);
     await expect(experience.getByText("Polish")).toHaveCount(0);
@@ -115,50 +112,52 @@ test.describe("Experience", () => {
 // so the moment can be caught.
 test.describe("Experience's label", () => {
   const words = "Experience · Nov 2022 – Dec 2026";
-  const label = (page: import("@playwright/test").Page) =>
-    page
-      .getByRole("region", { name: "Experience" })
-      .getByText(words, { exact: true });
 
   test("decodes into its words once, as it comes into view", async ({
     page,
+    homePage,
   }) => {
     await page.clock.install();
-    await page.goto("./");
+    await homePage.goto();
+    const label = homePage.experience.label(words);
 
     // Below the window, it waits as its words.
-    await expect(label(page)).not.toHaveAttribute("data-shown");
-    await label(page).scrollIntoViewIfNeeded();
+    await expect(label).not.toHaveAttribute("data-shown");
+    await label.scrollIntoViewIfNeeded();
     // In view: glyphs over the words, as many as the words, in the
     // system's monospace, while the words stay for screen readers.
     await expect(async () => {
       await page.clock.runFor(50);
-      await expect(label(page)).toHaveAttribute("data-shown", /^.{32}$/, {
+      await expect(label).toHaveAttribute("data-shown", /^.{32}$/, {
         timeout: 100,
       });
     }).toPass();
-    await expect(label(page)).not.toHaveAttribute("data-shown", words);
-    await expect(label(page)).toHaveText(words);
-    await expect(label(page)).toHaveCSS("font-family", /mono|Menlo|Consolas/i);
+    await expect(label).not.toHaveAttribute("data-shown", words);
+    await expect(label).toHaveText(words);
+    await expect(label).toHaveCSS("font-family", /mono|Menlo|Consolas/i);
     // Then the words alone, for good.
     await page.clock.runFor(1500);
-    await expect(label(page)).not.toHaveAttribute("data-shown");
-    await expect(label(page)).toHaveCSS("color", "rgb(77, 107, 20)");
+    await expect(label).not.toHaveAttribute("data-shown");
+    await expect(label).toHaveCSS("color", "rgb(77, 107, 20)");
   });
 
-  test("shows its words at once with reduced motion", async ({ page }) => {
+  test("shows its words at once with reduced motion", async ({
+    page,
+    homePage,
+  }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.clock.install();
-    await page.goto("./");
+    await homePage.goto();
     await pauseClock(page);
+    const label = homePage.experience.label(words);
 
-    await label(page).scrollIntoViewIfNeeded();
+    await label.scrollIntoViewIfNeeded();
     // Half of it in view, when it would start to decode. With the clock
     // stopped, a decoding that ran against the setting could not end while
     // the check below waits.
-    await inView(label(page), 0.5);
+    await inView(label, 0.5);
     await page.clock.runFor(300);
-    await expect(label(page)).not.toHaveAttribute("data-shown");
-    await expect(label(page)).toHaveText(words);
+    await expect(label).not.toHaveAttribute("data-shown");
+    await expect(label).toHaveText(words);
   });
 });

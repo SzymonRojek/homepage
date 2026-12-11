@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
+import type { HomePage } from "./pages/HomePage";
 
 const box = async (locator: Locator) => {
   const found = await locator.boundingBox();
@@ -12,28 +13,24 @@ const box = async (locator: Locator) => {
 // The column is centred in the page's own width, which is the window less the
 // scrollbar, so everything here is measured from that and not from the
 // viewport: the themed scrollbar stays in sight on a desktop and takes 10px.
-const expectOneEdge = async (page: Page, smallestGutter: number) => {
-  const content = await page.evaluate(
-    () => document.documentElement.clientWidth,
-  );
+const expectOneEdge = async (
+  page: Page,
+  homePage: HomePage,
+  smallestGutter: number,
+) => {
+  const content = await homePage.contentWidth();
   // At most 1160px of content, centred, never closer than the size's gutter.
   const gutter = Math.max(smallestGutter, Math.round((content - 1160) / 2));
   const edges = {
     // The wordmark, the first thing in the top bar, starts on the edge.
-    topBar: (await box(page.getByRole("link", { name: /^Szymon Rojek/ }))).x,
-    hero: (await box(page.getByRole("heading", { level: 1 }))).x,
-    footer: (
-      await box(
-        page.getByRole("heading", {
-          name: "Let’s ship something that users can trust",
-        }),
-      )
-    ).x,
+    topBar: (await box(homePage.topBar.wordmark)).x,
+    hero: (await box(homePage.hero.heading)).x,
+    footer: (await box(homePage.footer.heading)).x,
     section: (
       await box(
         // The References cards (the quote above them is centred on wide
         // screens).
-        page.getByRole("list", { name: "Recommendations from colleagues" }),
+        homePage.references.list,
       )
     ).x,
   };
@@ -56,10 +53,13 @@ const expectOneEdge = async (page: Page, smallestGutter: number) => {
 // panel ended on the edge itself until then). The column is the panel's
 // stage's parent: photo, panel, stage, column. The measures, and what each
 // should be, side by side.
-const photoEdges = async (page: Page, content: number, edge: number) => {
-  const photo = page.getByRole("img", { name: "Szymon Rojek" });
-  const column = await box(photo.locator("../../.."));
-  const panel = await box(photo);
+const photoEdges = async (
+  homePage: HomePage,
+  content: number,
+  edge: number,
+) => {
+  const column = await box(homePage.hero.photoColumn);
+  const panel = await box(homePage.hero.photo);
 
   return {
     measured: {
@@ -83,34 +83,41 @@ test.describe("Layout", () => {
   ]) {
     test(`at ${width}px everything starts on one edge: ${why} @desktop`, async ({
       page,
+      homePage,
     }) => {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto("./");
+      await homePage.goto();
 
-      const { content, gutter: edge } = await expectOneEdge(page, gutter);
-      const { measured, expected } = await photoEdges(page, content, edge);
+      const { content, gutter: edge } = await expectOneEdge(
+        page,
+        homePage,
+        gutter,
+      );
+      const { measured, expected } = await photoEdges(homePage, content, edge);
       expect(measured).toEqual(expected);
     });
   }
 
   test("on a phone everything starts 16px from the edge @mobile", async ({
     page,
+    homePage,
   }) => {
-    await page.goto("./");
+    await homePage.goto();
 
-    const { content, gutter } = await expectOneEdge(page, 16);
+    const { content, gutter } = await expectOneEdge(page, homePage, 16);
     // The text starts on the left edge and the photo's column ends on the
     // right one, its panel a little in from it.
-    const { measured, expected } = await photoEdges(page, content, gutter);
+    const { measured, expected } = await photoEdges(homePage, content, gutter);
     expect(measured).toEqual(expected);
   });
 
   test("the headline and the photo only shrink as the window narrows @desktop", async ({
     page,
+    homePage,
   }) => {
-    await page.goto("./");
-    const headline = page.getByRole("heading", { level: 1 });
-    const photo = page.getByRole("img", { name: "Szymon Rojek" });
+    await homePage.goto();
+    const headline = homePage.hero.heading;
+    const photo = homePage.hero.photo;
 
     // Either side of each breakpoint, where the sizes used to jump: the
     // headline grew back to 76px when the photo moved under it at 767px.
@@ -150,21 +157,17 @@ test.describe("Layout", () => {
   // more or less; tighten them after a run.
   test("the photo stays about as tall as the text beside it @desktop", async ({
     page,
+    homePage,
   }) => {
-    await page.goto("./");
-    const hero = page.getByRole("banner");
-    const photo = hero.getByRole("img", { name: "Szymon Rojek" });
+    await homePage.goto();
+    const photo = homePage.hero.photo;
 
     for (const width of [1440, 1200, 1024, 900, 800, 768]) {
       await page.setViewportSize({ width, height: 900 });
       // From the headline, the hero's first line, to the end of the
       // location line, its last.
-      const top = (await box(hero.getByRole("heading", { level: 1 }))).y;
-      const end = await box(
-        hero.getByText("Based in Hove, UK · Open to relocation", {
-          exact: true,
-        }),
-      );
+      const top = (await box(homePage.hero.heading)).y;
+      const end = await box(homePage.hero.location);
       const ratio = (await box(photo)).height / (end.y + end.height - top);
 
       expect(ratio, `photo to text at ${width}px`).toBeGreaterThanOrEqual(1);
@@ -178,12 +181,13 @@ test.describe("Layout", () => {
   // band's own space, and the same space lies under it.
   test("the hero centres the text and the photo's panel, with the same space under the taller of the two @desktop", async ({
     page,
+    homePage,
   }) => {
-    await page.goto("./");
-    const hero = page.getByRole("banner");
+    await homePage.goto();
+    const hero = homePage.hero.root;
     // The text column is the headline's parent.
-    const text = hero.getByRole("heading", { level: 1 }).locator("..");
-    const photo = hero.getByRole("img", { name: "Szymon Rojek" });
+    const text = homePage.hero.text;
+    const photo = homePage.hero.photo;
 
     // The window's width; the space over the hero's content, which is the
     // top bar's height and 40px (144px from 992px, 80px up to it); and the
@@ -219,20 +223,17 @@ test.describe("Layout", () => {
 
   test("the copy-address button sits on the right below desktops, under the note on desktops @desktop", async ({
     page,
+    homePage,
   }) => {
-    await page.goto("./");
-    const button = page.getByRole("button", {
-      name: "Copy my email address, sz.rojek@proton.me",
-    });
+    await homePage.goto();
+    const button = homePage.footer.copyButton;
 
     for (const { width, gutter } of [
       { width: 1024, gutter: 32 },
       { width: 800, gutter: 32 },
     ]) {
       await page.setViewportSize({ width, height: 900 });
-      const content = await page.evaluate(
-        () => document.documentElement.clientWidth,
-      );
+      const content = await homePage.contentWidth();
       const found = await box(button);
       expect(Math.round(content - (found.x + found.width)), `${width}px`).toBe(
         gutter,
@@ -241,22 +242,16 @@ test.describe("Layout", () => {
 
     // On a desktop it starts under the note, on its left edge.
     await page.setViewportSize({ width: 1280, height: 900 });
-    const note = await box(page.getByText(/^Communication matters most to me/));
+    const note = await box(homePage.footer.note);
     expect(Math.round((await box(button)).x)).toBe(Math.round(note.x));
   });
 
   test("on a phone the copy-address button sits on the right @mobile", async ({
-    page,
+    homePage,
   }) => {
-    await page.goto("./");
-    const content = await page.evaluate(
-      () => document.documentElement.clientWidth,
-    );
-    const found = await box(
-      page.getByRole("button", {
-        name: "Copy my email address, sz.rojek@proton.me",
-      }),
-    );
+    await homePage.goto();
+    const content = await homePage.contentWidth();
+    const found = await box(homePage.footer.copyButton);
     expect(Math.round(content - (found.x + found.width))).toBe(16);
   });
 
@@ -265,14 +260,12 @@ test.describe("Layout", () => {
   // Projects a section's space lower; the one that ends Experience right
   // under its band too, with Skills a section's space lower; and the
   // footer's across the footer's top, with the heading under it.
-  const waves = async (page: Page) => {
-    const content = await page.evaluate(
-      () => document.documentElement.clientWidth,
-    );
+  const waves = async (homePage: HomePage) => {
+    const content = await homePage.contentWidth();
     const section = (name: string) =>
-      box(page.getByRole("region", { name, exact: true }));
-    const wave = async (place: string) => {
-      const found = await box(page.getByTestId(`${place}-wave`));
+      box(homePage.section(name, { exact: true }));
+    const wave = async (place: "hero" | "ai" | "experience" | "footer") => {
+      const found = await box(homePage.wave(place));
       return {
         top: found.y,
         bottom: found.y + found.height,
@@ -284,18 +277,14 @@ test.describe("Layout", () => {
           Math.round(found.x + found.width) >= content,
       };
     };
-    const hero = await box(page.getByRole("banner"));
+    const hero = await box(homePage.hero.root);
     const first = await section("How I test");
     const ai = await section("How I use AI");
     const projects = await section("Projects");
     const experience = await section("Experience");
     const skills = await section("Skills & learning");
-    const footer = await box(page.getByRole("contentinfo"));
-    const heading = await box(
-      page.getByRole("heading", {
-        name: "Let’s ship something that users can trust",
-      }),
-    );
+    const footer = await box(homePage.footer.root);
+    const heading = await box(homePage.footer.heading);
     const heroWave = await wave("hero");
     const aiWave = await wave("ai");
     const experienceWave = await wave("experience");
@@ -331,12 +320,12 @@ test.describe("Layout", () => {
   };
 
   test("the waves lie between their blocks across the page, 64px tall, with a section's 40px where a block on the page's colour or the footer's heading meets one @desktop", async ({
-    page,
+    homePage,
   }) => {
-    await page.goto("./");
+    await homePage.goto();
 
     await expect
-      .poll(() => waves(page))
+      .poll(() => waves(homePage))
       .toEqual({
         hero: { spansPage: true, height: 64, underHero: 0, sectionUnder: 0 },
         ai: { spansPage: true, height: 64, underItsBand: 0, projectsUnder: 40 },
@@ -356,12 +345,12 @@ test.describe("Layout", () => {
   });
 
   test("on a phone the waves are 24px tall, with a section's 24px where a block on the page's colour or the footer's heading meets one @mobile", async ({
-    page,
+    homePage,
   }) => {
-    await page.goto("./");
+    await homePage.goto();
 
     await expect
-      .poll(() => waves(page))
+      .poll(() => waves(homePage))
       .toEqual({
         hero: { spansPage: true, height: 24, underHero: 0, sectionUnder: 0 },
         ai: { spansPage: true, height: 24, underItsBand: 0, projectsUnder: 24 },

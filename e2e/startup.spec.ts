@@ -1,4 +1,5 @@
-import { test, expect, pageErrors, themeSwitch } from "./fixtures";
+import { test, expect, pageErrors } from "./fixtures";
+import type { HomePage } from "./pages/HomePage";
 
 // The page in a browser that is not friendly: storage blocked, an address
 // that cannot be decoded, a bundle that never arrives. All three used to
@@ -11,22 +12,20 @@ import { test, expect, pageErrors, themeSwitch } from "./fixtures";
 // The app is in charge, not the build's copy of the page: the copy's own
 // styles go once React has it (usePrerenderCleanup), and the theme switch
 // only answers when there are handlers on the page.
-const expectAliveAndWell = async (page: import("@playwright/test").Page) => {
-  await expect(page.locator("style[data-prerendered]")).toHaveCount(0);
-  const background = await page
-    .locator("body")
-    .evaluate((body) => getComputedStyle(body).backgroundColor);
-
-  await themeSwitch(page).click();
-
-  await expect(page.locator("body")).not.toHaveCSS(
-    "background-color",
-    background,
+const expectAliveAndWell = async (homePage: HomePage) => {
+  await expect(homePage.head.prerenderedStyles).toHaveCount(0);
+  const background = await homePage.body.evaluate(
+    (body) => getComputedStyle(body).backgroundColor,
   );
+
+  await homePage.footer.themeSwitch.click();
+
+  await expect(homePage.body).not.toHaveCSS("background-color", background);
 };
 
 test("works with storage blocked, as in a private window @smoke", async ({
   page,
+  homePage,
 }) => {
   // Safari's private windows and "block all cookies" make every read throw,
   // rather than return nothing.
@@ -49,7 +48,7 @@ test("works with storage blocked, as in a private window @smoke", async ({
   });
   const errors = pageErrors(page);
 
-  await page.goto("./");
+  await homePage.goto();
 
   // The block itself has to work, or the test proves nothing.
   const blocked = await page.evaluate(() => {
@@ -60,18 +59,21 @@ test("works with storage blocked, as in a private window @smoke", async ({
     }
   });
   expect(blocked).toBe(true);
-  await expectAliveAndWell(page);
+  await expectAliveAndWell(homePage);
   expect(errors).toEqual([]);
 });
 
-test("works from an address that cannot be decoded", async ({ page }) => {
+test("works from an address that cannot be decoded", async ({
+  page,
+  homePage,
+}) => {
   const errors = pageErrors(page);
 
   // Valid escaping, but not valid UTF-8: decodeURIComponent throws on it.
-  await page.goto("./#%E0%A4");
+  await homePage.goto("./#%E0%A4");
 
-  await expect(page.getByRole("list", { name: "Case studies" })).toBeVisible();
-  await expectAliveAndWell(page);
+  await expect(homePage.projects.cards).toBeVisible();
+  await expectAliveAndWell(homePage);
   expect(errors).toEqual([]);
 });
 
@@ -80,15 +82,18 @@ test.describe("when the bundle never arrives", () => {
   // it (index.html), so this is where a page hidden for good would show.
   test.use({ colorScheme: "dark" });
 
-  test("the build's copy of the page is shown instead", async ({ page }) => {
+  test("the build's copy of the page is shown instead", async ({
+    page,
+    homePage,
+  }) => {
     await page.route("**/*.js", (route) => route.abort());
 
-    await page.goto("./");
+    await homePage.goto();
 
-    await expect(page.locator("body")).not.toHaveAttribute("data-prerendered", {
+    await expect(homePage.body).not.toHaveAttribute("data-prerendered", {
       timeout: 10000,
     });
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.getByRole("contentinfo")).toBeVisible();
+    await expect(homePage.hero.heading).toBeVisible();
+    await expect(homePage.footer.root).toBeVisible();
   });
 });

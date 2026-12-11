@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, pageErrors, test } from "./fixtures";
+import type { HomePage } from "./pages/HomePage";
 
 const sections = [
   "How I test",
@@ -30,15 +31,16 @@ test.describe("the page without JavaScript", () => {
   test.describe(() => {
     test.use({ javaScriptEnabled: false });
 
-    test("still reads in full, styled, with the photo", async ({ page }) => {
-      await page.goto("./");
+    test("still reads in full, styled, with the photo", async ({
+      page,
+      homePage,
+    }) => {
+      await homePage.goto();
 
-      await expect(
-        page.getByRole("heading", { level: 1 }),
-      ).toHaveAccessibleName(
+      await expect(homePage.hero.heading).toHaveAccessibleName(
         "Szymon Rojek, Test Engineer: I don’t stop at green",
       );
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(homePage.hero.heading).toBeVisible();
       // The sections' headings are off screen: names, not labels.
       for (const name of sections) {
         await expect(page.getByRole("heading", { level: 2, name })).toHaveCount(
@@ -49,16 +51,13 @@ test.describe("the page without JavaScript", () => {
       // page (#FAF9FA; a bare body has no background at all) and the
       // headline in the headings' Plum Noir (#1E1218), not the default
       // black.
-      await expect(page.locator("body")).toHaveCSS(
+      await expect(homePage.body).toHaveCSS(
         "background-color",
         "rgb(250, 249, 250)",
       );
-      await expect(page.getByRole("heading", { level: 1 })).toHaveCSS(
-        "color",
-        "rgb(30, 18, 24)",
-      );
+      await expect(homePage.hero.heading).toHaveCSS("color", "rgb(30, 18, 24)");
 
-      const photo = page.getByRole("img", { name: "Szymon Rojek" });
+      const photo = homePage.hero.photo;
       await expect(photo).toBeVisible();
       expect(
         await photo.evaluate(
@@ -103,40 +102,41 @@ const removedImages = (page: Page) =>
   );
 
 // The cleanup runs once the app has the page (usePrerenderCleanup).
-const expectAppInCharge = async (page: Page) => {
-  await expect(page.locator("body")).not.toHaveAttribute("data-prerendered");
-  await expect(page.locator("style[data-prerendered]")).toHaveCount(0);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+const expectAppInCharge = async (homePage: HomePage) => {
+  await expect(homePage.body).not.toHaveAttribute("data-prerendered");
+  await expect(homePage.head.prerenderedStyles).toHaveCount(0);
+  await expect(homePage.hero.heading).toHaveCount(1);
 };
 
 test.describe("the app takes over the static copy", () => {
   test("as it is in the light theme, so the photo is drawn once", async ({
     page,
+    homePage,
   }) => {
     const errors = await watchLoad(page);
-    await page.goto("./");
+    await homePage.goto();
 
-    await expectAppInCharge(page);
+    await expectAppInCharge(homePage);
     expect(await removedImages(page)).toEqual([]);
     // Styled by the app's own CSS now, so its class names match the copy's:
     // the footer's button is white.
     await expect(
-      page.getByRole("button", {
+      homePage.footer.root.getByRole("button", {
         name: "Copy my email address, sz.rojek@proton.me",
       }),
     ).toHaveCSS("background-color", "rgb(255, 255, 255)");
     expect(errors).toEqual([]);
   });
 
-  test("drawn anew for a case-study address", async ({ page }) => {
+  test("drawn anew for a case-study address", async ({ page, homePage }) => {
     const errors = await watchLoad(page);
-    await page.goto("./#case-study-homepage");
+    await homePage.goto("./#case-study-homepage");
 
-    await expectAppInCharge(page);
+    await expectAppInCharge(homePage);
     await expect(
-      page.getByRole("article", {
-        name: "This website: built and tested like a real product",
-      }),
+      homePage.projects.caseStudy(
+        "This website: built and tested like a real product",
+      ),
     ).toBeVisible();
     expect(errors).toEqual([]);
   });
@@ -144,12 +144,12 @@ test.describe("the app takes over the static copy", () => {
   test.describe("with a dark OS theme", () => {
     test.use({ colorScheme: "dark" });
 
-    test("drawn anew in the dark theme", async ({ page }) => {
+    test("drawn anew in the dark theme", async ({ page, homePage }) => {
       const errors = await watchLoad(page);
-      await page.goto("./");
+      await homePage.goto();
 
-      await expectAppInCharge(page);
-      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+      await expectAppInCharge(homePage);
+      await expect(homePage.head.html).toHaveAttribute("data-theme", "dark");
       expect(errors).toEqual([]);
     });
   });

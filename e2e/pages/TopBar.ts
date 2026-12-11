@@ -1,0 +1,67 @@
+import type { Locator, Page } from "@playwright/test";
+
+// The bar across the top of the window: the wordmark, the section links
+// (behind a menu button up to 991px) and the contact links.
+export class TopBar {
+  readonly page: Page;
+  // My name in the top bar, which goes back to the top.
+  readonly wordmark: Locator;
+  // The bar is a strip across the window with no role of its own, so it is
+  // found from the wordmark in it: the content column around the wordmark,
+  // then the strip itself, which carries the fill, the shadow and the slide.
+  readonly strip: Locator;
+  readonly menuButton: Locator;
+  readonly sections: Locator;
+  // "Let’s talk": the bar's button, in the navigation over the section links
+  // on a desktop, the menu's last entry below that.
+  readonly contactLink: Locator;
+
+  constructor(page: Page) {
+    this.page = page;
+    this.wordmark = page.getByRole("link", { name: /^Szymon Rojek/ });
+    this.strip = this.wordmark.locator("..").locator("..");
+    this.menuButton = page.getByRole("button", { name: "Menu" });
+    this.sections = page.getByRole("navigation", { name: "Sections" });
+    this.contactLink = this.sections.getByRole("link", {
+      name: "Let’s talk",
+      exact: true,
+    });
+  }
+
+  // A link in the navigation as it stands, the menu left as it is: hidden
+  // while a closed menu holds it.
+  link(name: string | RegExp) {
+    return this.sections.getByRole("link", { name });
+  }
+
+  // Up to tabletVerticalMax (991px) the section links sit behind the menu
+  // button; an iPad on its side is wider and has them in the bar. Opens the
+  // menu where there is one, then gives the link.
+  async sectionLink(name: string | RegExp) {
+    if (this.page.viewportSize()!.width <= 991) {
+      await this.menuButton.click();
+    }
+    return this.link(name);
+  }
+
+  // Where the strip ends in the window. Hidden, nothing of it may be left in
+  // sight, so its bottom edge is at the window's top edge or above it.
+  async bottom() {
+    const strip = (await this.strip.boundingBox())!;
+    return strip.y + strip.height;
+  }
+
+  // The menu button's colours: one of its three lines (each drawn as a span
+  // in a span), its text colour and its background.
+  menuColours() {
+    return this.menuButton.evaluate((button) => {
+      const line = button.querySelector("span > span");
+
+      return {
+        line: getComputedStyle(line!).backgroundColor,
+        text: getComputedStyle(button).color,
+        behind: getComputedStyle(button).backgroundColor,
+      };
+    });
+  }
+}

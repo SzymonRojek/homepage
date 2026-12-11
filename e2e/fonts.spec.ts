@@ -13,7 +13,7 @@ for (const { screen, viewport } of [
   test.describe(`fonts arriving late on ${screen}`, () => {
     test.use({ viewport });
 
-    test("swap in without moving the page", async ({ page }) => {
+    test("swap in without moving the page", async ({ page, homePage }) => {
       // As on PageSpeed's slow 4G: the text's weight (400) first, the
       // headings' and the bold labels' (600 and 700) later.
       await page.route("**/*.woff2", async (route) => {
@@ -85,7 +85,7 @@ for (const { screen, viewport } of [
         }).observe({ type: "layout-shift", buffered: true });
       });
 
-      await page.goto("./");
+      await homePage.goto();
       // The real fonts did arrive, after the first paint.
       await expect
         .poll(() =>

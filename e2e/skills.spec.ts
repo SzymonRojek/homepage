@@ -1,20 +1,16 @@
 import { test, expect } from "./fixtures";
 
 test.describe("Skills & learning", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto("./");
+  test.beforeEach(async ({ homePage }) => {
+    await homePage.goto();
   });
 
   test("groups skills as testing, automation, programming and learning, over three rows of tags", async ({
-    page,
+    homePage,
   }) => {
     // The four lists, then the three rows under them, each named by a
     // heading of its own since 2026-11-29.
-    await expect(
-      page
-        .getByRole("region", { name: "Skills & learning" })
-        .getByRole("heading", { level: 3 }),
-    ).toHaveText([
+    await expect(homePage.skills.headings).toHaveText([
       "Testing",
       "Automation",
       "Programming",
@@ -26,66 +22,56 @@ test.describe("Skills & learning", () => {
   });
 
   test("names each list in the headings' colour, after a square of its own", async ({
-    page,
+    homePage,
   }) => {
-    const skills = page.getByRole("region", { name: "Skills & learning" });
-    const title = (name: string) =>
-      skills.getByRole("heading", { name, exact: true });
-    // The square is drawn by CSS, so it is read from the pseudo-element.
-    const square = (name: string) =>
-      title(name).evaluate((heading) => {
-        const { backgroundColor, backgroundImage } = getComputedStyle(
-          heading,
-          "::before",
-        );
-        return { backgroundColor, backgroundImage };
-      });
-
     // A heading in the headings' Plum Noir, no longer small coloured
     // capitals: the colours mark the name instead of colouring it.
-    await expect(title("Testing")).toHaveCSS("color", "rgb(30, 18, 24)");
-    await expect(title("Testing")).toHaveCSS("font-size", "22px");
-    await expect(title("Testing")).toHaveCSS("text-transform", "none");
+    await expect(homePage.skills.heading("Testing")).toHaveCSS(
+      "color",
+      "rgb(30, 18, 24)",
+    );
+    await expect(homePage.skills.heading("Testing")).toHaveCSS(
+      "font-size",
+      "22px",
+    );
+    await expect(homePage.skills.heading("Testing")).toHaveCSS(
+      "text-transform",
+      "none",
+    );
     // The accent for testing, the ink for code, half of each for
     // automation, which is both, and the muted plum for learning.
-    expect(await square("Testing")).toMatchObject({
+    expect(await homePage.skills.square("Testing")).toMatchObject({
       backgroundColor: "rgb(77, 107, 20)",
     });
-    expect(await square("Programming")).toMatchObject({
+    expect(await homePage.skills.square("Programming")).toMatchObject({
       backgroundColor: "rgb(30, 18, 24)",
     });
-    expect(await square("Learning")).toMatchObject({
+    expect(await homePage.skills.square("Learning")).toMatchObject({
       backgroundColor: "rgb(87, 72, 80)",
     });
-    const halves = (await square("Automation")).backgroundImage;
+    const halves = (await homePage.skills.square("Automation")).backgroundImage;
     expect(halves).toContain("rgb(77, 107, 20) 50%");
     expect(halves).toContain("rgb(30, 18, 24) 50%");
 
     // Learning stands apart on a soft card with a thin border: the band's
     // colour on the off-white page.
-    const learning = skills
-      .getByRole("list", { name: "Courses and certifications" })
-      .locator("..");
+    const learning = homePage.skills.learningCard;
     await expect(learning).toHaveCSS("background-color", "rgb(237, 230, 234)");
     await expect(learning).toHaveCSS("border-top-width", "1px");
     await expect(learning).toHaveCSS("border-top-left-radius", "24px");
   });
 
   test("comes right after Experience, with ISTQB next and the courses newest first", async ({
-    page,
+    homePage,
   }) => {
-    const headings = await page
-      .getByRole("main")
+    const headings = await homePage.main
       .getByRole("heading", { level: 2 })
       .allTextContents();
     expect(headings.indexOf("Skills & learning")).toBe(
       headings.indexOf("Experience") + 1,
     );
 
-    const courses = page
-      .getByRole("region", { name: "Skills & learning" })
-      .getByRole("list", { name: "Courses and certifications" })
-      .getByRole("listitem");
+    const courses = homePage.skills.courses;
     await expect(courses).toHaveCount(5);
     await expect(courses.nth(0)).toContainText(
       "ISTQB Certified Tester, Foundation Level",
@@ -103,21 +89,14 @@ test.describe("Skills & learning", () => {
     await expect(courses.nth(4)).toContainText("React School");
     // Courses and certifications only, no degree.
     await expect(
-      page
-        .getByRole("region", { name: "Skills & learning" })
-        .getByText(/Master of|University, Toruń/),
+      homePage.skills.root.getByText(/Master of|University, Toruń/),
     ).toHaveCount(0);
     // "Still learning" is no longer a section of its own.
-    await expect(
-      page.getByRole("region", { name: "Still learning" }),
-    ).toHaveCount(0);
+    await expect(homePage.section("Still learning")).toHaveCount(0);
   });
 
-  test("lists testing skills, data and SQL first", async ({ page }) => {
-    const skills = page
-      .getByRole("region", { name: "Skills & learning" })
-      .getByRole("list", { name: "Testing skills" })
-      .getByRole("listitem");
+  test("lists testing skills, data and SQL first", async ({ homePage }) => {
+    const skills = homePage.skills.items("Testing skills");
 
     await expect(skills).toHaveCount(5);
     await expect(skills.first()).toHaveText("ETL & data migration testing");
@@ -126,21 +105,15 @@ test.describe("Skills & learning", () => {
     );
   });
 
-  test("lists automation skills, Playwright first", async ({ page }) => {
-    const skills = page
-      .getByRole("region", { name: "Skills & learning" })
-      .getByRole("list", { name: "Automation skills" })
-      .getByRole("listitem");
+  test("lists automation skills, Playwright first", async ({ homePage }) => {
+    const skills = homePage.skills.items("Automation skills");
 
     await expect(skills).toHaveCount(6);
     await expect(skills.first()).toHaveText("Playwright & TypeScript");
   });
 
-  test("lists self-taught programming skills", async ({ page }) => {
-    const skills = page
-      .getByRole("region", { name: "Skills & learning" })
-      .getByRole("list", { name: "Programming skills" })
-      .getByRole("listitem");
+  test("lists self-taught programming skills", async ({ homePage }) => {
+    const skills = homePage.skills.items("Programming skills");
 
     await expect(skills).toHaveCount(3);
     await expect(skills.first()).toHaveText(
@@ -149,12 +122,9 @@ test.describe("Skills & learning", () => {
   });
 
   test("lists the test types as tags, the six I have done", async ({
-    page,
+    homePage,
   }) => {
-    const types = page
-      .getByRole("region", { name: "Skills & learning" })
-      .getByRole("list", { name: "Test types", exact: true })
-      .getByRole("listitem");
+    const types = homePage.skills.items("Test types", { exact: true });
 
     // The words a recruiter searches for, one tag each, in the user's own
     // order: only the types of testing he has done, since 2026-11-30. ETL
@@ -169,11 +139,8 @@ test.describe("Skills & learning", () => {
     ]);
   });
 
-  test("lists the tools as tags", async ({ page }) => {
-    const tools = page
-      .getByRole("region", { name: "Skills & learning" })
-      .getByRole("list", { name: "Tools", exact: true })
-      .getByRole("listitem");
+  test("lists the tools as tags", async ({ homePage }) => {
+    const tools = homePage.skills.items("Tools", { exact: true });
 
     await expect(tools.first()).toBeVisible();
     await expect(tools.filter({ hasText: "Azure DevOps" })).toHaveCount(1);
@@ -187,13 +154,9 @@ test.describe("Skills & learning", () => {
     await expect(tools.last()).toHaveCSS("border-top-left-radius", "14px");
   });
 
-  test("lists the languages as tags, under the tools", async ({ page }) => {
-    const skills = page.getByRole("region", { name: "Skills & learning" });
-    const tools = skills.getByRole("list", { name: "Tools", exact: true });
-    const languages = skills.getByRole("list", {
-      name: "Languages",
-      exact: true,
-    });
+  test("lists the languages as tags, under the tools", async ({ homePage }) => {
+    const tools = homePage.skills.list("Tools", { exact: true });
+    const languages = homePage.skills.list("Languages", { exact: true });
 
     await expect(languages.getByRole("listitem")).toHaveText([
       "Polish (native)",

@@ -24,7 +24,9 @@ pass while the page is broken.
 ## Step 0: audit before judging
 
 1. Read `.claude/rules/e2e-tests.md` and CLAUDE.md ("Running the e2e tests", Conventions), `playwright.config.ts`
-   and `e2e/fixtures.ts`. This project has no page objects; the specs use the page directly.
+   and `e2e/fixtures.ts`. Specs reach the page through page objects in `e2e/pages/` (the `homePage` fixture);
+   read the objects a spec uses, since a locator that has drifted there weakens every test that uses it.
+   Page objects hold no assertions, so judge each test's strength in the spec itself.
 2. Find the scope: the files you were given; if none, `git diff --name-only main...HEAD -- e2e/`.
 3. For each test in scope, read the application code it exercises (`src/`), so you know what
    "broken" would actually look like. Remember what this site is: one static prerendered page,

@@ -1,15 +1,5 @@
-import type { Page } from "@playwright/test";
-import { test, expect, themeSwitch } from "./fixtures";
-
-const TALENT = "Talent Outreach: job offers to the right candidates";
-const HOMEPAGE = "This website: built and tested like a real product";
-// Each card's own heading; its case study keeps the project's full title.
-// Talent Outreach's is its name alone since 2026-12-08: the sentence under
-// it says what it does.
-const TALENT_CARD = "Talent Outreach";
-const HOMEPAGE_CARD = "Nothing ships unless every gate passes.";
-const cardHeading = (name: string) =>
-  name === HOMEPAGE ? HOMEPAGE_CARD : name === TALENT ? TALENT_CARD : name;
+import { test, expect } from "./fixtures";
+import { TALENT, HOMEPAGE, TALENT_CARD, HOMEPAGE_CARD } from "./pages/Projects";
 
 // The colours of the two cards (src/core/App/theme.ts), as the browser
 // reports them. Each theme has its own since 2026-11-30: Plum Noir and the
@@ -24,31 +14,13 @@ const BAND = "rgb(237, 230, 234)";
 const NIGHT = "rgb(34, 22, 29)";
 const NIGHT_CARD = "rgb(63, 47, 57)";
 
-// Experience and story cards are articles too, so case studies are looked for
-// inside the Projects section only.
-const caseStudies = (page: Page) =>
-  page.getByRole("region", { name: "Projects" }).getByRole("article");
-
-// Opens a case study from its card, as a visitor would.
-const openCaseStudy = async (page: Page, name: string) => {
-  await page
-    .getByRole("list", { name: "Case studies" })
-    .getByRole("listitem")
-    .filter({
-      has: page.getByRole("heading", { name: cardHeading(name), exact: true }),
-    })
-    .getByRole("button", { name: "Case study" })
-    .click();
-  return page.getByRole("article", { name });
-};
-
 test.describe("Projects", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto("./");
+  test.beforeEach(async ({ homePage }) => {
+    await homePage.goto();
   });
 
-  test("opens with the big line and the intro", async ({ page }) => {
-    const section = page.getByRole("region", { name: "Projects" });
+  test("opens with the big line and the intro", async ({ homePage }) => {
+    const section = homePage.projects.root;
     // Two lines, one under the other.
     const first = section.getByText("Built in my own time", { exact: true });
     const second = section.getByText("Tested like production", {
@@ -75,7 +47,7 @@ test.describe("Projects", () => {
 
     // Dark: the theme's near-white ink and Wasabi itself, which reads on the
     // dark plum page.
-    await themeSwitch(page).click();
+    await homePage.footer.themeSwitch.click();
     await expect(first).toHaveCSS("color", "rgb(247, 244, 246)");
     await expect(second).toHaveCSS("color", WASABI);
     await expect(first).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
@@ -83,14 +55,11 @@ test.describe("Projects", () => {
   });
 
   test("features Talent Outreach across the row, the site on the olive under it", async ({
-    page,
+    homePage,
   }) => {
-    const cards = page
-      .getByRole("list", { name: "Case studies" })
-      .getByRole("listitem")
-      .filter({ has: page.getByRole("heading", { level: 3 }) });
-    const featured = cards.filter({ hasText: "Talent Outreach" });
-    const site = cards.filter({ hasText: HOMEPAGE_CARD });
+    const cards = homePage.projects.headedCards;
+    const featured = homePage.projects.featuredCard;
+    const site = homePage.projects.siteCard;
 
     await expect(cards.first()).toContainText("Full-stack app");
     // The featured card is light in the light theme since 2026-12-08 (it
@@ -156,18 +125,13 @@ test.describe("Projects", () => {
   // when that card went light and white would have barely shown on it).
   test("the Case study buttons turn a clear step away under the pointer @desktop", async ({
     page,
+    homePage,
   }) => {
-    const cards = page
-      .getByRole("list", { name: "Case studies" })
-      .getByRole("listitem")
-      .filter({ has: page.getByRole("heading", { level: 3 }) });
     const toggles = [
-      cards
-        .filter({ hasText: "Talent Outreach" })
-        .getByRole("button", { name: "Case study" }),
-      cards
-        .filter({ hasText: HOMEPAGE_CARD })
-        .getByRole("button", { name: "Case study" }),
+      homePage.projects.featuredCard.getByRole("button", {
+        name: "Case study",
+      }),
+      homePage.projects.siteCard.getByRole("button", { name: "Case study" }),
     ];
 
     const turnTo = async (looks: [background: string, text: string][]) => {
@@ -185,8 +149,8 @@ test.describe("Projects", () => {
       [PLUM_NOIR, WHITE],
       [WHITE, PLUM_NOIR],
     ]);
-    await themeSwitch(page).click();
-    await expect(page.locator("body")).toHaveCSS("background-color", NIGHT);
+    await homePage.footer.themeSwitch.click();
+    await expect(homePage.body).toHaveCSS("background-color", NIGHT);
     await turnTo([
       [WHITE, PLUM_NOIR],
       [WHITE, PLUM_NOIR],
@@ -194,14 +158,10 @@ test.describe("Projects", () => {
   });
 
   test("gives each card buttons in its own colours, in both themes", async ({
-    page,
+    homePage,
   }) => {
-    const cards = page
-      .getByRole("list", { name: "Case studies" })
-      .getByRole("listitem")
-      .filter({ has: page.getByRole("heading", { level: 3 }) });
-    const featured = cards.filter({ hasText: "Talent Outreach" });
-    const site = cards.filter({ hasText: HOMEPAGE_CARD });
+    const featured = homePage.projects.featuredCard;
+    const site = homePage.projects.siteCard;
 
     // Each theme has its own dark block and ink since 2026-11-30: the
     // colour the site card's button takes, and the words on the white
@@ -253,8 +213,8 @@ test.describe("Projects", () => {
       PLUM_NOIR,
       PLUM_NOIR,
     );
-    await themeSwitch(page).click();
-    await expect(page.locator("body")).toHaveCSS("background-color", NIGHT);
+    await homePage.footer.themeSwitch.click();
+    await expect(homePage.body).toHaveCSS("background-color", NIGHT);
     await expect(featured).toHaveCSS("background-color", NIGHT_CARD);
     await expect(site).toHaveCSS("background-color", WASABI);
     // Dark: Wasabi with the page's colour on the card colour, the links
@@ -272,14 +232,10 @@ test.describe("Projects", () => {
   });
 
   test("an open card wears its accent as a border, and only that card", async ({
-    page,
+    homePage,
   }) => {
-    const cards = page
-      .getByRole("list", { name: "Case studies" })
-      .getByRole("listitem")
-      .filter({ has: page.getByRole("heading", { level: 3 }) });
-    const featured = cards.filter({ hasText: "Talent Outreach" });
-    const site = cards.filter({ hasText: HOMEPAGE_CARD });
+    const featured = homePage.projects.featuredCard;
+    const site = homePage.projects.siteCard;
 
     // Closed, a card's border is transparent, so it shows no edge and its
     // corner circle runs to the rim. Open, it is the olive on the featured
@@ -299,30 +255,22 @@ test.describe("Projects", () => {
     await expect(featured).toHaveCSS("border-top-color", none);
   });
 
-  test("shows two case-study cards, all closed", async ({ page }) => {
-    const cards = page.getByRole("list", { name: "Case studies" });
+  test("shows two case-study cards, all closed", async ({ homePage }) => {
+    const cards = homePage.projects.cards;
 
     await expect(cards.getByRole("heading", { level: 3 })).toHaveText([
       TALENT_CARD,
       HOMEPAGE_CARD,
     ]);
-    await expect(cards.getByRole("button", { name: "Case study" })).toHaveCount(
-      2,
-    );
-    await expect(caseStudies(page)).toHaveCount(0);
-    await expect(
-      page.getByRole("group", { name: "View projects as" }),
-    ).toHaveCount(0);
-    await expect(page.getByRole("list", { name: "Test projects" })).toHaveCount(
-      0,
-    );
-    await expect(
-      page.getByRole("region", { name: "Other projects" }),
-    ).toHaveCount(0);
+    await expect(homePage.projects.caseStudyButtons).toHaveCount(2);
+    await expect(homePage.projects.caseStudies).toHaveCount(0);
+    await expect(homePage.projects.viewSwitch).toHaveCount(0);
+    await expect(homePage.projects.testProjects).toHaveCount(0);
+    await expect(homePage.projects.otherProjects).toHaveCount(0);
   });
 
   test("both case studies are in the page's HTML while closed", async ({
-    page,
+    homePage,
     request,
   }) => {
     // What search engines and AI tools read, without clicking anything.
@@ -332,19 +280,14 @@ test.describe("Projects", () => {
     expect(html).toContain(
       "A static React app with nothing that can fail for a visitor",
     );
-    await expect(caseStudies(page)).toHaveCount(0);
+    await expect(homePage.projects.caseStudies).toHaveCount(0);
   });
 
-  test("a card links to the code and the live demo", async ({ page }) => {
-    const card = page
-      .getByRole("list", { name: "Case studies" })
-      .getByRole("listitem")
-      .filter({
-        has: page.getByRole("heading", { name: TALENT_CARD, exact: true }),
-      });
+  test("a card links to the code and the live demo", async ({ homePage }) => {
+    const card = homePage.projects.card(TALENT);
 
     await expect(card).not.toContainText("talent-outreach ·");
-    const caseStudy = await openCaseStudy(page, TALENT);
+    const caseStudy = await homePage.projects.openCaseStudy(TALENT);
     await expect(caseStudy).not.toContainText("talent-outreach ·");
     await expect(card.getByRole("link", { name: "Code" })).toHaveAttribute(
       "href",
@@ -365,18 +308,12 @@ test.describe("Projects", () => {
   // its right edge, both in the page's theme, fetched only as they near the
   // screen. Until then the card had no picture at all.
   test("shows the running app on a desktop and a phone, in the page's theme @desktop", async ({
-    page,
+    homePage,
   }) => {
-    const cards = page.getByRole("list", { name: "Case studies" });
-    const featured = cards.getByRole("listitem").filter({
-      has: page.getByRole("heading", { name: TALENT_CARD, exact: true }),
-    });
-    const desktop = cards.getByRole("img", {
-      name: /^Talent Outreach's dashboard on a desktop: /,
-    });
-    const phone = cards.getByRole("img", {
-      name: "Talent Outreach's dashboard on a phone",
-    });
+    const cards = homePage.projects.cards;
+    const featured = homePage.projects.card(TALENT);
+    const desktop = homePage.projects.desktopScreen;
+    const phone = homePage.projects.phoneScreen;
 
     // The featured card's two pictures, and none on the site's card.
     await expect(cards.getByRole("img")).toHaveCount(2);
@@ -444,7 +381,7 @@ test.describe("Projects", () => {
     expect(underDesktop.x - underDesktop.size / 2).toBeGreaterThan(card.x + 2);
 
     // A dark visitor sees the app in its dark theme.
-    await themeSwitch(page).click();
+    await homePage.footer.themeSwitch.click();
     await expect(desktop).toHaveAttribute("src", /talentOutreachDesktopDark/);
     await expect(phone).toHaveAttribute("src", /talentOutreachPhoneDark/);
   });
@@ -454,16 +391,12 @@ test.describe("Projects", () => {
   // first version put it last, small and centred, which the user did not
   // like).
   test("shows the app on a phone alone, beside the numbers, in the page's theme @mobile", async ({
-    page,
+    homePage,
   }) => {
-    const cards = page.getByRole("list", { name: "Case studies" });
-    const phone = cards.getByRole("img", {
-      name: "Talent Outreach's dashboard on a phone",
-    });
+    const cards = homePage.projects.cards;
+    const phone = homePage.projects.phoneScreen;
     const numbers = cards.getByRole("list", { name: /in numbers$/ });
-    const featured = cards.getByRole("listitem").filter({
-      has: page.getByRole("heading", { name: TALENT_CARD, exact: true }),
-    });
+    const featured = homePage.projects.card(TALENT);
 
     await expect(cards.getByRole("img")).toHaveCount(1);
     // The card's own olive circle, 70px, back in its top-right corner.
@@ -484,14 +417,15 @@ test.describe("Projects", () => {
       )
       .toBeGreaterThan(0);
 
-    await themeSwitch(page).click();
+    await homePage.footer.themeSwitch.click();
     await expect(phone).toHaveAttribute("src", /talentOutreachPhoneDark/);
   });
 
   test("opens one case study at a time and closes it @smoke", async ({
     page,
+    homePage,
   }) => {
-    const talent = await openCaseStudy(page, TALENT);
+    const talent = await homePage.projects.openCaseStudy(TALENT);
 
     await test.step("opens below the cards and takes focus", async () => {
       await expect(talent).toBeVisible();
@@ -501,36 +435,33 @@ test.describe("Projects", () => {
     });
 
     await test.step("opening another closes the first", async () => {
-      const homepage = await openCaseStudy(page, HOMEPAGE);
+      const homepage = await homePage.projects.openCaseStudy(HOMEPAGE);
       await expect(homepage).toBeVisible();
       await expect(talent).toHaveCount(0);
       await expect(page).toHaveURL(/#case-study-homepage$/);
     });
 
     await test.step("closes from its card", async () => {
-      await page
-        .getByRole("button", { name: "Case study", expanded: true })
-        .click();
-      await expect(caseStudies(page)).toHaveCount(0);
+      await homePage.projects.openCaseStudyButton.click();
+      await expect(homePage.projects.caseStudies).toHaveCount(0);
       await expect(page).toHaveURL(/#projects$/);
     });
   });
 
-  test("a link can open one case study", async ({ page }) => {
-    await page.goto("./#case-study-homepage");
+  test("a link can open one case study", async ({ homePage }) => {
+    await homePage.goto("./#case-study-homepage");
 
-    const homepage = page.getByRole("article", { name: HOMEPAGE });
+    const homepage = homePage.projects.caseStudy(HOMEPAGE);
     await expect(homepage).toBeVisible();
     await expect(homepage).toBeInViewport();
-    await expect(caseStudies(page)).toHaveCount(1);
+    await expect(homePage.projects.caseStudies).toHaveCount(1);
   });
 
   test("the Talent Outreach case study tells how the problem was solved", async ({
-    page,
+    homePage,
   }) => {
-    const story = (await openCaseStudy(page, TALENT)).getByRole("list", {
-      name: "How I solved it",
-    });
+    const caseStudy = await homePage.projects.openCaseStudy(TALENT);
+    const story = caseStudy.getByRole("list", { name: "How I solved it" });
 
     await expect(story.getByRole("heading", { level: 4 })).toHaveText([
       "Brief",
@@ -555,9 +486,9 @@ test.describe("Projects", () => {
   });
 
   test("the technical details close from their end, back at its toggle", async ({
-    page,
+    homePage,
   }) => {
-    const caseStudy = await openCaseStudy(page, HOMEPAGE);
+    const caseStudy = await homePage.projects.openCaseStudy(HOMEPAGE);
     const toggle = caseStudy.getByText("Technical details");
     await toggle.click();
 
@@ -572,8 +503,8 @@ test.describe("Projects", () => {
     await expect(toggle).toBeInViewport();
   });
 
-  test("the technical details open with every part", async ({ page }) => {
-    const caseStudy = await openCaseStudy(page, HOMEPAGE);
+  test("the technical details open with every part", async ({ homePage }) => {
+    const caseStudy = await homePage.projects.openCaseStudy(HOMEPAGE);
     await expect(
       caseStudy.getByRole("heading", { name: "Problem" }),
     ).toBeHidden();
@@ -612,18 +543,16 @@ test.describe("Projects", () => {
   });
 
   test("each case study shows how it was built and how it was tested", async ({
-    page,
+    homePage,
   }) => {
-    const caseStudy = await openCaseStudy(page, TALENT);
+    const caseStudy = await homePage.projects.openCaseStudy(TALENT);
 
     await expect(
       caseStudy.getByRole("heading", { level: 4 }).filter({
         hasText: /^How I/,
       }),
     ).toHaveText(["How I proved it works", "How I built it"]);
-    await expect(
-      page.getByRole("group", { name: "View projects as" }),
-    ).toHaveCount(0);
+    await expect(homePage.projects.viewSwitch).toHaveCount(0);
 
     await expect(
       caseStudy.getByRole("heading", { name: "How I built it" }),
@@ -640,20 +569,20 @@ test.describe("Projects", () => {
   });
 
   test("a CV link opens a case study at the developer side", async ({
-    page,
+    homePage,
   }) => {
-    await page.goto("./#case-study-talent-outreach-developer");
+    await homePage.goto("./#case-study-talent-outreach-developer");
 
-    await expect(page.getByRole("article", { name: TALENT })).toBeVisible();
+    await expect(homePage.projects.caseStudy(TALENT)).toBeVisible();
     await expect(
-      page.locator("#case-study-talent-outreach-developer"),
+      homePage.projects.side("case-study-talent-outreach-developer"),
     ).toBeInViewport();
   });
 
   test("the homepage tester view shows the CI pipeline with live status", async ({
-    page,
+    homePage,
   }) => {
-    const caseStudy = await openCaseStudy(page, HOMEPAGE);
+    const caseStudy = await homePage.projects.openCaseStudy(HOMEPAGE);
     const checks = caseStudy
       .getByRole("list", { name: "CI checks" })
       .getByRole("listitem");
@@ -673,20 +602,15 @@ test.describe("Projects", () => {
 
   test("the site's gates tick and the numbers count up as the cards come into view @desktop", async ({
     page,
+    homePage,
   }) => {
-    const gates = page
-      .getByRole("list", { name: /CI gates, all passing$/ })
-      .locator("..");
-    const numbers = page
-      .getByRole("list", { name: /in numbers$/ })
-      .locator("strong");
+    const gates = homePage.projects.gatesRun;
+    const numbers = homePage.projects.figures;
 
     // Below the screen, they wait: empty rings, and numbers at zero.
     await expect(gates).toHaveAttribute("data-state", "waiting");
     await expect(numbers.first()).toHaveAttribute("data-shown", "0+");
-    await page
-      .getByRole("list", { name: "Case studies" })
-      .scrollIntoViewIfNeeded();
+    await homePage.projects.cards.scrollIntoViewIfNeeded();
     await page.mouse.wheel(0, 200);
     await expect(gates).toHaveAttribute("data-state", "running");
 
@@ -756,17 +680,15 @@ test.describe("Projects", () => {
 
   test("with reduced motion every gate and number shows at once", async ({
     page,
+    homePage,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.reload();
 
-    const gates = page.getByRole("list", { name: /CI gates, all passing$/ });
-    const firstNumber = page
-      .getByRole("list", { name: /in numbers$/ })
-      .locator("strong")
-      .first();
+    const gates = homePage.projects.gates;
+    const firstNumber = homePage.projects.figures.first();
 
-    await expect(gates.locator("..")).not.toHaveAttribute("data-state");
+    await expect(homePage.projects.gatesRun).not.toHaveAttribute("data-state");
     await expect(firstNumber).not.toHaveAttribute("data-shown");
     // All passed, in the olive card's own colours: white words, each tick
     // olive on a white disc, and the deploy line white too.
@@ -776,7 +698,7 @@ test.describe("Projects", () => {
     await expect(tick).toHaveCSS("color", OLIVE);
     await expect(tick).toHaveCSS("border-top-left-radius", "50%");
     await expect(
-      gates.locator("..").getByText("Deploy to GitHub Pages"),
+      homePage.projects.gatesRun.getByText("Deploy to GitHub Pages"),
     ).toHaveCSS("color", WHITE);
     // Beside each gate, about how long it takes on GitHub, in the order
     // ci.yml runs them, in the system's monospace (since 2026-12-02).
@@ -804,15 +726,11 @@ test.describe("Projects", () => {
     await expect(firstNumber).toHaveCSS("color", OLIVE);
   });
 
-  test("renders without loading or error states", async ({ page }) => {
+  test("renders without loading or error states", async ({ homePage }) => {
     // The noGithubApi fixture also fails this test if the page calls GitHub.
     // One "Case study" button per card; the facts are list items too.
-    await expect(
-      page
-        .getByRole("list", { name: "Case studies" })
-        .getByRole("button", { name: "Case study" }),
-    ).toHaveCount(2);
-    await expect(page.getByText(/projects are loading/i)).toHaveCount(0);
-    await expect(page.getByText(/something went wrong/i)).toHaveCount(0);
+    await expect(homePage.projects.caseStudyButtons).toHaveCount(2);
+    await expect(homePage.projects.loadingState).toHaveCount(0);
+    await expect(homePage.projects.errorState).toHaveCount(0);
   });
 });
