@@ -12,7 +12,7 @@ The rules for `e2e/`. The commands for running it are in CLAUDE.md; `eslint-plug
 
 - Never change a test to make it pass. If a test fails, say whether the fault is in the page or in the test, explain why, and wait for the user's decision.
 - Forbidden, and `eslint-plugin-playwright` fails CI on each: `test.skip`, `test.fixme`, `.only`, `force: true`, `page.waitForTimeout`, a conditional `expect`, a test with no assertion, an unawaited assertion or action, and `isVisible()` where `toBeVisible()` belongs. Also forbidden, though no rule can see it: weakening an assertion. A branch on the viewport width is the one conditional a test may hold, since that is how one test covers both projects; the two that do it carry an `eslint-disable-next-line playwright/no-conditional-in-test -- <reason>` naming the width they split on, and every other conditional in a test fails CI.
-- A new `page.waitForTimeout` fails lint: wait for the thing itself (`expect.poll`, `toPass`, a web-first assertion). The suite holds 13, each carrying an `eslint-disable-next-line playwright/no-wait-for-timeout -- <reason>` line, and the reasons are the only ones that count: pacing a simulated scroll or wheel, and a dwell whose point is that nothing moved. Two are marked for replacement. Never add one without a reason of that kind.
+- A new `page.waitForTimeout` fails lint: wait for the thing itself (`expect.poll`, `toPass`, a web-first assertion). Each one in the suite carries an `eslint-disable-next-line playwright/no-wait-for-timeout -- <reason>` line, and the reasons are the only ones that count: pacing a simulated scroll or wheel, and a dwell whose point is that nothing moved. Two are marked for replacement. Never add one without a reason of that kind.
 - Every new or fixed test is shown failing against an injected bug before it counts as done. `audit/sabotage-patches/` keeps the bugs already used: `audit/` stays in the working tree and is never published, since everything in it but the two `.gitkeep` files is ignored.
 
 ## Conventions
@@ -25,7 +25,7 @@ The rules for `e2e/`. The commands for running it are in CLAUDE.md; `eslint-plug
 - Assert on content, values, counts, colours and state, not on visibility alone.
 - Mock anything from outside the page with `page.route`; the fixture already fails a test that calls `api.github.com`.
 - There is no backend, no auth and no database here, so there is no test data to prepare and no `storageState`: the page's state comes from the URL hash, `localStorage` and `prefers-color-scheme`, set with `page.goto("#...")`, `addInitScript` and `emulateMedia`. If a backend ever arrives, prepare data through the `request` fixture and authenticate in a setup project, never through the UI.
-- Tags: `@desktop` and `@mobile` pick the project a test runs in (`grepInvert` in the config); `@smoke` marks the handful that must pass before anything else is believed — one per core promise of the page, 13 across the two projects. Keep the set small, and don't tag the axe test: it takes 30 seconds.
+- Tags: `@desktop` and `@mobile` pick the project a test runs in (`grepInvert` in the config); `@smoke` marks the handful that must pass before anything else is believed — one per core promise of the page (`npm run test:count` counts them). Keep the set small, and don't tag the axe test: it takes 30 seconds.
 - New page behaviour gets a test here; a bug gets one that fails on the old code.
 - Before writing a helper or a fixture, check `e2e/pages/`, `e2e/fixtures.ts` and the specs for one that exists already.
 
