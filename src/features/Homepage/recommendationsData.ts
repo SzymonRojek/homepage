@@ -237,9 +237,19 @@ export const recommendationsTitle = {
   highlight: "in their own words",
 };
 
-// The three cards shown under the title from the start, in the list's order
-// (the user's choice, 2026-11-30); the other six wait behind "Show all
-// references".
+// One line under the heading on /references/ (the user, 2026-12-13): the
+// references are not testers alone. It names the kinds of people who wrote
+// them and counts none of them, at his word the same day, after a first
+// version that did ("Testers wrote five of the nine…"): no number to go
+// stale, and each card gives the name, the role and where the words came
+// from. A test checks every kind it names is a role in the list.
+export const recommendationsLead =
+  "Senior testers wrote these, and so did the people beside them: a solution architect, SQL developers and database engineers.";
+
+// The three that lead, in the list's order (the user's choice, 2026-11-30,
+// when the other six waited behind a "Show all references" button; since
+// 2026-12-13 all nine stand on /references/, and these three fill the first
+// row, which is what a visitor reads first).
 export const recommendationsFeatured = [
   "sushant-gupta",
   "david-puttock",
@@ -256,13 +266,13 @@ export const recommendationsSources = {
   email: "Sent by email",
 } as const;
 
-// The words on the two kinds of button: each card's own, which opens its
-// full text, and the section's, under the cards, which shows the rest.
+// The words on each card's own button, which opens its full text. The
+// section's "Show all references" / "Show fewer references" went on
+// 2026-12-13, when the nine took a page of their own and all of them are
+// shown from the first paint.
 export const recommendationsButtons = {
   // Short, so the source fits beside it; the button points to its card's
   // byline (aria-describedby), so a screen reader hears whose words.
   readMore: "Read more",
   readLess: "Show less",
-  showAll: "Show all references",
-  showFewer: "Show fewer references",
 };

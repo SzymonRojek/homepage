@@ -17,7 +17,8 @@ const caseStudyRepos = projects
 
 // #case-study-<repo> opens a case study, and #case-study-<repo>-developer or
 // -tester also points at one of its columns, e.g. a CV link for a developer
-// role: /#case-study-homepage-developer
+// role: /this-site/#case-study-homepage-developer (the section moved to
+// the hub on 2026-12-13; the hash is read whatever the path)
 export const parseCaseStudyHash = (hash = window.location.hash) => {
   const match = /^#case-study-(.+?)(?:-(developer|tester))?$/.exec(
     decodeHash(hash),

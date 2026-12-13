@@ -387,35 +387,3 @@ export const Table = styled.table`
     }
   }
 `;
-
-export const QualityList = styled.dl`
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
-  margin: 12px 0 0;
-
-  dt {
-    font-weight: 700;
-    color: ${({ theme }) => theme.colors.textPrimary};
-  }
-
-  dd {
-    margin: 6px 0 0;
-    line-height: 1.6;
-  }
-
-  > div {
-    padding: 16px;
-    background: ${({ theme }) => theme.colors.site.background};
-    border: 1px solid ${({ theme }) => theme.colors.headerLine};
-    border-radius: ${({ theme }) => theme.borderRadius};
-  }
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
-    grid-template-columns: 1fr;
-  }
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    font-size: 15px;
-  }
-`;

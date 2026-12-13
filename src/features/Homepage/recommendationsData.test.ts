@@ -3,6 +3,7 @@ import {
   recommendations,
   recommendationsButtons,
   recommendationsFeatured,
+  recommendationsLead,
   recommendationsTitle,
 } from "./recommendationsData";
 
@@ -104,10 +105,38 @@ describe("recommendations", () => {
     );
   });
 
-  it("words the buttons short and plain", () => {
+  it("words each card's button short and plain", () => {
     expect(recommendationsButtons.readMore).toBe("Read more");
     expect(recommendationsButtons.readLess).toBe("Show less");
-    expect(recommendationsButtons.showAll).toBe("Show all references");
-    expect(recommendationsButtons.showFewer).toBe("Show fewer references");
+    // "Show all references" went on 2026-12-13 with the page of their own.
+    expect(Object.keys(recommendationsButtons)).toEqual([
+      "readMore",
+      "readLess",
+    ]);
+  });
+
+  // The page's lead says who wrote them. It counts none of them (the user,
+  // 2026-12-13), so what it has to stay true to is the roles themselves:
+  // every kind of person it names is one in the list.
+  it("leads the page with who wrote them, each kind one in the list", () => {
+    const roles = recommendations.map(({ role }) => role.toLowerCase());
+
+    for (const kind of [
+      "senior test",
+      "solution architect",
+      "sql developer",
+      "database engineer",
+    ]) {
+      expect(recommendationsLead.toLowerCase()).toContain(kind);
+      expect(roles.some((role) => role.includes(kind))).toBe(true);
+    }
+    // No count in it, so the words can't go stale when one is added.
+    expect(recommendationsLead).not.toMatch(
+      /\d|\b(two|three|four|five|nine)\b/i,
+    );
+    // One short sentence, in the page's British punctuation: a spaced en
+    // dash, never an em dash.
+    expect(recommendationsLead.split(". ")).toHaveLength(1);
+    expect(recommendationsLead).not.toContain("—");
   });
 });

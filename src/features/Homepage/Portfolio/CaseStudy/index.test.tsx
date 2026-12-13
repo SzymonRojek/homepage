@@ -23,7 +23,6 @@ const caseStudy: CaseStudyData = {
   decisions: [
     { decision: "Static data", why: "Rate limits.", tradeOff: "Manual edits." },
   ],
-  quality: [{ area: "Testing", text: "Unit and e2e tests." }],
 };
 
 const renderCaseStudy = () =>
@@ -105,7 +104,6 @@ describe("CaseStudy", () => {
       "Constraints",
       "Architecture",
       "Key decisions and trade-offs",
-      "Testing, performance, accessibility and security",
     ]);
     expect(
       screen.getByRole("list", { name: "Pipeline", hidden: true }),
@@ -135,9 +133,13 @@ describe("CaseStudy", () => {
 
     expect(screen.getByText("Recruiters can't verify a CV.")).toBeVisible();
     expect(screen.getByText("Static hosting.")).toBeVisible();
-    expect(screen.getByText("Unit and e2e tests.")).toBeVisible();
-    // "Lessons learned" was removed on purpose.
+    // "Lessons learned" was removed on purpose, and the four quality
+    // paragraphs on 2026-12-13: every fact in them is on the strategy pages
+    // now, so the fold is purely how the site is built.
     expect(screen.queryByText(/Lessons learned/)).toBeNull();
+    expect(
+      screen.queryByText(/Testing, performance, accessibility and security/),
+    ).toBeNull();
   });
 
   it("shows both columns, tester first, each with its own link target", () => {
@@ -189,7 +191,7 @@ describe("CaseStudy", () => {
                 badgeURL: "https://example.com/badge.svg",
                 workflowURL: "https://example.com/ci",
                 testsURL: "https://example.com/e2e",
-                strategyURL: "https://example.com/strategy",
+                strategyURL: "/this-site/",
               },
             },
           }}
@@ -208,11 +210,12 @@ describe("CaseStudy", () => {
         name: "See the end-to-end tests (opens in a new tab)",
       }),
     ).toHaveAttribute("href", "https://example.com/e2e");
-    expect(
-      screen.getByRole("link", {
-        name: "Read the test strategy (opens in a new tab)",
-      }),
-    ).toHaveAttribute("href", "https://example.com/strategy");
+    // The strategy is a page of this site: the same tab, no warning.
+    const strategy = screen.getByRole("link", {
+      name: "Read the test strategy",
+    });
+    expect(strategy).toHaveAttribute("href", "/this-site/");
+    expect(strategy).not.toHaveAttribute("target");
     // The tester lens shows the pipeline, not the points of the default fixture.
     expect(screen.queryByText("Playwright on every push.")).toBeNull();
   });

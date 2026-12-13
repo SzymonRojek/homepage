@@ -1,12 +1,13 @@
 import styled, { css, keyframes } from "styled-components";
-import { Button, secondaryButton } from "../ButtonLink";
 import { cornerCircle } from "../Section";
 import ChevronDown from "./chevron.svg?react";
 
-// What opens (the six cards, a card's full text) fades in and rises a few
-// pixels, so it arrives rather than appears; at once with reduced motion.
-// Only what the visitor opens: nothing shown on load fades, so the build's
-// copy is never redrawn.
+// A card's full text fades in and rises a few pixels as it opens, so it
+// arrives rather than appears; at once with reduced motion. Only what the
+// visitor opens: nothing shown on load fades, so the build's copy is never
+// redrawn. The six cards that "Show all references" revealed arrived the
+// same way until 2026-12-13, when all nine came to stand on their own page
+// from the first paint.
 const arrive = keyframes`
   from {
     opacity: 0;
@@ -27,56 +28,22 @@ const arrives = css`
   }
 `;
 
-// Under the cards, on their left edge: the button that shows the other
-// six.
-export const More = styled.div`
-  margin-top: 32px;
-
-  /* With the cards' column centred, the button keeps to its left edge. */
-  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
-    max-width: 640px;
-    margin: 32px auto 0;
-  }
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    margin-top: 24px;
-  }
-`;
-
-// A secondary button (the card colour with a thin border), as Demo and Code.
-export const ShowAll = styled(Button)`
-  padding: 11px 23px;
-  ${secondaryButton}
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    padding: 9px 17px;
-  }
-`;
-
 // The nine, in rows of three, one column up to tabletVerticalMax: the
-// featured three, then the other six, each part newest first. Closed,
+// three that lead, then the other six, each part newest first. Closed,
 // the cards of a row are as tall as each other, their buttons level at the
 // bottom. Open, a card grows downwards and the others in its row keep their
 // own height rather than stretching into empty cards: rows are found by
 // place (1, 4, 7 start them). Without :has() the others stretch, and
-// nothing breaks.
+// nothing breaks. It opens the page's body, which brings no padding of its
+// own above it (Body $flush), so the section's own opening stands over it.
 export const List = styled.ul`
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: stretch;
   gap: 24px;
-  /* Room under the section's big line, so it stands on its own above the
-     cards. */
-  margin: 48px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
-
-  /* The six "Show all" reveals fade in as they appear: the cards from the
-     fourth on, after the featured three, which are there from the first
-     paint and never move. */
-  & > li:nth-child(n + 4) {
-    ${arrives}
-  }
 
   & > li:nth-child(3n + 1):has(+ li[data-open]),
   & > li:nth-child(3n + 1):has(+ li + li[data-open]),
@@ -95,20 +62,22 @@ export const List = styled.ul`
        there is room beside it (the user, 2026-11-30). A phone is narrower
        than 640px, so there it fills the width. */
     max-width: 640px;
-    margin: 40px auto 0;
-  }
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    margin-top: 32px;
+    margin-inline: auto;
   }
 `;
 
 // A card: a column, so the button can sit at the bottom of a stretched
-// card. No border: the card's colour carries it on the band (white on
-// lavender, the card colour in the dark theme), as on the reference page.
-// One of the six stays in the page until "Show all", for search engines
-// and AI tools that read the HTML, hidden with CSS, not the hidden
-// attribute, which some of them skip (as a closed case study is).
+// card. No border, and since 2026-12-13 no band under it either: the cards
+// stand on the page's own colour, which in the light theme is a step off
+// their white, so **a shadow parts them from it** (the user, that day,
+// asking for one after the band went; the page is otherwise flat, and only
+// the filled header, the back-to-top button and How I test's four stages
+// have a shadow). It is How I test's own relief, `story.raise`, so the two
+// raised things on the site are raised the same way: a close shadow, a far
+// one and a lit top, which in the dark theme, where a shadow hardly shows,
+// carries the lift by itself. Under the pointer the card rises further
+// (`raiseHigh`), as a stage does, and the hand says the whole card can be
+// pressed (Card.tsx).
 //
 // A faint circle of the accent sits in each card's bottom-right corner, cut
 // by its edges, in the same place and size as the one in the website's
@@ -116,10 +85,11 @@ export const List = styled.ul`
 // quiet): a
 // pale olive on white, a whisper of Wasabi on the dark card. Decoration
 // only; the source line over it keeps AA (7.8:1, 6.0:1).
-export const Item = styled.li<{ $shown: boolean }>`
-  display: ${({ $shown }) => ($shown ? "flex" : "none")};
+export const Item = styled.li`
+  display: flex;
   flex-direction: column;
   padding: 32px;
+  cursor: pointer;
   background-color: ${({ theme }) => theme.colors.quoteCard};
   background-image: ${({ theme }) =>
     cornerCircle(
@@ -130,16 +100,23 @@ export const Item = styled.li<{ $shown: boolean }>`
     )};
   background-repeat: no-repeat;
   border-radius: ${({ theme }) => theme.borderRadius};
+  box-shadow: ${({ theme }) => theme.colors.story.raise};
+  transition: box-shadow 0.2s;
+
+  /* Only where a pointer can hover: a touch would leave the card raised. */
+  @media (hover: hover) {
+    &:hover {
+      box-shadow: ${({ theme }) => theme.colors.story.raiseHigh};
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 
   /* Forced colours would paint the circle as a disc of the text colour. */
   @media (forced-colors: active) {
     background-image: none;
-  }
-
-  /* Focus lands on the first of the six when "Show all" reveals them: the
-     ring follows the card's corners, just inside them. */
-  &:focus-visible {
-    outline-offset: -4px;
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {

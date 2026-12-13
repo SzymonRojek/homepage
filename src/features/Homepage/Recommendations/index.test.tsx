@@ -86,18 +86,14 @@ const section = () => screen.getByRole("region", { name: "Recommendations" });
 const list = () =>
   screen.getByRole("list", { name: "Recommendations from colleagues" });
 
-// The cards a visitor can see and a screen reader can reach.
+// All of them: every card is on screen since 2026-12-13, when the nine took
+// a page of their own and the "Show all references" button went.
 const cards = () => within(list()).getAllByRole("listitem");
-
-// Every card in the page, hidden ones included, as the build's HTML holds
-// them for tools that don't run the styles.
-const allCards = () =>
-  within(list()).getAllByRole("listitem", { hidden: true });
 
 const nameOf = (card: HTMLElement) => card.querySelector("strong")?.textContent;
 
 const cardOf = (name: string) => {
-  const card = allCards().find((item) => nameOf(item) === name);
+  const card = cards().find((item) => nameOf(item) === name);
   if (!card) throw new Error(`No card for ${name}`);
   return card;
 };
@@ -106,8 +102,8 @@ const cardOf = (name: string) => {
 const pullQuoteOf = (card: HTMLElement) =>
   card.querySelector("blockquote")!.firstElementChild as HTMLElement;
 
-const showAll = () =>
-  screen.getByRole("button", { name: /^Show (all|fewer) references$/ });
+const toggleOf = (name: string) =>
+  within(cardOf(name)).getByRole("button", { name: /^(Read more|Show less)$/ });
 
 // jsdom has no scrollIntoView; the tests that watch it set one on the
 // prototype, and each test leaves the prototype as it found it, since the
@@ -135,104 +131,41 @@ describe("Recommendations", () => {
     expect(screen.queryByText(/Peer-reviewed/)).toBeNull();
   });
 
-  it("opens on its title, then the featured cards, then the button", () => {
+  // On its own page the heading above it is the page's h1, so the section
+  // opens on the cards themselves, all of them.
+  it("opens on the cards, with no title of its own and nothing to reveal", () => {
     renderRecommendations();
 
-    // The off-screen heading, the big line, the list, then the button.
     const heading = section().querySelector("h2")!;
-    const title = heading.nextElementSibling!;
-    expect(title).toHaveTextContent(/^Four colleagues, in their own words$/);
-    expect(title.querySelector("mark")).toHaveTextContent(
-      /^in their own words$/,
-    );
-    expect(title.nextElementSibling).toBe(list());
-    expect(list().nextElementSibling).toContainElement(showAll());
-    // No quotation stands above the cards any more.
-    expect(within(section()).queryByText("“")).toBeNull();
-    // The featured ones, in the data's order; none of the rest.
-    expect(cards().map(nameOf)).toEqual(["Ann Smith", "Dan Reed"]);
-  });
-
-  it("keeps every card and its full text in the page, for tools that read the HTML", () => {
-    renderRecommendations();
-
-    expect(allCards()).toHaveLength(4);
-    expect(cardOf("Bob Jones")).not.toHaveAttribute("hidden");
-    expect(cardOf("Bob Jones")).toHaveTextContent(
-      "A great tester to work with.",
-    );
-  });
-
-  it("shows the rest, and fewer again, from the button under the cards", () => {
-    renderRecommendations();
-
-    const button = showAll();
-    expect(button).toHaveAccessibleName("Show all references");
-    expect(button).toHaveAttribute("aria-expanded", "false");
-    expect(button).toHaveAttribute("aria-controls", list().id);
-    expect(cardOf("Bob Jones")).not.toBeVisible();
-
-    fireEvent.click(button);
-
-    expect(button).toHaveAccessibleName("Show fewer references");
-    expect(button).toHaveAttribute("aria-expanded", "true");
-    // The featured first, then the rest, each part newest first.
+    expect(heading.nextElementSibling).toBe(list());
+    expect(list().nextElementSibling).toBeNull();
+    // The big line and the "Show all references" button both went with the
+    // move to /references/ on 2026-12-13.
+    expect(within(section()).queryByText(/in their own words/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /references$/ })).toBeNull();
+    // The three that lead first, in the data's order, then the rest.
     expect(cards().map(nameOf)).toEqual([
       "Ann Smith",
       "Dan Reed",
       "Bob Jones",
       "Cara Novak",
     ]);
-    // Each revealed card: its pull-quote, and its whole text behind its
-    // own button.
-    expect(pullQuoteOf(cardOf("Cara Novak"))).toHaveTextContent(
-      /^Writes reports anyone can follow\.$/,
-    );
-    expect(cardOf("Cara Novak")).toHaveTextContent(
-      "You'll be lucky to work with him.",
-    );
-    expect(
-      within(cardOf("Cara Novak")).getByRole("button", {
-        name: "Read more",
-      }),
-    ).toBeVisible();
-    // Focus goes to the first card it revealed, so the keyboard doesn't
-    // skip past them into the footer.
-    expect(cardOf("Bob Jones")).toHaveFocus();
-
-    fireEvent.click(button);
-
-    expect(button).toHaveAccessibleName("Show all references");
-    expect(cards().map(nameOf)).toEqual(["Ann Smith", "Dan Reed"]);
   });
 
-  it("moves focus only when revealing, and brings the button back into sight when hiding", () => {
-    const scrollIntoView = vi.fn();
-    Element.prototype.scrollIntoView = scrollIntoView;
+  it("keeps every full text in the page, for tools that read the HTML", () => {
     renderRecommendations();
 
-    // Only the card that takes focus can, and only from script.
-    expect(cardOf("Bob Jones")).toHaveAttribute("tabindex", "-1");
-    expect(cardOf("Ann Smith")).not.toHaveAttribute("tabindex");
-    expect(cardOf("Cara Novak")).not.toHaveAttribute("tabindex");
-    // Nothing takes focus or scrolls on load.
-    expect(document.body).toHaveFocus();
-
-    fireEvent.click(showAll());
-    expect(cardOf("Bob Jones")).toHaveFocus();
-    expect(scrollIntoView).not.toHaveBeenCalled();
-
-    // Closing moves no focus (fireEvent leaves it where it was) and brings
-    // the button back into sight.
-    fireEvent.click(showAll());
-    expect(cardOf("Bob Jones")).toHaveFocus();
-    expect(scrollIntoView).toHaveBeenCalledTimes(1);
-    expect(scrollIntoView.mock.contexts[0]).toBe(showAll());
+    // Hidden with CSS, never the hidden attribute, which some of them skip.
+    const bob = cardOf("Bob Jones");
+    expect(bob).not.toHaveAttribute("hidden");
+    expect(bob).toHaveTextContent("A great tester to work with.");
+    expect(
+      within(bob).getByText("A great tester to work with."),
+    ).not.toBeVisible();
   });
 
   it("shows each card as its byline, then its pull-quote", () => {
     renderRecommendations();
-    fireEvent.click(showAll());
 
     const ann = cardOf("Ann Smith");
     // Who with the month, the job, where it came from, then the words.
@@ -247,12 +180,9 @@ describe("Recommendations", () => {
 
   it("opens and closes one card's full text from its own button", () => {
     renderRecommendations();
-    fireEvent.click(showAll());
 
     const ann = cardOf("Ann Smith");
-    const toggle = within(ann).getByRole("button", {
-      name: "Read more",
-    });
+    const toggle = toggleOf("Ann Smith");
     // The button names the text it opens, and whose words they are.
     const fullText = document.getElementById(
       toggle.getAttribute("aria-controls")!,
@@ -275,11 +205,7 @@ describe("Recommendations", () => {
     expect(fullText.querySelector("mark")).toHaveTextContent(/^root cause$/);
     expect(pullQuoteOf(ann)).not.toBeVisible();
     // The others stay as they were.
-    expect(
-      within(cardOf("Bob Jones")).getByRole("button", {
-        name: "Read more",
-      }),
-    ).toHaveAttribute("aria-expanded", "false");
+    expect(toggleOf("Bob Jones")).toHaveAttribute("aria-expanded", "false");
     expect(cardOf("Bob Jones")).not.toHaveAttribute("data-open");
 
     fireEvent.click(toggle);
@@ -291,13 +217,55 @@ describe("Recommendations", () => {
     expect(pullQuoteOf(ann)).toBeVisible();
   });
 
+  // The user, 2026-12-13: the whole card opens, not its button alone.
+  it("opens and closes a card from a click anywhere on it", () => {
+    renderRecommendations();
+
+    const ann = cardOf("Ann Smith");
+    fireEvent.click(pullQuoteOf(ann));
+
+    expect(toggleOf("Ann Smith")).toHaveAttribute("aria-expanded", "true");
+    expect(ann).toHaveAttribute("data-open");
+    expect(within(ann).getByText("Every time.")).toBeVisible();
+    // Its neighbour is untouched: a card opens itself alone.
+    expect(cardOf("Bob Jones")).not.toHaveAttribute("data-open");
+
+    fireEvent.click(ann.querySelector("figcaption")!);
+
+    expect(toggleOf("Ann Smith")).toHaveAttribute("aria-expanded", "false");
+    expect(ann).not.toHaveAttribute("data-open");
+  });
+
+  // A click on the button reaches the card too, and both toggling would
+  // leave the card as it was.
+  it("leaves a click on the button to the button, so it opens once", () => {
+    renderRecommendations();
+
+    fireEvent.click(toggleOf("Ann Smith"));
+
+    expect(toggleOf("Ann Smith")).toHaveAttribute("aria-expanded", "true");
+    expect(cardOf("Ann Smith")).toHaveAttribute("data-open");
+  });
+
+  it("leaves a card closed when the click ends a text selection", () => {
+    const selection = vi.spyOn(window, "getSelection").mockReturnValue({
+      toString: () => "Finds the root cause.",
+    } as Selection);
+    renderRecommendations();
+
+    fireEvent.click(pullQuoteOf(cardOf("Ann Smith")));
+
+    expect(toggleOf("Ann Smith")).toHaveAttribute("aria-expanded", "false");
+    expect(cardOf("Ann Smith")).not.toHaveAttribute("data-open");
+    selection.mockRestore();
+  });
+
   it("brings a card's button back into sight as its text closes", () => {
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;
     renderRecommendations();
-    fireEvent.click(showAll());
 
-    const toggle = within(cardOf("Ann Smith")).getByRole("button");
+    const toggle = toggleOf("Ann Smith");
     fireEvent.click(toggle);
     // Opening moves nothing above the button.
     expect(scrollIntoView).not.toHaveBeenCalled();
@@ -322,14 +290,13 @@ describe("Recommendations", () => {
     );
     expect(sourceOf(cardOf("Bob Jones"))).toHaveTextContent(/^Sent by email$/);
     expect(sourceOf(cardOf("Cara Novak"))).toHaveTextContent(/^Sent by email$/);
-    // At the card's foot, right after its button, outside the byline. Ann's
-    // card, which is on screen from the start (Bob's is folded away).
+    // At the card's foot, right after its button, outside the byline.
     const ann = cardOf("Ann Smith");
     expect(within(ann).getByRole("button").nextElementSibling).toBe(
       sourceOf(ann),
     );
     expect(ann.querySelector("figcaption [data-source]")).toBeNull();
-    for (const item of allCards()) {
+    for (const item of cards()) {
       // Not hidden, not a link: the originals aren't linked.
       expect(sourceOf(item)).not.toHaveAttribute("aria-hidden");
       expect(within(item).queryByRole("link", { hidden: true })).toBeNull();

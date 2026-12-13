@@ -25,7 +25,6 @@ const caseStudy = (headline: string): CaseStudy => ({
   constraints: [],
   diagrams: [],
   decisions: [],
-  quality: [],
 });
 
 const renderProjects = (projects: Project[]) =>

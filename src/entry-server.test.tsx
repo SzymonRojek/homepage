@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { beforeAll, describe, expect, it } from "vitest";
-import { render } from "./entry-server";
+import { render, sitePaths } from "./entry-server";
 import { themeDark, themeLight } from "./core/App/theme";
 
 // Node, as in the build: no window, document or localStorage. A module that
@@ -22,6 +22,10 @@ describe("render", () => {
     expect(page.html).toContain("I don’t stop at ");
     expect(page.html).toContain("How I test");
     expect(page.html).toContain("ISTQB Certified Tester");
+    // The page ends on Skills: the references left it for /references/ on
+    // 2026-12-13, as the "This site" section had for the strategy hub.
+    expect(page.html).not.toContain("Nine colleagues, ");
+    expect(page.html).not.toContain("Nothing ships unless every gate passes");
   });
 
   it("draws it light, with every case study closed", () => {
@@ -61,5 +65,78 @@ describe("render", () => {
     expect(page.css).not.toContain("data-styled");
     expect(page.css).not.toContain("/*!sc*/");
     expect(page.css.length).toBeGreaterThan(1000);
+  });
+});
+
+// The nine references, a page of their own since 2026-12-13.
+describe("render of the references page", () => {
+  it("writes all nine in full, with no button to reveal them", () => {
+    const page = render("/references/");
+
+    // The heading counts them from the list itself.
+    expect(page.html).toContain("Nine colleagues, ");
+    // The last of the nine, so all nine are in the HTML for a reader that
+    // runs no JavaScript.
+    expect(page.html).toContain("Dawid");
+    expect(page.html).not.toContain("Show all references");
+    // The homepage's header and footer round it, as on a strategy page.
+    expect(page.html).toContain('href="/#how-i-test"');
+    expect(page.html).toContain('id="contact"');
+  });
+
+  it("brings its own head and structured data", () => {
+    const page = render("/references/");
+    const { "@graph": graph } = JSON.parse(page.jsonLd);
+
+    expect(page.head).toEqual({
+      title: "References | Szymon Rojek",
+      description: expect.stringContaining("9 references"),
+      url: "https://szymonrojek.com/references/",
+    });
+    expect(graph.map((item: { "@type": string }) => item["@type"])).toEqual([
+      "WebPage",
+      "BreadcrumbList",
+    ]);
+  });
+});
+
+// The test strategy's pages, each written into an index.html of its own.
+describe("render of a strategy page", () => {
+  it("is offered for every page, the homepage first", () => {
+    expect(sitePaths[0]).toBe("/");
+    expect(sitePaths).toContain("/references/");
+    expect(sitePaths).toContain("/this-site/pipeline/");
+    // The hub at /this-site/ went on 2026-12-13: no page is written for it.
+    expect(sitePaths).not.toContain("/this-site/");
+  });
+
+  it("writes the page itself, with the homepage's header and footer", () => {
+    const page = render("/this-site/pipeline/");
+
+    expect(page.html).toContain("Quality gates");
+    expect(page.html).toContain("Entry and exit criteria");
+    // The header's links lead back to the homepage's sections.
+    expect(page.html).toContain('href="/#how-i-test"');
+    expect(page.html).toContain('id="contact"');
+    expect(page.html).not.toContain("I don’t stop at ");
+  });
+
+  it("brings its own head and structured data", () => {
+    const page = render("/this-site/risks/");
+    const { "@graph": graph } = JSON.parse(page.jsonLd);
+
+    expect(page.head).toEqual({
+      title: "Risk analysis | How this site is tested | Szymon Rojek",
+      description: expect.any(String),
+      url: "https://szymonrojek.com/this-site/risks/",
+    });
+    expect(graph.map((item: { "@type": string }) => item["@type"])).toEqual([
+      "WebPage",
+      "BreadcrumbList",
+    ]);
+  });
+
+  it("leaves the homepage's head to index.html", () => {
+    expect(render("/").head).toBeNull();
   });
 });

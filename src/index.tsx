@@ -17,13 +17,13 @@ const container = document.getElementById("root")!;
 const app = (
   <StrictMode>
     <Provider store={store}>
-      <App />
+      <App path={window.location.pathname} />
     </Provider>
   </StrictMode>
 );
 
-// #root holds the build's static copy of the page (scripts/prerender.ts):
-// light, with every case study closed. When this visit looks the same, React
+// #root holds the build's static copy of the page at this address
+// (scripts/prerender.ts): light, with every case study closed. When this visit looks the same, React
 // takes the copy over as it is, so the photo is never drawn twice. A dark
 // theme or a case-study address draws the page anew, at once; for a dark
 // theme the copy stays hidden until then (index.html). The dev server has no

@@ -28,9 +28,8 @@ const expectOneEdge = async (
     footer: (await box(homePage.footer.heading)).x,
     section: (
       await box(
-        // The References cards (the quote above them is centred on wide
-        // screens).
-        homePage.references.list,
+        // Skills' first list, the page's last section since 2026-12-13.
+        homePage.skills.list("Testing skills"),
       )
     ).x,
   };
@@ -255,16 +254,16 @@ test.describe("Layout", () => {
     expect(Math.round(content - (found.x + found.width))).toBe(16);
   });
 
-  // Where the four waves lie: the hero's between the hero and the first
+  // Where the three waves lie: the hero's between the hero and the first
   // section; the one that ends "How I use AI" right under its band, with
-  // Projects a section's space lower; the one that ends Experience right
-  // under its band too, with Skills a section's space lower; and the
-  // footer's across the footer's top, with the heading under it.
+  // Experience edge to edge under it; and the footer's across the footer's
+  // top, with the heading under it. Experience's own, into Skills, went on
+  // 2026-12-13, so three are left and that band ends in a straight edge.
   const waves = async (homePage: HomePage) => {
     const content = await homePage.contentWidth();
     const section = (name: string) =>
       box(homePage.section(name, { exact: true }));
-    const wave = async (place: "hero" | "ai" | "experience" | "footer") => {
+    const wave = async (place: "hero" | "ai" | "footer") => {
       const found = await box(homePage.wave(place));
       return {
         top: found.y,
@@ -280,14 +279,12 @@ test.describe("Layout", () => {
     const hero = await box(homePage.hero.root);
     const first = await section("How I test");
     const ai = await section("How I use AI");
-    const projects = await section("This site");
     const experience = await section("Experience");
     const skills = await section("Skills & learning");
     const footer = await box(homePage.footer.root);
     const heading = await box(homePage.footer.heading);
     const heroWave = await wave("hero");
     const aiWave = await wave("ai");
-    const experienceWave = await wave("experience");
     const footerWave = await wave("footer");
     return {
       hero: {
@@ -300,26 +297,33 @@ test.describe("Layout", () => {
         spansPage: aiWave.spansPage,
         height: aiWave.height,
         underItsBand: Math.round(aiWave.top - (ai.y + ai.height)),
-        projectsUnder: Math.round(projects.y - aiWave.bottom),
+        // Experience, a band, meets the wave edge to edge; "This site", on
+        // the page's colour, lay a section's space under it until
+        // 2026-12-13, when it moved to /this-site/.
+        experienceUnder: Math.round(experience.y - aiWave.bottom),
       },
-      experience: {
-        spansPage: experienceWave.spansPage,
-        height: experienceWave.height,
-        underItsBand: Math.round(
-          experienceWave.top - (experience.y + experience.height),
-        ),
-        skillsUnder: Math.round(skills.y - experienceWave.bottom),
-      },
+      // Experience's band ends in a straight edge since 2026-12-13, when
+      // the user had its wave removed: Skills lies a section's space under
+      // the band itself.
+      skillsUnderExperience: Math.round(
+        skills.y - (experience.y + experience.height),
+      ),
       footer: {
         spansPage: footerWave.spansPage,
         height: footerWave.height,
         underFootersTop: Math.round(footerWave.top - footer.y),
         headingUnder: Math.round(heading.y - footerWave.bottom),
+        // The room the page leaves over the footer, below its last
+        // section: two sections' worth, as on every other page. The
+        // References band gave it until 2026-12-13, when the references
+        // took a page of their own and Skills' last row of tags stood on
+        // the wave.
+        roomUnderSkills: Math.round(footer.y - (skills.y + skills.height)),
       },
     };
   };
 
-  test("the waves lie between their blocks across the page, 64px tall, with a section's 40px where a block on the page's colour or the footer's heading meets one @desktop", async ({
+  test("the three waves lie between their blocks across the page, 64px tall, with a section's 40px where a block on the page's colour or the footer's heading meets one, two sections' room over the footer, and a straight edge where Experience ends @desktop", async ({
     homePage,
   }) => {
     await homePage.goto();
@@ -328,23 +332,24 @@ test.describe("Layout", () => {
       .poll(() => waves(homePage))
       .toEqual({
         hero: { spansPage: true, height: 64, underHero: 0, sectionUnder: 0 },
-        ai: { spansPage: true, height: 64, underItsBand: 0, projectsUnder: 40 },
-        experience: {
+        ai: {
           spansPage: true,
           height: 64,
           underItsBand: 0,
-          skillsUnder: 40,
+          experienceUnder: 0,
         },
+        skillsUnderExperience: 40,
         footer: {
           spansPage: true,
           height: 64,
           underFootersTop: 0,
           headingUnder: 40,
+          roomUnderSkills: 80,
         },
       });
   });
 
-  test("on a phone the waves are 24px tall, with a section's 24px where a block on the page's colour or the footer's heading meets one @mobile", async ({
+  test("on a phone the three waves are 24px tall, with a section's 24px where a block on the page's colour or the footer's heading meets one, two sections' room over the footer, and a straight edge where Experience ends @mobile", async ({
     homePage,
   }) => {
     await homePage.goto();
@@ -353,18 +358,19 @@ test.describe("Layout", () => {
       .poll(() => waves(homePage))
       .toEqual({
         hero: { spansPage: true, height: 24, underHero: 0, sectionUnder: 0 },
-        ai: { spansPage: true, height: 24, underItsBand: 0, projectsUnder: 24 },
-        experience: {
+        ai: {
           spansPage: true,
           height: 24,
           underItsBand: 0,
-          skillsUnder: 24,
+          experienceUnder: 0,
         },
+        skillsUnderExperience: 24,
         footer: {
           spansPage: true,
           height: 24,
           underFootersTop: 0,
           headingUnder: 24,
+          roomUnderSkills: 48,
         },
       });
   });

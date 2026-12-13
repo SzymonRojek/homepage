@@ -46,7 +46,8 @@ const endRestore = () =>
 //   before the first paint, and this jumps again once the fonts are in, as
 //   they change the height of the text above;
 // - on a visit from a link with a #hash (e.g. a CV link to
-//   #case-study-homepage-developer), at that section, at once.
+//   #case-study-homepage-developer, on /this-site/ since 2026-12-13), at
+//   that section, at once.
 // Both jump instantly: a smooth scroll on load looks like the page moving by
 // itself.
 // The position is saved while the page scrolls, not only when it is left, so

@@ -9,9 +9,6 @@ export interface Decision {
   tradeOff: string;
 }
 
-export type QualityArea =
-  "Testing" | "Performance" | "Accessibility" | "Security";
-
 // A CI pipeline drawn as a terminal in a tester view.
 export interface Pipeline {
   name: string;
@@ -20,7 +17,8 @@ export interface Pipeline {
   badgeURL: string;
   workflowURL: string;
   testsURL: string;
-  // The test strategy: risks, traceability, exit criteria (docs/test-strategy.md).
+  // The test strategy's pages on this site (src/features/ThisSite): a link
+  // within the site, so it opens in the same tab.
   strategyURL: string;
 }
 
@@ -60,7 +58,6 @@ export interface CaseStudy {
   constraints: string[];
   diagrams: { title: string; steps: string[] }[];
   decisions: Decision[];
-  quality: { area: QualityArea; text: string }[];
 }
 
 // One CI gate: what it checks, and about how long it takes on GitHub's
@@ -316,36 +313,14 @@ const homepageCaseStudy: CaseStudy = {
         "Even a one-line fix needs a pull request and a green pipeline.",
     },
   ],
-  quality: [
-    {
-      area: "Testing",
-      text: "Vitest and Testing Library cover logic and components. Playwright runs against the production build in desktop and mobile Chrome on every push, and in Safari on a desktop, an iPad and iPhones every two months (the smoke tests on an iPhone on every push), through page objects, one per part of the page, with named steps. Role-based locators also check that every control has an accessible name.",
-    },
-    {
-      area: "Performance",
-      text: "Lighthouse runs three times on every push and fails CI if the median performance score drops below 0.85 or layout shift goes above 0.1. Layout shift measured 0.001 (PageSpeed, 2026-10-18). The build also writes the whole page into the HTML, so it can be read without JavaScript, and in the light theme React takes it over as it is, so the photo isn't drawn twice.",
-    },
-    {
-      area: "Accessibility",
-      text: "axe scans the page in the light and dark themes with the case study expanded, and any serious or critical violation fails the build. Lighthouse accessibility must stay at 95 or above. The page uses semantic headings, landmarks and labelled lists.",
-    },
-    {
-      area: "Security",
-      text: "No secrets and no runtime API calls. The built page carries its own content security policy, with a hash for every inline script, since GitHub Pages cannot send headers, and an end-to-end test fails on any refusal the browser reports. npm audit fails CI on high-severity advisories in the code shipped to visitors, and Dependabot proposes updates every month. External links use rel=“noreferrer”. Development-only tools still carry some advisories, but they never reach the browser.",
-    },
-  ],
 };
 
-// The section's title on screen, two lines, each sentence in its side's
-// colour: building in the code colour, testing in the testing colour. No
-// full stops, as every big heading on the page. Then the intro.
-export const projectsHeadline: { text: string; side: "code" | "test" }[] = [
-  { text: "Built in my own time", side: "code" },
-  { text: "Tested on every push", side: "test" },
-];
-
-export const projectsIntro =
-  "I built this site to learn test automation hands-on: how a Playwright framework and a CI pipeline work on a live product. Its case study has two sides: how I built it, and how I proved it works.";
+// The section has neither a big line nor an intro of its own since
+// 2026-12-13: "Built in my own time / Tested on every push" opened it until
+// then and is now the hub's hero, and `projectsIntro` went the same day,
+// when the user cut the hub's paragraph and the section's to one (both said
+// "I built this site to learn test automation"). The section opens straight
+// on the card; `hub.intro` in ThisSite/pagesData.ts carries the words.
 
 export const projects: Project[] = [
   {
@@ -353,8 +328,15 @@ export const projects: Project[] = [
     repo: "homepage",
     language: "TypeScript",
     category: "Testing",
-    tag: "The site you're on",
-    cardTitle: "Nothing ships unless every gate passes.",
+    // No tag: "The site you're on" stood over the heading from 2026-11-29
+    // until 2026-12-13, when the user had it removed. On the strategy hub,
+    // where the card now lives, the page says it already. `tag` stays in
+    // the type for the next project's card.
+    // "Nothing ships unless every gate passes." stood here from 2026-11-29
+    // until 2026-12-13, when the user moved it up into the hub's opening
+    // text; the card took the line the section's intro used to end on, the
+    // one fact nothing else on the page says.
+    cardTitle: "How I built it, and how I proved it works",
     gates: siteGates,
     description:
       "Built in React and TypeScript and tested on every push: Vitest unit tests, Playwright end-to-end tests and axe accessibility scans run in GitHub Actions before every deploy.",

@@ -91,13 +91,7 @@ describe("the How I test and How I use AI bands", () => {
 });
 
 describe("the page's bands", () => {
-  const bands = [
-    "heroBand",
-    "storyBand",
-    "aiBand",
-    "cardBand",
-    "quoteBand",
-  ] as const;
+  const bands = ["heroBand", "storyBand", "aiBand", "cardBand"] as const;
 
   // The raised top bar floats over every one of them, the hero first.
   it.each(themes)("never take the %s top bar's colour", (_name, theme) => {
@@ -106,24 +100,30 @@ describe("the page's bands", () => {
     expect(bands.filter((band) => colors[band] === colors.topBar)).toEqual([]);
   });
 
-  // The hero, Experience and References each sit next to a section on the
-  // page's colour (How I test, Projects and Skills), so each has to step off
-  // it to read as a block.
+  // The hero and Experience each sit next to a section on the page's
+  // colour (How I test, Skills), so each has to step off it to read as a
+  // block. References had a band of its own until 2026-12-13.
   it.each(themes)("step off the %s page's colour", (_name, { colors }) => {
     expect(colors.heroBand).not.toBe(colors.site.background);
     expect(colors.cardBand).not.toBe(colors.site.background);
-    expect(colors.quoteBand).not.toBe(colors.site.background);
   });
 
   it.each(themes)("part the %s hero from How I test", (_name, { colors }) => {
     expect(colors.heroBand).not.toBe(colors.storyBand);
   });
 
-  // The References band dips into the footer along a wave, which has to
-  // show: a Plum Noir footer under the old dark band (#22171E) was only
-  // 1.05:1, different colours and still one block to the eye.
-  it.each(themes)("part References from the %s footer", (_name, { colors }) => {
-    expect(contrast(colors.quoteBand, colors.brand.dark)).toBeGreaterThan(1.15);
+  // The page's own colour dips into the footer along a wave since
+  // 2026-12-13, on every page of the site: the References band, which used
+  // to, went with the references to a page of their own. In the light
+  // theme that step is the page's strongest; the dark theme's is in "the
+  // footer" below, where the footer parts from the page by standing a
+  // shade above it.
+  it("parts the light page from the footer the wave rises into", () => {
+    const { colors } = themeLight;
+
+    expect(contrast(colors.site.background, colors.brand.dark)).toBeGreaterThan(
+      12,
+    );
   });
 
   // Each block of the dark theme has to read as one against its
@@ -141,20 +141,53 @@ describe("the page's bands", () => {
 });
 
 describe("the footer", () => {
-  // Plum Noir in both themes since 2026-12-07 (the user): in the dark theme
-  // it had been a step under the page, #0D080B, which read as black.
-  it("is the same Plum Noir in both themes", () => {
+  // One colour in both themes, at the user's word (2026-12-07, 2026-12-13).
+  it("is the same colour in both themes", () => {
     expect(themeDark.colors.brand.dark).toBe(themeLight.colors.brand.dark);
-    expect(themeLight.colors.brand.dark).toBe(themeLight.colors.textPrimary);
   });
 
-  it("stays the dark theme's darkest block, under its page", () => {
-    const { colors } = themeDark;
+  it("is the light page's one dark block", () => {
+    const { colors } = themeLight;
 
+    expect(contrast(colors.brand.dark, colors.site.background)).toBeGreaterThan(
+      12,
+    );
     expect(luminance(colors.brand.dark)).toBeLessThan(
       luminance(colors.site.background),
     );
   });
+
+  // The page's own colour dips into the footer along a wave on every page of
+  // the site, so the two have to part. In the dark theme the footer can only
+  // part by standing a shade above the page (2026-12-13): Plum Noir, which it
+  // was until then, is 1.04:1 against it, and nothing darker reaches 1.15:1
+  // without going back to the near-black #0D080B the user had removed.
+  it("steps up off the dark page, since it cannot step under it", () => {
+    const { colors } = themeDark;
+
+    expect(luminance(colors.brand.dark)).toBeGreaterThan(
+      luminance(colors.site.background),
+    );
+    expect(
+      contrast(colors.brand.dark, colors.site.background),
+    ).toBeGreaterThanOrEqual(1.15);
+    // The raised top bar passes over it and must not vanish into it.
+    expect(colors.brand.dark).not.toBe(colors.topBar);
+  });
+
+  // White, the muted words and Wasabi all still read on it.
+  it.each(themes)(
+    "keeps the %s footer's words legible",
+    (_name, { colors }) => {
+      expect(contrast(colors.brand.text, colors.brand.dark)).toBeGreaterThan(7);
+      expect(contrast(colors.brand.muted, colors.brand.dark)).toBeGreaterThan(
+        4.5,
+      );
+      expect(contrast(colors.brand.accent, colors.brand.dark)).toBeGreaterThan(
+        7,
+      );
+    },
+  );
 });
 
 describe("the two themes", () => {
@@ -203,7 +236,6 @@ describe("the two themes", () => {
       colors.storyBand,
       colors.aiBand,
       colors.cardBand,
-      colors.quoteBand,
       colors.featured.background,
     ];
 
@@ -343,7 +375,6 @@ const textPairs = ({ colors }: Theme): Pair[] => {
     ["the page", colors.site.background],
     ["the hero", colors.heroBand],
     ["the Experience band", colors.cardBand],
-    ["the References band", colors.quoteBand],
     ["a card", colors.boxBackground],
     ["a recommendation card", colors.quoteCard],
   ];
@@ -447,7 +478,8 @@ const largeTextPairs = ({ colors }: Theme): Pair[] => {
     ["the test sentence of Projects", colors.qa.large, colors.site.background],
     ["a big line's marked words on the page", mark, colors.site.background],
     ["a big line's marked words in Experience", mark, colors.cardBand],
-    ["a big line's marked words in References", mark, colors.quoteBand],
+    // The References page's heading, whose marked words stand on the
+    // hero's band, as the wordmark's first name does.
     ["the wordmark's first name over the hero", mark, colors.heroBand],
     ["the wordmark's first name on the raised bar", mark, colors.topBar],
     [

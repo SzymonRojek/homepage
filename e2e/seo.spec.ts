@@ -126,9 +126,12 @@ test.describe("search engines and link previews @desktop", () => {
 
     const sitemap = await request.get("/sitemap.xml");
     expect(sitemap.ok()).toBe(true);
-    expect(await sitemap.text()).toContain(
-      "<loc>https://szymonrojek.com/</loc>",
-    );
+    const listed = await sitemap.text();
+    // Every page the build writes; a unit test checks the file against
+    // sitePaths itself (src/core/routes.test.ts).
+    for (const path of ["/", "/references/", "/this-site/risks/"]) {
+      expect(listed).toContain(`<loc>https://szymonrojek.com${path}</loc>`);
+    }
   });
 
   // IndexNow tells Bing a page changed instead of waiting for its crawler,

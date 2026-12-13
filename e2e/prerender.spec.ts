@@ -3,12 +3,14 @@ import { expect, pageErrors, test } from "./fixtures";
 import { WHITE, PAGE, PLUM_NOIR } from "./data/colours";
 import type { HomePage } from "./pages/HomePage";
 
+// The homepage's sections. "This site" left it on 2026-12-13 for the
+// strategy hub and References for /references/, whose HTML
+// e2e/this-site.spec.ts and e2e/references.spec.ts read.
 const sections = [
   "How I test",
-  "This site",
+  "How I use AI",
   "Experience",
   "Skills & learning",
-  "References",
 ];
 
 // Search engines and AI tools that don't run JavaScript read the page as the
@@ -126,16 +128,18 @@ test.describe("the app takes over the static copy", () => {
     expect(errors).toEqual([]);
   });
 
-  test("drawn anew for a case-study address", async ({ page, homePage }) => {
+  // The case study, and with it the address that opened one, left the site
+  // with the hub on 2026-12-13: an address like it now draws the homepage,
+  // from the build's copy, with nothing opened.
+  test("drawn from the copy for an old case-study address", async ({
+    page,
+    homePage,
+  }) => {
     const errors = await watchLoad(page);
-    await homePage.goto("./#case-study-homepage");
+    await homePage.goto("/#case-study-homepage");
 
     await expectAppInCharge(homePage);
-    await expect(
-      homePage.projects.caseStudy(
-        "This website: a live site with its own test framework",
-      ),
-    ).toBeVisible();
+    await expect(homePage.hero.heading).toBeVisible();
     expect(errors).toEqual([]);
   });
 

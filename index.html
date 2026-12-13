@@ -194,10 +194,12 @@
       // A reload below the top goes back there (the script after #root), with
       // the top bar out of sight until useInitialScroll has finished: a
       // reload is not the visitor scrolling up. The position is saved by
-      // useInitialScroll, under the same key.
+      // useInitialScroll, under the same key. The homepage alone: the
+      // strategy pages under /this-site/ leave a reload to the browser.
       try {
         const [visit] = performance.getEntriesByType("navigation");
         if (
+          location.pathname === "/" &&
           visit?.type === "reload" &&
           Number(sessionStorage.getItem("scrollY")) > 0
         ) {

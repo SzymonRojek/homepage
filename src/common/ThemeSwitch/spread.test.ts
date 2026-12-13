@@ -21,12 +21,33 @@ describe("reach", () => {
   });
 });
 
+// Two animation frames, as the browser gives them.
+const frames = () =>
+  new Promise((done) =>
+    requestAnimationFrame(() => requestAnimationFrame(done)),
+  );
+
 describe("spread", () => {
   it("changes at once where the browser has no view transitions", () => {
     const change = vi.fn();
     spread(button(), change);
 
     expect(change).toHaveBeenCalledTimes(1);
+  });
+
+  // The whole page has to take the new theme in one frame: a transition
+  // left on would fade part of the page behind the rest, and the browser's
+  // picture of the new page would catch it part-way (the user, 2026-12-13).
+  it("marks the document while the theme is applied, and frees it after", async () => {
+    const marked = vi.fn(
+      () => document.documentElement.dataset.themeChanging !== undefined,
+    );
+
+    spread(button(), () => marked());
+    expect(marked).toHaveReturnedWith(true);
+
+    await frames();
+    expect(document.documentElement.dataset.themeChanging).toBeUndefined();
   });
 
   it("changes at once with reduced motion", () => {
@@ -50,10 +71,11 @@ describe("spread", () => {
     vi.stubGlobal("innerWidth", 400);
     vi.stubGlobal("innerHeight", 300);
     const ready = Promise.resolve();
+    const finished = Promise.resolve();
     Object.defineProperty(document, "startViewTransition", {
       value: vi.fn((update: () => void) => {
         update();
-        return { ready };
+        return { ready, finished };
       }),
       configurable: true,
     });
@@ -63,8 +85,12 @@ describe("spread", () => {
 
     spread(button(), change);
     await ready;
+    await finished;
 
     expect(change).toHaveBeenCalledTimes(1);
+    // The mark goes once the circle has finished, not before: nothing under
+    // it is left to fade.
+    expect(document.documentElement.dataset.themeChanging).toBeUndefined();
     expect(animate).toHaveBeenCalledWith(
       {
         clipPath: [

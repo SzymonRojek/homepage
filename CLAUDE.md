@@ -7,7 +7,7 @@ Guidance for AI agents (Claude Code) working in this repository.
 Personal portfolio homepage of **Szymon Rojek**, Test Engineer (data migration, SQL and API testing) who also builds front-end.
 Live: https://szymonrojek.com/ (GitHub Pages with a custom domain bought at Cloudflare; `public/CNAME`, `homepage` field in `package.json`). The old https://szymonrojek.github.io/homepage/ redirects there.
 
-A single page aimed at recruiters for test automation and QA roles, developer roles too through the `#case-study-homepage-developer` link. Its theme is a tester who also builds software, told with as little repetition as possible: each fact lives in one place. The page part by part, and every design decision behind it, is in `.claude/rules/page-design.md`.
+A homepage aimed at recruiters for test automation and QA roles, developer roles too through the `#case-study-homepage-developer` link, with pages beside it: the nine references at `/references/` and the test strategy's five pages under `/this-site/`. **Two sections left the homepage on 2026-12-13**: the nine references, to `/references/`, so the homepage ends on Skills, and the whole "This site" section — its case study and the live CI gates with it — which went first to the strategy's hub and then off the site altogether, when the user had the hub page itself removed the same day ("for now": the components and the data stay in the repository). The top bar is parted into two groups with that: the four links that scroll the homepage, then References, a page of its own, and "This site", which leads nowhere itself and opens the five strategy pages when the pointer reaches it. Its theme is a tester who also builds software, told with as little repetition as possible: each fact lives in one place. The page part by part, and every design decision behind it, is in `.claude/rules/page-design.md`.
 
 The site itself is a showcase: it is built in React + TypeScript and tested with Vitest, Playwright and axe in CI. Keep it that way. New behaviour gets tests.
 
@@ -15,14 +15,14 @@ The site itself is a showcase: it is built in React + TypeScript and tested with
 
 - **React 19** + **TypeScript** (strict), started in `src/index.tsx`: `hydrateRoot` over the build's copy when the visit matches it, else `createRoot`
 - **Vite 8** (`@vitejs/plugin-react`, `vite-plugin-svgr`), `base: "/"`
-- **Prerender:** `npm run build` runs `vite build`, then `node scripts/prerender.ts` (Node 22.18+ runs TypeScript directly; CI uses Node 24), which renders `src/entry-server.tsx` in Node and writes the page, its CSS and the JSON-LD into `dist/index.html`
+- **Prerender:** `npm run build` runs `vite build`, then `node scripts/prerender.ts` (Node 22.18+ runs TypeScript directly; CI uses Node 24), which renders `src/entry-server.tsx` in Node for every address in `sitePaths` and writes each page, its CSS, its head and its JSON-LD into its own `index.html` (`dist/index.html`, `dist/references/index.html`, `dist/this-site/<slug>/index.html`; `/this-site/` itself is a folder, whose `index.html` comes from `public/` and only sends a visitor to the first page)
 - **Redux Toolkit 2** + **react-redux 9** for the theme state
 - **styled-components 6** with `ThemeProvider` (`themeLight` / `themeDark`) and `styled-normalize`. `DefaultTheme` is typed from `themeLight` in `src/styled.d.ts`.
 - **color-alpha** for transparent colours (typed in `src/vite-env.d.ts`)
 - **ESLint 9** with typescript-eslint and **eslint-plugin-playwright** on `e2e/**` (`eslint.config.js`), and **Prettier 3**
 - **Vitest** + **Testing Library** (jsdom): setup in `src/setupTests.ts`, config in the `test` block of `vite.config.ts`
 - **Playwright** + **@axe-core/playwright**: `playwright.config.ts`, tests in `e2e/`
-- **GitHub Actions** (`.github/workflows/`): `ci.yml` gates every push and PR (`npm audit`, lint, `prettier --check`, typecheck, unit tests with a coverage gate, build, e2e, Lighthouse budgets) and deploys from `main` alone, then runs the `@smoke` tests against the live site; `live.yml`, `safari.yml`, `flaky.yml` and `mutation.yml` run on a schedule or by hand. Workflow by workflow: `.claude/rules/ci-and-release.md`.
+- **GitHub Actions** (`.github/workflows/`): `ci.yml` gates every push and PR (`npm audit`, lint, `prettier --check`, typecheck, unit tests with a coverage gate, build, e2e, Lighthouse budgets) and deploys from `main` alone, then runs the `@smoke` tests against the live site; `live.yml`, `safari.yml`, `flaky.yml`, `firefox.yml` and `mutation.yml` run on a schedule or by hand. Workflow by workflow: `.claude/rules/ci-and-release.md`.
 
 ## Git workflow (mandatory)
 
@@ -49,7 +49,7 @@ npm run preview    # serve dist/ locally
 npm test           # Vitest in watch mode (npx vitest run for a single run)
 npm run test:coverage  # single Vitest run with v8 coverage and thresholds (CI runs this)
 npm run test:changed   # only the unit tests affected by the uncommitted changes (npx vitest run --changed origin/main for the whole branch)
-npm run test:e2e   # Playwright: builds, serves on :4173, runs desktop + mobile projects (SAFARI=1: the five Safari projects instead, macOS 14+ only)
+npm run test:e2e   # Playwright: builds, serves on :4173, runs desktop + mobile projects (SAFARI=1: the five Safari projects, macOS 14+ only; FIREFOX=1: desktop Firefox, CI only)
 npm run test:e2e:agent -- e2e/x.spec.ts   # one spec (or the suite): JSON into audit/run.json, a few lines from scripts/e2e-summary.ts, an HTML report left behind
 npm run test:e2e:smoke     # the @smoke tests alone, as a quick check that the page still works
 npm run test:e2e:live      # the @smoke tests against the live site (BASE_URL), no build; CI runs it after each deploy
@@ -78,13 +78,15 @@ What each part of the page is and why, is in `.claude/rules/page-design.md`. Thi
 
 ```
 src/
-  index.tsx                   # hydrates the build's copy on a light visit with no case study open, else renders anew (flushSync)
-  entry-server.tsx            # render(): the page as HTML + CSS, with the head's preloads and JSON-LD, in Node (its test needs no browser)
+  index.tsx                   # passes the address's path to App; hydrates the build's copy on a light visit with no case study open, else renders anew (flushSync)
+  entry-server.tsx            # render(path): a page as HTML + CSS, with the head's preloads, JSON-LD and (off the homepage) its own head, in Node; sitePaths (its test needs no browser)
   styled.d.ts                 # DefaultTheme = typeof themeLight
   core/
+    routes.ts                 # the whole site's addresses: referencesPath, sitePaths (the build's, the sitemap's too) and routeFor(pathname) -> home | references | this-site (an address with no page of its own, /this-site/ included, is the homepage)
+    head.ts                   # PageHead (title, description, url) and absolute(): the shape every page but the homepage fills for its own head
     store.ts                  # createAppStore(preloadedState) (theme, projectView); saveThemeChoice saves only a theme the visitor chose
     hooks.ts                  # useAppDispatch, useAppSelector (use these, not the plain hooks)
-    App/                      # ThemeProvider, Normalize, GlobalStyle, theme.ts (palette + themes), contentColumn.ts (width and gutters)
+    App/                      # ThemeProvider, Normalize, GlobalStyle, theme.ts (palette + themes), contentColumn.ts (width and gutters); draws the homepage, the references or a strategy page by the path (routeFor)
     ErrorBoundary/            # keeps the email address and the links on screen if a render throws
   common/
     themeSlice.ts             # starts light; loadThemeState (the saved choice, else the OS); toggleTheme(osIsDark) drops the choice when back on the OS theme; systemThemeChanged
@@ -102,31 +104,40 @@ src/
     howIUseAIData.ts          # CONTENT: the "How I use AI" big line and its pairs
     skillsData.ts             # CONTENT: testing, automation and programming skills, tools, languages
     experienceData.ts         # CONTENT: jobs, education (the "Learning" column in Skills)
-    recommendationsData.ts    # CONTENT: the LinkedIn recommendations, word for word
+    recommendationsData.ts    # CONTENT: the nine references word for word, the page's heading and its lead (who wrote them)
     email.ts                  # CONTENT: the contact address
     structuredData.ts         # JSON-LD (WebSite + ProfilePage/Person) from profile, skills and githubUserName
     MainHeader/sizes.ts       # the headline's size, its one-line width and the photo's height, as CSS expressions from the band's width, so they stay in balance
-    TopBar/, MainHeader/ (incl. Portrait/), Experience/, Skills/, Recommendations/, Footer/
+    TopBar/, MainHeader/ (incl. Portrait/), Experience/, Skills/, Recommendations/, Footer/   # TopBar: two groups since 2026-12-13, the four links that scroll the homepage, then References, a page of its own, and "Test strategy" (named "This site" until later that day), a button that leads nowhere and opens the five strategy pages when the pointer reaches it, on a click and from the keyboard, under a quiet "This site" caption (in the phone menu they stand open under the label and that caption). Recommendations is drawn on /references/ alone
     BackToTop/                # a round link to the top, fixed on the right; its ring fills with the scroll (progress.ts holds the sums)
     HowITest/, HowIUseAI/     # HowITest: the story, then four pipeline stages as an accordion (a row with one open on desktops, a closed column below); HowIUseAI reuses its title's styles
     Section/, ButtonLink/     # shared primitives (Section also has BandSection, SectionLabel, sectionOpening, BigLine, Card, Chip, Chips, SectionIntro)
-    Wave/                     # the wave edges (under the hero, How I use AI and Experience, over the footer): one swell (the hero's turned, wave-hero.svg, carrying the hero's grid), its places and colours in styled.ts
+    Wave/                     # the three wave edges (under the hero, under How I use AI into Experience, over the footer; Experience's into Skills went on 2026-12-13): one swell (the hero's turned, wave-hero.svg, carrying the hero's grid), its places and colours in styled.ts; the footer's rises from the page's own colour on every page
     Footer/SocialIcons/social.ts  # CONTENT: the GitHub and LinkedIn links
-    Portfolio/
+    Portfolio/                # the "This site" section: off the site since 2026-12-13, when the user had the strategy's hub, which had held it since that morning, removed. Nothing renders it; it waits here, with its tests, for the next project
       githubUserName.ts       # CONTENT: the GitHub user and profile URL
       projectsData.ts         # CONTENT: the projects, each case study's story and its developer and tester lenses
       pipelineData.ts         # CONTENT: this site's CI checks, shown in its own tester lens
       projectViewSlice.ts     # the open case study and the side to scroll to, read from #case-study-<repo>[-tester|-developer]
       Projects/, ProjectCard/, CaseStudy/, Story/, Pipeline/, FlowDiagram/
       Screens/                # the running app on the featured card: desktop + phone screenshots in the page's theme (screenshots/ holds the files)
+  features/Page/              # styled.ts: the shell every page but the homepage wears (the opening band with the hero's grid and wave, Eyebrow, Title, Lead, Body)
+  features/References/        # /references/: the nine references on a page of their own since 2026-12-13, in that shell, with Homepage/Recommendations in its body
+    head.ts                   # its title, description, address and JSON-LD (WebPage + BreadcrumbList)
+  features/ThisSite/          # the test strategy's pages under /this-site/: real HTML files, plain links between them, no client-side router
+    pagesData.ts              # CONTENT: the strategy's name and review date, and the five pages (risks, levels, framework, pipeline, results), their parts and tables; the strategy's one home
+    routes.ts                 # pagePath, pageNumber (the strategy's own; the site's routing is core/routes.ts)
+    head.ts                   # each page's title, description and address, and its JSON-LD (WebPage + BreadcrumbList)
+    index.tsx                 # a page: the homepage's TopBar (onHomepage false: its links lead back), an opening band, the list of pages beside its parts, the footer
+    Blocks/                   # a part's paragraphs, lists and tables (stacked on phones)
 scripts/
   prerender.ts                # after vite build: writes the page, its CSS, the JSON-LD and the content security policy into dist/index.html
   e2e-summary.ts              # a Playwright JSON report in a few lines; exits 1 if anything failed
 e2e/
-  fixtures.ts                 # `test` with the `homePage` page object, failing if the page calls api.github.com (the projects must stay static)
-  pages/                      # Page Object Model: HomePage, made of one object per part of the page; locators and actions, never assertions
+  fixtures.ts                 # `test` with the `homePage`, `referencesPage` and `thisSitePage` page objects, failing if the page calls api.github.com (the projects must stay static)
+  pages/                      # Page Object Model: HomePage, made of one object per part of the page, ReferencesPage for /references/ and ThisSitePage for /this-site/; locators and actions, never assertions
   data/colours.ts             # the palette's colours as the browser reports them, written out (never imported from src)
-  *.spec.ts                   # one per part of the page, plus layout, theme, fonts, accessibility, seo, prerender, startup and security
+  *.spec.ts                   # one per part of the page, plus layout, theme, fonts, accessibility, seo, prerender, startup, security, references and this-site (the pages of their own)
 ```
 
 ## Conventions (follow these)
@@ -136,7 +147,7 @@ e2e/
 - **Selectors:** each slice defines a private `selectXState` and exports `selectX` helpers built on it.
 - **Types:** strict TypeScript, no `any`. Type props with an interface next to the component. Unused function arguments are prefixed with `_`.
 - **Theme tokens only:** never hard-code colours or breakpoints.
-  - Use `theme.colors.*` (including `brand`, `featured`, `ai`, `dev`, `qa`, `primary` / `primaryHover` / `onPrimary`, `heroBand`, `terminal`), `theme.breakpoints.mobileMax | tabletVerticalMax | tabletHorizontalMax`, `theme.boxShadow` ("none": the design is flat, and only the filled header, `brand.barShadow`, the back-to-top button, `brand.pillShadow`, and How I test's four stages, `story.raise` / `story.raiseHigh`, have a shadow), `theme.borderRadius` (24px: cards, panels, the photo), `theme.borderRadiusSmall` (8px: buttons, links, marked words), `theme.fontBody` and `theme.fontDisplay` (both Poppins; h1–h4 take `fontDisplay` and semibold globally) and `theme.fontMono` (the system's monospace, no web font: the CI terminal).
+  - Use `theme.colors.*` (including `brand`, `featured`, `ai`, `dev`, `qa`, `primary` / `primaryHover` / `onPrimary`, `heroBand`, `terminal`), `theme.breakpoints.mobileMax | tabletVerticalMax | tabletHorizontalMax`, `theme.boxShadow` ("none": the design is flat, and only the filled header, `brand.barShadow`, the back-to-top button, `brand.pillShadow`, and How I test's four stages and the reference cards, `story.raise` / `story.raiseHigh`, have a shadow), `theme.borderRadius` (24px: cards, panels, the photo), `theme.borderRadiusSmall` (8px: buttons, links, marked words), `theme.fontBody` and `theme.fontDisplay` (both Poppins; h1–h4 take `fontDisplay` and semibold globally) and `theme.fontMono` (the system's monospace, no web font: the CI terminal).
   - Two colours (Plum Noir + Wasabi, since 2026-11-30): Plum Noir is the neutral base, Wasabi the **one accent** for links, buttons, the call to action, ticks, marked words and testing (`primary`, `brand.pop`, `brand.highlight`, `story.tick`, `quoteMark.text` and `qa.*` are one colour per theme; `theme.test.ts` checks it). The light theme takes the accent as an olive (`#4D6B14`, white on it), since Wasabi cannot be read on a light page; the footer, Plum Noir in both themes and the light theme's one dark block, takes Wasabi (`#D9E436`, the dark page's `#22161D` on it), since the olive cannot be read on Plum Noir. Every other section of the light theme is light (since 2026-12-08): How I use AI on a pale Wasabi (`aiBand`, `colors.ai`) and the featured project card on the bands' plum (`colors.featured`), both with the olive. Code (`dev`) is the ink. `brand` is one set per theme (`brandLight`, `brandDark`); `brand.photo` is the muted plum of the photo's panel, the menu button and the arrows in How I test. Don't bring back a second accent colour.
   - To add a colour, put it in `colorNames` in `theme.ts` and add the key to **both** themes. `themeDark` is typed as `typeof themeLight`, so a missing key is a type error.
   - Text colours must pass WCAG AA (4.5:1). The axe e2e test enforces this.
@@ -144,7 +155,7 @@ e2e/
 - Media queries follow this pattern: `@media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) { ... }`. The site is desktop-first.
 - **SVGs** that need colouring are imported as components with `import XIcon from "./x.svg?react"` and styled through `currentColor`. Decorative images use a plain URL import with `<img src>`.
 - **styled-components props** that only drive styling must be transient (`$moveToRight`).
-- **Content changes** (profile, skills, experience, projects, quality, email, socials) go into the data files marked CONTENT above, not into JSX.
+- **Content changes** (profile, skills, experience, projects, quality, email, socials, the test strategy) go into the data files marked CONTENT above, not into JSX.
 - **No request at runtime:** the projects are static data; the site used to call the GitHub API and showed recruiters an error box. Don't reintroduce one — the e2e fixture fails if the page calls `api.github.com`.
 - **British English** for every word a visitor or README reader sees: "personalised", "colour", "behaviour", "practise" (verb) / "practice" (noun), "organisation". Code identifiers and CSS stay as they are (`color`, `behavior: "instant"`).
 - External links: `target="_blank" rel="noreferrer"`, and every one of them says so to a screen reader, since `target="_blank"` is silent: `withNewTab()` from `src/common/newTab.ts` appends "(opens in a new tab)" to the link's `aria-label`, after the words it shows on screen (so Label in Name still holds). A label, not hidden words inside the link, because a hidden span's text joins the link's own without a space in jsdom and with one in a browser. Where the words are also on screen they live in one constant (`badgeLabel`, `tileDemoLabel`). The e2e `accessibility` spec fails on any external link whose name lacks the phrase. Decorative images: `alt=""`.
@@ -159,10 +170,10 @@ e2e/
 
 - `npm run typecheck`, `npm run lint`, `npm run test:coverage`, `npm run build` and `npm run test:e2e` all pass with no new warnings.
 - Check in the browser in **both light and dark mode** at mobile (≤767px), tablet (≤991px / ≤1199px) and desktop widths.
-- Search: `dist/index.html` holds the whole page, and the e2e `seo` and `prerender` specs pass.
-- Projects: the case study, tiles and "Other projects" render at once, with no request to `api.github.com`. The case study opens from the keyboard and its decisions table stacks into cards on mobile.
+- Search: `dist/index.html`, `dist/references/index.html` and each `dist/this-site/**/index.html` hold the whole page (all nine references in full among them), `public/sitemap.xml` lists every address in `sitePaths`, and the e2e `seo`, `prerender`, `references` and `this-site` specs pass.
+- The top bar's "This site" opens the five strategy pages as the pointer reaches it, on a click and from the keyboard, closes on Escape, on a click outside and on a chosen page, and stands open under a plain label in the phone menu; `/this-site/` itself sends a visitor to the first page. Projects, the case study and `api.github.com` are off the site since 2026-12-13 (`/#projects` and `/#case-study-homepage*` land on the homepage at the top), so the fixture's guard against that request now watches a page that makes none.
 - `npm run build && npm run test:lighthouse` passes the budgets, and `npm audit --omit=dev --audit-level=high` is clean.
-- The theme follows the OS on a first visit and when the OS theme changes, and a chosen theme survives a page reload and wins over the OS.
+- The theme follows the OS on a first visit and when the OS theme changes, and a chosen theme survives a page reload and wins over the OS. The change itself shows no edges: watch a page whose sections and page colour meet (the homepage, or `/references/` with its cards on the page's own colour) while the circle opens.
 
 ## Running the e2e tests
 
@@ -183,16 +194,16 @@ What is forbidden in a test, the conventions and the audit are in `.claude/rules
 
 Each file below loads only when it is needed, which is why this one stays short.
 
-| File                                 | Holds                                                                                            | Loads when                                                                                            |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| `.claude/rules/page-design.md`       | the page part by part, colour roles, bands, decorations, rhythm, fonts, icons                    | you touch `src/features/Homepage/**`, `src/core/App/**`, `src/common/**` or `index.html`              |
-| `.claude/rules/no-ai-boilerplate.md` | what reads as AI-made (badges, stripes, chips, stock words) and was dropped                      | you touch `src/features/Homepage/**`, `src/core/App/**`, `src/common/**`, `index.html` or `README.md` |
-| `.claude/rules/e2e-tests.md`         | the suite's conventions, what is forbidden, the audit                                            | you touch `e2e/**` or `playwright.config.ts`                                                          |
-| `.claude/rules/ci-and-release.md`    | the six workflows and what each gates                                                            | you touch `.github/**`                                                                                |
-| `.claude/rules/prerender.md`         | the static copy, the head, the structured data, the content security policy                      | you touch `scripts/**`, `src/entry-server.tsx` or `index.html`                                        |
-| `docs/open-items.md`                 | the to-do list in priority order                                                                 | you ask what is left to do                                                                            |
-| `docs/test-strategy.md`              | the public test strategy: risks, traceability, levels, exit criteria, AI controls, dated results | the testing changes, or someone new reads the repository                                              |
-| `docs/e2e-workflow.md`               | how the suite is run and audited, for a reader new to it                                         | someone new reads the repository                                                                      |
-| `/fix-issue <n>`                     | the flow for a bug reported as a GitHub issue                                                    | you invoke it                                                                                         |
+| File                                 | Holds                                                                                                                                                                       | Loads when                                                                                            |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `.claude/rules/page-design.md`       | the page part by part, colour roles, bands, decorations, rhythm, fonts, icons                                                                                               | you touch `src/features/Homepage/**`, `src/core/App/**`, `src/common/**` or `index.html`              |
+| `.claude/rules/no-ai-boilerplate.md` | what reads as AI-made (badges, stripes, chips, stock words) and was dropped                                                                                                 | you touch `src/features/Homepage/**`, `src/core/App/**`, `src/common/**`, `index.html` or `README.md` |
+| `.claude/rules/e2e-tests.md`         | the suite's conventions, what is forbidden, the audit                                                                                                                       | you touch `e2e/**` or `playwright.config.ts`                                                          |
+| `.claude/rules/ci-and-release.md`    | the six workflows and what each gates                                                                                                                                       | you touch `.github/**`                                                                                |
+| `.claude/rules/prerender.md`         | the static copy, the head, the structured data, the content security policy                                                                                                 | you touch `scripts/**`, `src/entry-server.tsx` or `index.html`                                        |
+| `docs/open-items.md`                 | the to-do list in priority order                                                                                                                                            | you ask what is left to do                                                                            |
+| `src/features/ThisSite/pagesData.ts` | the public test strategy, as the site's /this-site/ pages: risks, traceability, levels, framework, gates, AI controls, dated results (`docs/test-strategy.md` points there) | the testing changes, or someone new reads the repository                                              |
+| `docs/e2e-workflow.md`               | how the suite is run and audited, for a reader new to it                                                                                                                    | someone new reads the repository                                                                      |
+| `/fix-issue <n>`                     | the flow for a bug reported as a GitHub issue                                                                                                                               | you invoke it                                                                                         |
 
 A path rule loads on a Read, Write or Edit of a matching file, and on `cat`, `head` or `sed -n` of a single one — **not** on an edit made through a script. So when a change touches the page, the suite, CI or the build and you have not read a matching file, open the rule yourself first.
