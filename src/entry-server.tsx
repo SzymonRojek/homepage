@@ -5,15 +5,27 @@ import { ServerStyleSheet } from "styled-components";
 import { App } from "./core/App";
 import { createAppStore } from "./core/store";
 import { structuredDataJson } from "./features/Homepage/structuredData";
+import { headFor, pageStructuredData } from "./features/ThisSite/head";
+import {
+  referencesHead,
+  referencesStructuredData,
+} from "./features/References/head";
+import { routeFor, sitePaths } from "./core/routes";
 
-// The page as static HTML and CSS, for the copy the build writes into
+// Every address the build writes a page for (scripts/prerender.ts).
+export { sitePaths };
+
+// A page as static HTML and CSS, for the copy the build writes into its
 // index.html (scripts/prerender.ts): light, with every case study closed.
-// Its structured data for search engines comes along for the <head>.
+// Its structured data for search engines comes along for the <head>, and
+// for a page other than the homepage its own title, description and
+// address (null for the homepage, which keeps index.html's).
 // The browser takes this copy over as it is (src/index.tsx), so the tree here
 // must match the one there. It runs in Node, so no module may touch window,
 // document or localStorage on import or while rendering; effects are fine,
 // they never run here.
-export const render = () => {
+export const render = (path = "/") => {
+  const route = routeFor(path);
   const sheet = new ServerStyleSheet();
 
   try {
@@ -21,7 +33,7 @@ export const render = () => {
       sheet.collectStyles(
         <StrictMode>
           <Provider store={createAppStore()}>
-            <App />
+            <App path={path} />
           </Provider>
         </StrictMode>,
       ),
@@ -40,7 +52,22 @@ export const render = () => {
       .replace(/data-styled\.g\d+\[id="[^"]*"\]\{content:"[^"]*"\}/g, "")
       .replace(/\/\*!sc\*\//g, "");
 
-    return { html, preloads, css, jsonLd: structuredDataJson() };
+    // The homepage keeps index.html's own head and the site's structured
+    // data; every other page brings its own, from its own feature.
+    const page =
+      route.page === "home"
+        ? null
+        : route.page === "references"
+          ? { head: referencesHead(), data: referencesStructuredData() }
+          : { head: headFor(route), data: pageStructuredData(route) };
+
+    return {
+      html,
+      preloads,
+      css,
+      jsonLd: structuredDataJson(page?.data),
+      head: page?.head ?? null,
+    };
   } finally {
     sheet.seal();
   }

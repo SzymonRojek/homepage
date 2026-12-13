@@ -25,19 +25,19 @@ export const Section = styled.section`
 
 const bands = {
   card: "cardBand",
-  quote: "quoteBand",
   story: "storyBand",
   ai: "aiBand",
 } as const;
 
 // A section on a full-width band of its own colour, so each section reads as
 // its own block instead of one long scroll. It breaks out of the content
-// column, and its content keeps the page's edge. "card" is Experience and
-// "quote" References (lavender; one step up from the page in the dark
-// theme), "story" is "How I test" (the page's own colour) and "ai" "How I
-// use AI" (the brand blue; the dark blue in the dark theme): see the band
-// colours in theme.ts. Bands that follow one another meet edge to edge,
-// with no page colour between them.
+// column, and its content keeps the page's edge. "card" is Experience,
+// "story" is "How I test" (the page's own colour) and "ai" "How I use AI"
+// (a pale Wasabi; a plum a step up from the page in the dark theme): see
+// the band colours in theme.ts. A "quote" band carried References until
+// 2026-12-13, when the nine took a page of their own and the user had the
+// band off it (`quoteBand` went with it). Bands that follow one another
+// meet edge to edge, with no page colour between them.
 export const BandSection = styled(Section).attrs({
   className: "section-band",
 })<{

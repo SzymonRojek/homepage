@@ -1,6 +1,9 @@
 ---
 paths:
   - "src/features/Homepage/**"
+  - "src/features/ThisSite/**"
+  - "src/features/References/**"
+  - "src/features/Page/**"
   - "src/core/App/**"
   - "src/common/**"
   - "index.html"
@@ -15,7 +18,7 @@ The page has to read as one person's work, not as a template: the recruiters it 
 
 - **Nothing that only fills space:** no badges or pills over headings (a "Shift-left approach" badge on a callout, built and dropped on 2026-11-30), no topic tags on cards (small tags over the References cards were dropped as "the clearest mark of a template", and four cards with topic labels "read as made by AI"), no status dots (an "available" dot in the hero "read as a template").
 - **No stock layouts:** no callout card with a coloured stripe down one side, no row of equal feature cards with an icon on top, no card tinted per item (four tinted cards in Skills: dropped for "uneven heights, template look"), no pastel band per section (dropped: "they read as a template").
-- **Flat:** no gradients (one exception, the shaded face of How I test's four raised stages, at the user's word), glows, gradient text, frosted glass or drop shadows (`theme.boxShadow` is "none"; the few shadows on the page, the header's, the back-to-top button's and the soft relief of How I test's four stages, which the user asked for, are listed in `page-design.md`; don't add more).
+- **Flat:** no gradients (one exception, the shaded face of How I test's four raised stages, at the user's word), glows, gradient text, frosted glass or drop shadows (`theme.boxShadow` is "none"; the few shadows on the page, the header's, the back-to-top button's, the soft relief of How I test's four stages and the same relief on the reference cards, which the user asked for after their band went on 2026-12-13, are listed in `page-design.md`; don't add more).
 - **No emoji or stock icons** as bullets or beside headings, and no illustration of the obvious: a bug icon is the QA portfolio cliché, and even the faint bug watermark in How I test went on 2026-12-01. One exception, at the user's word on 2026-12-02 against the agent's advice: a small drawing on each of How I test's four stages, drawn from a table's own parts; it is not a pattern to repeat.
 - **No repeated mark on every item:** the same icon, tick or bullet glyph in front of every line reads as decoration, not content. How I test's twelve ticks on accent discs went on 2026-12-01 for plain lines parted by hairlines.
 - **Words stay words:** no chips or pills for things that are only text, unless the user asks. Chips live in the rows under Skills, and since 2026-12-01 as monospace tool labels in How I test's panel, both at the user's word; don't spread them further.
@@ -28,6 +31,7 @@ The page has to read as one person's work, not as a template: the recruiters it 
 - **Plain, specific, in the user's voice:** what was done, with what, and what it found. No claim the user hasn't confirmed (a skill, a method, a result): ask instead, as with "boundary" and "exploratory" on 2026-12-01.
 - **None of the stock vocabulary:** "passionate", "leverage", "seamless", "robust", "cutting-edge", "results-driven", "detail-oriented", "dive into", "unlock", "elevate", "empower", "journey", "in today's fast-paced world", "I'm excited to".
 - **Headings:** no label, colon and subtitle ("Beyond the obvious bugs: catching defects before data even exists" was built and dropped), no Title Case, no full stop on a big heading.
+- **No empty sentences** (the user, 2026-12-13, of the strategy pages: "no so-called empty sentences, writing for the sake of writing"). Every sentence has to carry a fact the reader does not have yet. The kinds that went: a lead that restates the heading or the table's own columns ("Each risk to the tests that cover it"), a clause explaining why a rule is a rule where the rule is stated once already ("so none depends on anyone remembering it"), a closing paragraph that sums the part up, examples that repeat the rows of the table beneath them, and any fact stated on a second page – a number, a floor or a schedule belongs to one place (`pagesData.test.ts` holds that for the measured ones). The site's written pages are read as one document: before adding a sentence, find where the fact already lives. This binds the strategy pages most, since they are the one body of text on the site that an agent wrote rather than the user.
 - **No padding:** no lists of three for rhythm's sake, no "Why it matters" block (removed from How I test on purpose), no closing line that sums up the section, no tag or label that repeats a sentence beside it. Each fact lives in one place.
 - **No "not just X, but Y"** or "it's not about X, it's about Y" in copy you write. The How I test story says "I don't just test the migrated data – I test the logic that moves it" in the user's own words: the user's words stay as written.
 - **British spelling and punctuation:** a spaced en dash ( – ), never an unspaced em dash (—).

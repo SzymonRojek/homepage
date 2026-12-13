@@ -15,13 +15,12 @@ export const TRANSPARENT = "rgba(0, 0, 0, 0)";
 // The light theme.
 // The page: an off-white with the faintest plum in it (#FAF9FA).
 export const PAGE = "rgb(250, 249, 250)";
-// The light bands (the hero, Experience, References) and the featured card
-// (#EDE6EA).
+// The light bands (the hero, Experience) and the featured card (#EDE6EA).
 export const SURFACE = "rgb(237, 230, 234)";
 // How I use AI's band: a pale Wasabi (#EAF0C2).
 export const WASABI_MIST = "rgb(234, 240, 194)";
-// Plum Noir: the headings, the text, and the footer in both themes
-// (#1E1218).
+// Plum Noir: the headings and the text (#1E1218). It was the footer's own
+// colour in both themes until 2026-12-13 as well; see FOOTER.
 export const PLUM_NOIR = "rgb(30, 18, 24)";
 // Secondary text, the photo's panel and the menu button (#574850).
 export const INK_MUTED = "rgb(87, 72, 80)";
@@ -35,6 +34,10 @@ export const WASABI = "rgb(217, 228, 54)";
 export const NIGHT = "rgb(34, 22, 29)";
 // The dark bands (#30232B).
 export const NIGHT_BAND = "rgb(48, 35, 43)";
+// The footer, the same in both themes: the dark bands' plum, so the dark
+// page's wave into it shows (#30232B, since 2026-12-13; Plum Noir until
+// then, which the dark page was 1.04:1 from).
+export const FOOTER = "rgb(48, 35, 43)";
 // The dark cards, the raised top bar and the featured card (#3F2F39).
 export const NIGHT_CARD = "rgb(63, 47, 57)";
 // How I use AI's band in the dark theme (#3A2933).

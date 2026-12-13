@@ -35,37 +35,41 @@ test("the built page carries a policy, with a hash for every inline script", asy
   // Scripts are allowed by hash alone: no 'unsafe-inline', no 'unsafe-eval'.
   expect(content).not.toContain("script-src 'self' 'unsafe");
   expect(content).not.toContain("'unsafe-eval'");
-  // The live CI badge is the page's one external image, and it is allowed by
-  // its own directory, never a whole origin or a wildcard.
-  expect(content).toContain(
-    "img-src 'self' https://github.com/SzymonRojek/homepage/actions/workflows/",
-  );
+  // Nothing outside the site is loaded any more: the live CI badge was the
+  // one external image, in the case study, which left the site with the hub
+  // on 2026-12-13. The prerender still reads external images off each page
+  // and allows each by its own directory, never a whole origin, so a badge
+  // that comes back is allowed by that one directory alone.
+  expect(content).toContain("img-src 'self'");
+  expect(content).not.toContain("img-src 'self' http");
   expect(content).not.toContain("*");
 
   const hashes = content.match(/'sha256-[A-Za-z0-9+/=]+'/g) ?? [];
   expect(hashes).toHaveLength(await homePage.head.inlineScripts.count());
 });
 
+// Every page of the site carries a policy of its own, with its own hashes,
+// so both the homepage and a strategy page are walked.
 test("nothing the page does breaks its own policy", async ({
   page,
   homePage,
+  thisSitePage,
 }) => {
   const refusals = await watchRefusals(page);
 
   await homePage.goto();
-  await expect(homePage.projects.cards).toBeVisible();
+  await expect(homePage.hero.heading).toBeVisible();
 
   // The dark theme's styles are written in as the page renders again.
   await homePage.footer.themeSwitch.click();
+  expect(await refusals()).toEqual([]);
 
-  // A case study and its technical details hold most of the page's styles.
-  const caseStudy = await homePage.projects.openCaseStudy(
-    "This website: a live site with its own test framework",
-  );
-  await caseStudy.getByText("Technical details").click();
-  await expect(
-    caseStudy.getByRole("button", { name: "Close the technical details" }),
-  ).toBeVisible();
+  // The watcher's array is the page's own, so a fresh one starts here. The
+  // strategy's pages carry their own policy, with the hashes of their own
+  // inline scripts; the hub and its case study stood here until 2026-12-13.
+  await thisSitePage.goto("/this-site/framework/");
+  await expect(thisSitePage.heading).toBeVisible();
+  await thisSitePage.footer.themeSwitch.click();
 
   expect(await refusals()).toEqual([]);
 });

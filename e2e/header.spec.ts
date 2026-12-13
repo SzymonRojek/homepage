@@ -108,14 +108,15 @@ test.describe("Header and footer", () => {
     );
   });
 
+  // "This site" and References both left the homepage on 2026-12-13, for
+  // the strategy hub and for /references/, so four sections stand between
+  // the hero and the footer.
   test("shows the main sections in recruiter order", async ({ homePage }) => {
     await expect(homePage.main.getByRole("heading", { level: 2 })).toHaveText([
       "How I test",
       "How I use AI",
-      "This site",
       "Experience",
       "Skills & learning",
-      "References",
     ]);
     // Names for screen readers, search engines and the top bar's links, not
     // labels on screen: each is clipped to a single pixel, with no number in
@@ -135,7 +136,7 @@ test.describe("Header and footer", () => {
           }),
         ),
     ).toEqual(
-      Array.from({ length: 6 }, () => ({
+      Array.from({ length: 4 }, () => ({
         width: 1,
         height: 1,
         clip: "inset(50%)",

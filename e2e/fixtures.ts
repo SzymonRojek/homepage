@@ -1,8 +1,15 @@
 import { test as base, type Locator, type Page } from "@playwright/test";
 import { HomePage } from "./pages/HomePage";
+import { ReferencesPage } from "./pages/ReferencesPage";
+import { ThisSitePage } from "./pages/ThisSitePage";
 
-export const test = base.extend<{ homePage: HomePage; noGithubApi: void }>({
-  // The page object for the one page there is. It does not open the page:
+export const test = base.extend<{
+  homePage: HomePage;
+  referencesPage: ReferencesPage;
+  thisSitePage: ThisSitePage;
+  noGithubApi: void;
+}>({
+  // The page object for the homepage. It does not open the page:
   // a test sets what the visit starts from (the colour scheme, storage, a
   // script) before it calls homePage.goto().
   // In the array form, as noGithubApi is: a fixture function named
@@ -10,6 +17,22 @@ export const test = base.extend<{ homePage: HomePage; noGithubApi: void }>({
   homePage: [
     async ({ page }, use) => {
       await use(new HomePage(page));
+    },
+    { scope: "test" },
+  ],
+
+  // /references/, the nine references' own page since 2026-12-13.
+  referencesPage: [
+    async ({ page }, use) => {
+      await use(new ReferencesPage(page));
+    },
+    { scope: "test" },
+  ],
+
+  // The test strategy's pages under /this-site/, which goto() opens by path.
+  thisSitePage: [
+    async ({ page }, use) => {
+      await use(new ThisSitePage(page));
     },
     { scope: "test" },
   ],

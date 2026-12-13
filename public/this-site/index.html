@@ -1,0 +1,42 @@
+<!doctype html>
+<!--
+  /this-site/ is a folder, not a page: the hub that stood here from
+  2026-12-11 was removed on 2026-12-13, at the user's word, and the top
+  bar's "This site" item opens the five strategy pages instead of leading
+  anywhere itself.
+
+  This file holds nothing of its own. It is here so that the folder's
+  address, and any link to it already sent out, lands on the first page
+  rather than on GitHub Pages' 404: a meta refresh, a canonical at the page
+  it sends people to and noindex, so search engines keep the five pages and
+  not this. No script, and a policy that allows nothing to be loaded.
+-->
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, follow" />
+    <meta http-equiv="refresh" content="0; url=/this-site/risks/" />
+    <link rel="canonical" href="https://szymonrojek.com/this-site/risks/" />
+    <title>How this site is tested | Szymon Rojek</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 48px 16px;
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+        font-size: 18px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <p><a href="/this-site/risks/">How this site is tested</a></p>
+  </body>
+</html>

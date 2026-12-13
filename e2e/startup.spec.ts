@@ -72,7 +72,8 @@ test("works from an address that cannot be decoded", async ({
   // Valid escaping, but not valid UTF-8: decodeURIComponent throws on it.
   await homePage.goto("./#%E0%A4");
 
-  await expect(homePage.projects.cards).toBeVisible();
+  // The hero's headline, the page's first line, proves the app drew it.
+  await expect(homePage.hero.heading).toBeVisible();
   await expectAliveAndWell(homePage);
   expect(errors).toEqual([]);
 });

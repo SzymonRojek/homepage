@@ -12,8 +12,9 @@ import {
 } from "./styled";
 
 // A CI run drawn as a terminal: the checks every change must pass.
-// Each link's words live once: in the link itself (or the badge's alt text)
-// and in the aria-label that adds the new-tab warning.
+// Each external link's words live once: in the link itself (or the badge's
+// alt text) and in the aria-label that adds the new-tab warning. The test
+// strategy is a page of this site, so it opens in the same tab.
 const badgeLabel = "CI status";
 const testsLabel = "See the end-to-end tests";
 const strategyLabel = "Read the test strategy";
@@ -65,14 +66,7 @@ export const Pipeline = ({
       >
         {testsLabel}
       </Link>
-      <Link
-        href={strategyURL}
-        aria-label={withNewTab(strategyLabel)}
-        target="_blank"
-        rel="noreferrer"
-      >
-        {strategyLabel}
-      </Link>
+      <Link href={strategyURL}>{strategyLabel}</Link>
     </Footer>
   </div>
 );

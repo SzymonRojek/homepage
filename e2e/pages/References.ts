@@ -1,32 +1,24 @@
 import type { Locator, Page } from "@playwright/test";
 
-// References: the LinkedIn recommendations, a few at first and the rest
-// behind "Show all references".
+// The references: all nine of them, each with one or two of the writer's
+// sentences and a button for the whole text. Its own page since
+// 2026-12-13 (ReferencesPage), where the page's h1 carries the big line
+// that used to open the section; until then it was the homepage's last
+// section, with three cards and the other six behind "Show all
+// references".
 export class References {
   readonly root: Locator;
-  // The section's big line, its title on screen.
-  readonly title: Locator;
-  // The title's marked words.
-  readonly titleMark: Locator;
   // The list that holds the cards.
   readonly list: Locator;
-  // The cards a visitor can see: getByRole leaves out the hidden ones.
+  // The nine cards.
   readonly quotes: Locator;
-  readonly showAll: Locator;
 
   constructor(page: Page) {
     this.root = page.getByRole("region", { name: "References" });
-    this.title = this.root.getByText("Nine colleagues, in their own words", {
-      exact: true,
-    });
-    this.titleMark = this.title.locator("mark");
     this.list = page.getByRole("list", {
       name: "Recommendations from colleagues",
     });
     this.quotes = this.list.getByRole("listitem");
-    this.showAll = this.root.getByRole("button", {
-      name: /^Show (all|fewer) references$/,
-    });
   }
 
   card(name: string) {

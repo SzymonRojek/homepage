@@ -7,7 +7,7 @@ import themeReducer from "../../../common/themeSlice";
 import { themeLight } from "../../../core/App/theme";
 import { TopBar } from ".";
 
-const renderTopBar = () =>
+const renderTopBar = (onHomepage?: boolean) =>
   render(
     <Provider
       store={configureStore({
@@ -16,7 +16,7 @@ const renderTopBar = () =>
       })}
     >
       <ThemeProvider theme={themeLight}>
-        <TopBar />
+        <TopBar onHomepage={onHomepage} />
       </ThemeProvider>
     </Provider>,
   );
@@ -24,7 +24,13 @@ const renderTopBar = () =>
 // The menu button is hidden on wide screens, which is all jsdom can see, and
 // a hidden element has no accessible name; it is found by its aria-label.
 describe("TopBar", () => {
-  it("links to every main section in page order, then “Let’s talk”", () => {
+  // Two groups since 2026-12-13, at the user's word: the four links that
+  // scroll within the homepage, then References, a page of its own, and
+  // "Test strategy", which leads nowhere itself and opens the five strategy
+  // pages (the hub it linked to went the same day; it was named "This site"
+  // until later that day, when the user asked for the pages' own term, with
+  // the site named in a caption under it).
+  it("links to the four sections, then References, then “Let’s talk”", () => {
     renderTopBar();
 
     const links = within(
@@ -33,7 +39,6 @@ describe("TopBar", () => {
     expect(links.map(({ textContent }) => textContent)).toEqual([
       "How I test",
       "AI",
-      "This site",
       "Experience",
       "Skills",
       "References",
@@ -42,12 +47,41 @@ describe("TopBar", () => {
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "#how-i-test",
       "#how-i-use-ai",
-      "#projects",
       "#experience",
       "#skills",
-      "#references",
+      // A page of its own, not a section of this one.
+      "/references/",
       "#contact",
     ]);
+    // "Test strategy" is not among them: it is the one item in the bar that
+    // opens instead of leading somewhere.
+    expect(screen.queryByRole("link", { name: "Test strategy" })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Test strategy" }),
+    ).toHaveAttribute("aria-expanded", "false");
+  });
+
+  // A hash leads back to the homepage; an address of its own is already
+  // one, so the two page links are left alone.
+  it("leads back to the homepage from a page of its own", () => {
+    renderTopBar(false);
+
+    const links = within(
+      screen.getByRole("navigation", { name: "Sections" }),
+    ).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/#how-i-test",
+      "/#how-i-use-ai",
+      "/#experience",
+      "/#skills",
+      "/references/",
+      // Every page ends on the footer, so the contact stays on the page.
+      "#contact",
+    ]);
+    expect(screen.getByRole("link", { name: "Szymon Rojek" })).toHaveAttribute(
+      "href",
+      "/",
+    );
   });
 
   it("has a way back to the top and “Let’s talk”, no theme switch", () => {
@@ -97,7 +131,11 @@ describe("TopBar", () => {
     const nav = screen.getByRole("navigation", { name: "Sections" });
     expect(nav).toHaveAttribute("id", "site-menu");
     const contact = within(nav).getByRole("link", { name: "Let’s talk" });
-    const lastSection = within(nav).getByRole("link", { name: "References" });
+    // "Test strategy", the item that opens the pages, is last since
+    // 2026-12-13.
+    const lastSection = within(nav).getByRole("button", {
+      name: "Test strategy",
+    });
     expect(
       lastSection.compareDocumentPosition(contact) &
         Node.DOCUMENT_POSITION_FOLLOWING,
@@ -134,7 +172,7 @@ describe("TopBar", () => {
     const button = screen.getByLabelText("Menu");
     fireEvent.click(button);
 
-    fireEvent.click(screen.getByRole("link", { name: "This site" }));
+    fireEvent.click(screen.getByRole("link", { name: "References" }));
 
     expect(button).toHaveAttribute("aria-expanded", "false");
   });
@@ -164,5 +202,114 @@ describe("TopBar", () => {
 
     fireEvent.pointerDown(document.body);
     expect(button).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("opens the five pages under “Test strategy”, and leads nowhere itself", () => {
+    renderTopBar();
+
+    // Closed: none of the pages is in the way of the section links.
+    const toggle = screen.getByRole("button", { name: "Test strategy" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveAttribute("aria-controls", "this-site-pages");
+    // The panel's list keeps the name the item had: the strategy pages'
+    // own side nav is already "Test strategy pages", and two lists of one
+    // name in a page cannot be told apart.
+    expect(screen.queryByRole("list", { name: "This site pages" })).toBeNull();
+
+    fireEvent.click(toggle);
+
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const panel = screen.getByRole("list", { name: "This site pages" });
+    const links = within(panel).getAllByRole("link");
+    // The five pages, as plain links. "The case study" stood first, above
+    // a hairline, and each title carried its number, until 2026-12-13: the
+    // user had both taken out, and then the hub page itself, so these are
+    // the whole of the menu.
+    expect(links.map(({ textContent }) => textContent)).toEqual([
+      "Risk analysis",
+      "Test levels",
+      "Automation framework",
+      "Quality gates",
+      "Test effectiveness",
+    ]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/this-site/risks/",
+      "/this-site/levels/",
+      "/this-site/framework/",
+      "/this-site/pipeline/",
+      "/this-site/results/",
+    ]);
+    expect(links[0]).toHaveAccessibleName("Risk analysis");
+
+    // The caption, the one thing the label no longer says: that the
+    // strategy is this very site's. It stands over the links in the panel
+    // and, in the phone menu, under the label, so the page holds both
+    // (jsdom reads no media query, so each is in the tree here).
+    const captions = screen.getAllByText("This site");
+    expect(captions).toHaveLength(2);
+    expect(
+      captions[0].compareDocumentPosition(panel) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    // A chosen link closes the panel behind it (jsdom cannot follow a link
+    // to another page, but the handler still runs).
+    fireEvent.click(links[0]);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  // The user's ask on 2026-12-13: the pages open as the pointer reaches the
+  // item, and he picks one. A mouse alone, since on a touch screen the tap
+  // is a click, which toggles it.
+  it("opens the pages when a mouse reaches the item, and closes on leaving", () => {
+    renderTopBar();
+    const toggle = screen.getByRole("button", { name: "Test strategy" });
+    const item = toggle.closest("li") as HTMLElement;
+
+    fireEvent.pointerEnter(item, { pointerType: "mouse" });
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.pointerLeave(item, { pointerType: "mouse" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    // A finger on the item opens nothing: its tap is the click above.
+    fireEvent.pointerEnter(item, { pointerType: "touch" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("closes the pages panel on Escape, focus back on the item", () => {
+    renderTopBar();
+    const toggle = screen.getByRole("button", { name: "Test strategy" });
+    fireEvent.click(toggle);
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveFocus();
+  });
+
+  it("closes the pages panel on a click outside the bar", () => {
+    renderTopBar();
+    const toggle = screen.getByRole("button", { name: "Test strategy" });
+    fireEvent.click(toggle);
+
+    fireEvent.pointerDown(document.body);
+
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  // Off the homepage the section links are rewritten to "/#..." so they
+  // lead back, but the pages' own links are already addresses of their own
+  // and must stay as they are. The panel held "The case study" as a hash
+  // link, which did need rewriting, until 2026-12-13.
+  it("keeps the pages' own addresses from a page of its own", () => {
+    renderTopBar(false);
+    fireEvent.click(screen.getByRole("button", { name: "Test strategy" }));
+
+    expect(screen.getByRole("link", { name: "Risk analysis" })).toHaveAttribute(
+      "href",
+      "/this-site/risks/",
+    );
+    expect(screen.queryByRole("link", { name: "The case study" })).toBeNull();
   });
 });

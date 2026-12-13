@@ -15,6 +15,20 @@ export class TopBar {
   // "Let’s talk": the bar's button, in the navigation over the section links
   // on a desktop, the menu's last entry below that.
   readonly contactLink: Locator;
+  // "Test strategy" (wide screens), the one item in the bar that opens
+  // instead of leading somewhere since 2026-12-13, and the panel of the
+  // strategy's five pages it opens. In the phone menu the same pages are
+  // listed under a plain label instead. The panel's list keeps the name it
+  // had when the item did, "This site pages", since the strategy pages'
+  // own side nav is "Test strategy pages".
+  readonly siteToggle: Locator;
+  readonly sitePages: Locator;
+  // The quiet caption under the label, naming the site the strategy is
+  // about: over the links inside the panel on wide screens, and under the
+  // label itself in the phone menu. Both are in the page at every width, so
+  // each is found inside its own box.
+  readonly sitePagesCaption: Locator;
+  readonly siteMenuCaption: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -26,6 +40,19 @@ export class TopBar {
       name: "Let’s talk",
       exact: true,
     });
+    this.siteToggle = page.getByRole("button", { name: "Test strategy" });
+    this.sitePages = page.getByRole("list", { name: "This site pages" });
+    this.sitePagesCaption = this.sitePages
+      .locator("..")
+      .getByText("This site", { exact: true });
+    // Up to 991px the button is hidden and a plain label stands in its
+    // place, so the caption is found from whichever of the two the width
+    // shows, then its row.
+    this.siteMenuCaption = this.sections
+      .getByText("Test strategy", { exact: true })
+      .filter({ visible: true })
+      .locator("..")
+      .getByText("This site", { exact: true });
   }
 
   // A link in the navigation as it stands, the menu left as it is: hidden

@@ -16,12 +16,13 @@ test.describe("Navigation", () => {
     await homePage.goto();
   });
 
+  // "References" and "Test strategy" are not here: since 2026-12-13 they
+  // stand in the bar's second group and lead off the homepage, to pages of
+  // their own, rather than to a section of it (the tests further down).
   test("the top bar links to each section @smoke", async ({ homePage }) => {
     for (const [link, section] of [
-      ["This site", "This site"],
       ["Experience", "Experience"],
       ["Skills", "Skills & learning"],
-      ["References", "References"],
       ["How I test", "How I test"],
       ["AI", "How I use AI"],
     ]) {
@@ -47,6 +48,39 @@ test.describe("Navigation", () => {
           .toBeLessThanOrEqual(18);
       });
     }
+  });
+
+  // The bar's second group (2026-12-13): the two links that load a page of
+  // their own, parted from the four that scroll within the homepage by a
+  // wider gap and a hairline in it.
+  test("References leads to its own page, parted from the section links @desktop", async ({
+    page,
+    homePage,
+  }) => {
+    const references = homePage.topBar.link("References");
+    const gap = async (before: string, after: string) => {
+      const left = (await homePage.topBar.link(before).boundingBox())!;
+      const right = (await homePage.topBar.link(after).boundingBox())!;
+      return Math.round(right.x - (left.x + left.width));
+    };
+
+    // The hairline stands in the gap: it is drawn on the item, so it is
+    // read from the pseudo-element.
+    const parting = await references
+      .locator("..")
+      .evaluate((item) => getComputedStyle(item, "::before").width);
+    expect(parting).toBe("1px");
+    // Wider than the gap between two of the four.
+    expect(await gap("Skills", "References")).toBeGreaterThan(
+      await gap("Experience", "Skills"),
+    );
+
+    await references.click();
+
+    await expect(page).toHaveURL(/\/references\/$/);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "colleagues",
+    );
   });
 
   test("the contact button scrolls to the contact card", async ({
@@ -173,9 +207,9 @@ test.describe("Navigation", () => {
     // The links scroll smoothly, in steps that would otherwise read as
     // scrolling down and hide the bar.
     for (const [name, hash] of [
-      ["This site", "projects"],
+      ["How I test", "how-i-test"],
       ["Experience", "experience"],
-      ["References", "references"],
+      ["Skills", "skills"],
     ]) {
       await homePage.topBar.link(name).click();
       await expect(page).toHaveURL(new RegExp(`#${hash}$`));
@@ -249,11 +283,14 @@ test.describe("Navigation", () => {
     homePage,
   }) => {
     const menu = homePage.topBar.menuButton;
-    const projects = homePage.topBar.link("This site");
+    // A link to a section of this page: the test strategy's pages lead
+    // away from it since 2026-12-13, which would close the menu by leaving
+    // it.
+    const experience = homePage.topBar.link("Experience");
 
     await test.step("closed: no links, no sideways scroll", async () => {
       await expect(menu).toHaveAttribute("aria-expanded", "false");
-      await expect(projects).toBeHidden();
+      await expect(experience).toBeHidden();
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
       );
@@ -287,12 +324,12 @@ test.describe("Navigation", () => {
     await test.step("opens, then closes after a link is chosen", async () => {
       await menu.click();
       await expect(menu).toHaveAttribute("aria-expanded", "true");
-      await expect(projects).toBeVisible();
+      await expect(experience).toBeVisible();
 
-      await projects.click();
-      await expect(projects).toBeHidden();
-      // The section's big line, its first line on screen.
-      await expect(homePage.projects.title).toBeInViewport();
+      await experience.click();
+      await expect(experience).toBeHidden();
+      // The words marked in the big line the section opens on.
+      await expect(homePage.experience.marked).toBeInViewport();
     });
 
     await test.step("Escape closes it and returns focus", async () => {
@@ -310,7 +347,10 @@ test.describe("Navigation", () => {
     const nav = homePage.topBar.sections;
     const contact = homePage.topBar.contactLink;
     const first = homePage.topBar.link("How I test");
-    const last = homePage.topBar.link("References");
+    // "Test strategy" ends the row and is a button, not a link, since
+    // 2026-12-13: it opens the strategy's pages instead of leading anywhere.
+    const last = homePage.topBar.siteToggle;
+    const rowEnd = last;
 
     await expect(homePage.topBar.menuButton).toBeHidden();
     await expect(last).toBeVisible();
@@ -337,6 +377,7 @@ test.describe("Navigation", () => {
       const button = (await contact.boundingBox())!;
       const start = (await first.boundingBox())!;
       const end = (await last.boundingBox())!;
+      const row = (await rowEnd.boundingBox())!;
       return {
         barHeight: Math.round(strip.height),
         contactHeight: Math.round(button.height),
@@ -345,7 +386,7 @@ test.describe("Navigation", () => {
         contactToLinks: Math.round(end.y - (button.y + button.height)),
         linksOffOneRow: Math.round(Math.abs(end.y - start.y)),
         contactToEdge: Math.round(content - (button.x + button.width)),
-        linksToEdge: Math.round(content - (end.x + end.width)),
+        linksToEdge: Math.round(content - (row.x + row.width)),
       };
     };
     // A strip of 144px: “Let’s talk”, 50px tall, 24px over one row of links,
@@ -390,7 +431,7 @@ test.describe("Navigation", () => {
   test("a link under the pointer turns to the link colour, with no background or line @desktop", async ({
     homePage,
   }) => {
-    const link = homePage.topBar.link("This site");
+    const link = homePage.topBar.link("References");
     const look = () =>
       link.evaluate((element) => {
         const style = getComputedStyle(element);
@@ -438,22 +479,27 @@ test.describe("Navigation", () => {
     await expect(menu).toHaveCSS("background-color", PLUM_NOIR);
   });
 
+  // On a strategy page, the longest of them: the place is saved and
+  // returned to on every page of the site, and a long page is where a jump
+  // through the page would show. It ran on the hub, with a case study open,
+  // until 2026-12-13, when the user had that page removed.
   test("a reload keeps the place, without scrolling by itself", async ({
     page,
-    homePage,
+    thisSitePage,
   }) => {
-    await homePage.projects.caseStudyButtons.first().click();
-    await expect(homePage.projects.caseStudies).toBeInViewport();
-    // Wait until the smooth scroll to the case study has settled.
+    await thisSitePage.goto("/this-site/risks/");
+    await thisSitePage.part("Traceability").scrollIntoViewIfNeeded();
+    // Wait until the scroll has settled.
     await expect
       .poll(async () => {
-        const first = await homePage.scrollY();
+        const first = await thisSitePage.scrollY();
         // eslint-disable-next-line playwright/no-wait-for-timeout -- measures scrollY over a window, to prove the scroll has stopped
         await page.waitForTimeout(200);
-        return (await homePage.scrollY()) - first;
+        return (await thisSitePage.scrollY()) - first;
       })
       .toBe(0);
-    const place = Math.round(await homePage.scrollY());
+    const place = Math.round(await thisSitePage.scrollY());
+    expect(place).toBeGreaterThan(0);
 
     // Record the position on every frame of the reload.
     await page.addInitScript(() => {
@@ -466,7 +512,7 @@ test.describe("Navigation", () => {
       requestAnimationFrame(record);
     });
     await page.reload();
-    await expect(homePage.projects.caseStudies).toBeVisible();
+    await expect(thisSitePage.part("Traceability")).toBeVisible();
     // eslint-disable-next-line playwright/no-wait-for-timeout -- collects the page's scroll frames over a window, to prove nothing jumped after the reload
     await page.waitForTimeout(500);
 
@@ -684,5 +730,139 @@ test.describe("Navigation in forced colours", () => {
     // never the colour it sits on.
     expect(colours.line).toBe(colours.text);
     expect(colours.line).not.toBe(colours.behind);
+  });
+});
+
+// The pages under "Test strategy" (2026-12-13, named "This site" until
+// later that day): the item leads nowhere itself since the hub page went.
+// On wide screens the pointer opens the five pages and the visitor picks
+// one, with a click or Enter opening them too, for the keyboard; the phone
+// menu lists them under a plain label, with nothing to toggle. Under the
+// label, in both places, a quiet caption says the strategy is this very
+// site's, which the name itself no longer does.
+test.describe("The pages under Test strategy", () => {
+  test("open as the pointer reaches the item and lead to a page @desktop", async ({
+    page,
+    homePage,
+  }) => {
+    await homePage.goto();
+    const toggle = homePage.topBar.siteToggle;
+    const panel = homePage.topBar.sitePages;
+
+    await expect(panel).toBeHidden();
+    // The user's ask: hovering alone opens them.
+    await toggle.hover();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    // The caption over them, the one thing the label no longer says.
+    await expect(homePage.topBar.sitePagesCaption).toBeVisible();
+    // The bar itself does not change under the pointer: at the top of the
+    // page it stays bare, as it is for the other five links, and the panel
+    // carries its own colour and shadow. It filled here until 2026-12-13.
+    await expect(homePage.topBar.strip).toHaveCSS(
+      "background-color",
+      TRANSPARENT,
+    );
+    await expect(homePage.topBar.strip).toHaveCSS("box-shadow", "none");
+    // The five pages, in the order the work happens, as plain links. "The
+    // case study" stood first, above a hairline, and every title carried
+    // its number, until 2026-12-13, when the user had both taken out.
+    await expect(panel.getByRole("link")).toHaveText([
+      "Risk analysis",
+      "Test levels",
+      "Automation framework",
+      "Quality gates",
+      "Test effectiveness",
+    ]);
+
+    await panel.getByRole("link", { name: "Risk analysis" }).click();
+
+    await expect(page).toHaveURL(/\/this-site\/risks\/$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Risk analysis",
+    );
+  });
+
+  // The pointer leaving the item closes them again, and the gap between the
+  // item and the panel is bridged, so crossing it keeps them open.
+  test("close as the pointer leaves, and stay open across the gap @desktop", async ({
+    homePage,
+  }) => {
+    await homePage.goto();
+    const toggle = homePage.topBar.siteToggle;
+    const panel = homePage.topBar.sitePages;
+
+    await toggle.hover();
+    await expect(panel).toBeVisible();
+    await panel.getByRole("link", { name: "Test levels" }).hover();
+    await expect(panel).toBeVisible();
+
+    await homePage.topBar.wordmark.hover();
+    await expect(panel).toBeHidden();
+  });
+
+  // It is a control, not a link, so the keyboard and screen readers are
+  // told what it does and never follow it to a page that no longer exists.
+  test("open from the keyboard, and lead nowhere themselves @desktop", async ({
+    page,
+    homePage,
+  }) => {
+    await homePage.goto();
+    const toggle = homePage.topBar.siteToggle;
+
+    await expect(
+      homePage.topBar.sections.getByRole("link", { name: "Test strategy" }),
+    ).toHaveCount(0);
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+
+    await expect(homePage.topBar.sitePages).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+    // No link to the case study either: it was the panel's first row for a
+    // few hours on 2026-12-13, and left the site with the hub.
+    await expect(
+      homePage.topBar.sitePages.getByRole("link", { name: "The case study" }),
+    ).toHaveCount(0);
+    await expect(homePage.topBar.sitePages.getByRole("link")).toHaveCount(5);
+  });
+
+  test("close on Escape with focus back, and on a click outside @desktop", async ({
+    page,
+    homePage,
+  }) => {
+    await homePage.goto();
+    const toggle = homePage.topBar.siteToggle;
+    await toggle.click();
+    await expect(homePage.topBar.sitePages).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(homePage.topBar.sitePages).toBeHidden();
+    await expect(toggle).toBeFocused();
+
+    await toggle.click();
+    await expect(homePage.topBar.sitePages).toBeVisible();
+    await homePage.hero.heading.click();
+    await expect(homePage.topBar.sitePages).toBeHidden();
+  });
+
+  test("sit in the phone menu under Test strategy, with nothing to toggle @mobile", async ({
+    page,
+    homePage,
+  }) => {
+    await homePage.goto();
+    await expect(homePage.topBar.siteToggle).toBeHidden();
+
+    await homePage.topBar.menuButton.click();
+    // The label and its caption stand over the five, with no control on
+    // either: the pages are simply there.
+    await expect(homePage.topBar.siteMenuCaption).toBeVisible();
+    await expect(homePage.topBar.sitePages).toBeHidden();
+    await homePage.topBar.sections
+      .getByRole("link", { name: "Test levels" })
+      .click();
+
+    await expect(page).toHaveURL(/\/this-site\/levels\/$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Test levels",
+    );
   });
 });

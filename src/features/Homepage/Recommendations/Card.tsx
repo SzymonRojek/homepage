@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type Ref } from "react";
+import { useRef, useState, type MouseEvent } from "react";
 import {
   recommendationsButtons,
   recommendationsSources,
@@ -21,17 +21,12 @@ import { Marked } from "./Marked";
 
 interface CardProps {
   recommendation: Recommendation;
-  // False while this is one of the six behind "Show all references": the
-  // card stays in the page, for search engines and AI tools that read the
-  // HTML, and is hidden with CSS.
-  shown: boolean;
-  // The section moves focus here when "Show all" reveals this card first.
-  ref?: Ref<HTMLLIElement>;
 }
 
 // One recommendation: who wrote it, one or two of their sentences, and a
-// button that opens the whole text in their place.
-export const Card = ({ recommendation, shown, ref }: CardProps) => {
+// button that opens the whole text in their place. A click anywhere on the
+// card does the same as that button (the user, 2026-12-13).
+export const Card = ({ recommendation }: CardProps) => {
   const { id, pullQuote, fullText, highlight, source } = recommendation;
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -39,29 +34,35 @@ export const Card = ({ recommendation, shown, ref }: CardProps) => {
   // The card grows to its full text and back, rather than jumping (since
   // 2026-12-02). After useKeepInView, so a closing card's button is
   // brought into sight where it will end up.
-  const card = useRef<HTMLLIElement | null>(null);
+  const card = useRef<HTMLLIElement>(null);
   const grow = useGrow(card, open);
-  const setCard = useCallback(
-    (node: HTMLLIElement | null) => {
-      card.current = node;
-      if (typeof ref === "function") ref(node);
-      else if (ref) ref.current = node;
-    },
-    [ref],
-  );
+
+  const change = () => {
+    grow();
+    setOpen(!open);
+  };
+
+  // The whole card opens and closes, so the pointer's hand follows the card
+  // and not its button alone (the user, 2026-12-13). The button is still
+  // the control, and it toggles itself: a click that lands on it is left to
+  // it, or the card would turn it straight back. A click that ends a
+  // selection is someone copying a sentence, not pressing the card.
+  const pressed = (event: MouseEvent<HTMLLIElement>) => {
+    if (
+      (event.target as HTMLElement).closest("button") ||
+      window.getSelection()?.toString()
+    ) {
+      return;
+    }
+    change();
+  };
 
   const fullTextId = `recommendation-${id}-full`;
   const nameId = `recommendation-${id}-name`;
 
   return (
-    // Focusable from script alone, and only the card that takes focus.
     // data-open lets the cards beside an open one keep their own height.
-    <Item
-      ref={setCard}
-      tabIndex={ref ? -1 : undefined}
-      data-open={open || undefined}
-      $shown={shown}
-    >
+    <Item ref={card} data-open={open || undefined} onClick={pressed}>
       <Quote>
         {/* The byline first, so screen readers also hear who wrote it
             before what they wrote: the figure's first child. */}
@@ -93,10 +94,7 @@ export const Card = ({ recommendation, shown, ref }: CardProps) => {
           aria-expanded={open}
           aria-controls={fullTextId}
           aria-describedby={nameId}
-          onClick={() => {
-            grow();
-            setOpen(!open);
-          }}
+          onClick={change}
         >
           {open
             ? recommendationsButtons.readLess

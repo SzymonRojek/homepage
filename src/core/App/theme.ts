@@ -146,10 +146,21 @@ const brandCommon = {
   text: colorNames.white,
   muted: colorNames.nightMuted,
   line: colorNames.onDarkLine,
-  // The footer: Plum Noir in both themes since 2026-12-07 (the user). White
-  // on it 18.2:1, the muted words 8.2:1, Wasabi 13.1:1; the References band
-  // over it 1.21:1 in the dark theme, so its wave still shows.
-  dark: colorNames.ink,
+  // The footer, one colour in both themes (the user, on 2026-12-07 and
+  // again on 2026-12-13): the dark bands' plum. White on it 15:1, the muted
+  // words 6.7:1, Wasabi 10.8:1.
+  //
+  // It was Plum Noir, #1E1218, the light theme's ink, until 2026-12-13.
+  // Every page of the site now ends on the page's own colour, and Plum Noir
+  // is only 1.04:1 against the dark page, so the wave into the footer could
+  // not be seen there — the user could not tell where the footer began. **No
+  // footer darker than the dark page can part from it**: 1.15:1 under
+  // #22161D needs about #0F0A0D, the near-black he had removed on
+  // 2026-12-07. So the footer steps up a shade instead, 1.17:1 over the dark
+  // page (the step the hero's wave uses), and keeps one colour in both
+  // themes at his word, where against the near-white page it is still the
+  // page's one dark block.
+  dark: colorNames.nightBand,
   // Words on a white button or label (the footer's copy button, the
   // website card's tag and Code link): Plum Noir, 18.2:1 on white. Its own
   // token since 2026-11-30, when those used onPop (black until then) and
@@ -263,7 +274,6 @@ export const themeLight = {
     secondaryHover: colorNames.surface,
     // References, the last section: a band, after Skills on the page, so
     // the bands alternate down to the Plum Noir footer.
-    quoteBand: colorNames.surface,
     // "How I test", the first section, right under the hero: the page's own
     // colour, so the light page alternates (band, page, Plum Noir, page,
     // band, page, band). It also clears the raised top bar, which is white.
@@ -400,7 +410,6 @@ export const themeDark: typeof themeLight = {
     secondaryHover: colorNames.nightBand,
     // One step up from the page, after Skills on it, so the bands alternate
     // down to the footer.
-    quoteBand: colorNames.nightBand,
     // "How I test": the page's own colour, under the hero's band (1.17:1),
     // as in the light theme. Not the raised top bar's colour, which floats
     // over it.

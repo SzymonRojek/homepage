@@ -27,7 +27,6 @@ vi.mock("./projectsData", async (importOriginal) => {
     constraints: [],
     diagrams: [],
     decisions: [],
-    quality: [],
   };
   return {
     ...actual,
@@ -79,7 +78,9 @@ describe("Portfolio", () => {
     window.history.replaceState(null, "", "/");
   });
 
-  it("opens with its heading, one big line and the intro", () => {
+  // The big line, "Built in my own time / Tested on every push", became the
+  // hub's hero on 2026-12-13 (ThisSite): the section opens on its intro now.
+  it("opens on the card alone, with no big line or intro", () => {
     renderPortfolio();
 
     const heading = screen.getByRole("heading", {
@@ -87,43 +88,18 @@ describe("Portfolio", () => {
       name: "This site",
     });
     expect(heading).not.toHaveAttribute("data-number");
-    const line = heading.nextElementSibling;
-    expect(line).toHaveTextContent(
-      /^Built in my own time Tested on every push$/,
+    // The card comes straight after the name: the section's intro went into
+    // the hub's own opening text on 2026-12-13, and the big line became
+    // that page's hero the same day.
+    expect(heading.nextElementSibling).toHaveAttribute(
+      "aria-label",
+      "Case studies",
     );
-    // Two lines, one under the other.
+    expect(screen.queryByText("Built in my own time")).not.toBeInTheDocument();
+    expect(screen.queryByText("Tested on every push")).not.toBeInTheDocument();
     expect(
-      Array.from(line?.children ?? [], ({ textContent }) => textContent),
-    ).toEqual(["Built in my own time", "Tested on every push"]);
-    expect(line?.nextElementSibling).toHaveTextContent(
-      /^I built this site to learn test automation hands-on: how a Playwright framework and a CI pipeline work on a live product\./,
-    );
-  });
-
-  // Whole sentences in colour, the first in the code colour and the second
-  // in the testing one, with no word picked out (the user, 2026-11-30; for a
-  // day the key words of each stood on a block of their own).
-  it("colours each sentence whole, one side each, with no word picked out", () => {
-    renderPortfolio();
-
-    const heading = screen.getByRole("heading", {
-      level: 2,
-      name: "This site",
-    });
-    const rows = Array.from(heading.nextElementSibling?.children ?? []);
-    expect(rows).toHaveLength(2);
-    for (const row of rows) {
-      expect(row.tagName).toBe("SPAN");
-      // Its text alone: no element inside it.
-      expect(row.children).toHaveLength(0);
-    }
-    const [built, tested] = rows;
-    expect(built.textContent).toBe("Built in my own time");
-    expect(tested.textContent).toBe("Tested on every push");
-    expect(screen.getByText("Built in my own time")).toBe(built);
-    expect(screen.getByText("Tested on every push")).toBe(tested);
-    // One side each, so the two are styled apart.
-    expect(built.className).not.toBe(tested.className);
+      screen.queryByText(/I built this site to learn/),
+    ).not.toBeInTheDocument();
   });
 
   it("starts with every case study closed, as cards", () => {
@@ -141,5 +117,13 @@ describe("Portfolio", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /^Case study/ })[0]);
 
     expect(lensHeadings()).toEqual(["How I proved it works", "How I built it"]);
+  });
+
+  it("does not list the strategy's pages: the bar's panel and the hub do", () => {
+    renderPortfolio();
+
+    expect(
+      screen.queryByRole("link", { name: "Risk analysis" }),
+    ).not.toBeInTheDocument();
   });
 });

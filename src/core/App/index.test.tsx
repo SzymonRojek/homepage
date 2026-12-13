@@ -7,11 +7,17 @@ import { App } from ".";
 
 // The test is about the theme, not the page content: rendering the whole page
 // in jsdom took over 5 s on a slow machine and inflated coverage.
-vi.mock("../../features/Homepage", () => ({ Homepage: () => null }));
+vi.mock("../../features/Homepage", () => ({ Homepage: () => "homepage" }));
+vi.mock("../../features/ThisSite", () => ({
+  ThisSite: ({ index }: { index: number }) => `strategy page ${index}`,
+}));
+vi.mock("../../features/References", () => ({
+  References: () => "references",
+}));
 
 type Listener = (event: MediaQueryListEvent) => void;
 
-const renderApp = (isDarkTheme: boolean) => {
+const renderApp = (isDarkTheme: boolean, path?: string) => {
   let listener: Listener | undefined;
   vi.stubGlobal(
     "matchMedia",
@@ -28,16 +34,16 @@ const renderApp = (isDarkTheme: boolean) => {
     preloadedState: { theme: { isDarkTheme, hasUserChoice: false } },
   });
 
-  render(
+  const { container } = render(
     <Provider store={store}>
-      <App />
+      <App path={path} />
     </Provider>,
   );
 
   const changeOsTheme = (isDark: boolean) =>
     act(() => listener?.({ matches: isDark } as MediaQueryListEvent));
 
-  return { store, changeOsTheme };
+  return { store, changeOsTheme, container };
 };
 
 describe("App", () => {
@@ -59,5 +65,20 @@ describe("App", () => {
 
     expect(selectDarkTheme(store.getState())).toBe(true);
     expect(document.documentElement.dataset.theme).toBe("dark");
+  });
+
+  it("draws the page the address names", () => {
+    expect(renderApp(false).container).toHaveTextContent("homepage");
+    expect(renderApp(false, "/references/").container).toHaveTextContent(
+      "references",
+    );
+    expect(renderApp(false, "/this-site/levels/").container).toHaveTextContent(
+      "strategy page 1",
+    );
+    // /this-site/ itself is a folder, not a page, since 2026-12-13: an
+    // address the site writes no page for draws the homepage.
+    expect(renderApp(false, "/this-site/").container).toHaveTextContent(
+      "homepage",
+    );
   });
 });

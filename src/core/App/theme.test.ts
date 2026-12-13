@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import indexHtml from "../../../index.html?raw";
+import { lineAlpha } from "../../features/Homepage/MainHeader/grid";
 import { themeDark, themeLight } from "./theme";
 
 type Theme = typeof themeLight;
@@ -91,13 +92,7 @@ describe("the How I test and How I use AI bands", () => {
 });
 
 describe("the page's bands", () => {
-  const bands = [
-    "heroBand",
-    "storyBand",
-    "aiBand",
-    "cardBand",
-    "quoteBand",
-  ] as const;
+  const bands = ["heroBand", "storyBand", "aiBand", "cardBand"] as const;
 
   // The raised top bar floats over every one of them, the hero first.
   it.each(themes)("never take the %s top bar's colour", (_name, theme) => {
@@ -106,24 +101,30 @@ describe("the page's bands", () => {
     expect(bands.filter((band) => colors[band] === colors.topBar)).toEqual([]);
   });
 
-  // The hero, Experience and References each sit next to a section on the
-  // page's colour (How I test, Projects and Skills), so each has to step off
-  // it to read as a block.
+  // The hero and Experience each sit next to a section on the page's
+  // colour (How I test, Skills), so each has to step off it to read as a
+  // block. References had a band of its own until 2026-12-13.
   it.each(themes)("step off the %s page's colour", (_name, { colors }) => {
     expect(colors.heroBand).not.toBe(colors.site.background);
     expect(colors.cardBand).not.toBe(colors.site.background);
-    expect(colors.quoteBand).not.toBe(colors.site.background);
   });
 
   it.each(themes)("part the %s hero from How I test", (_name, { colors }) => {
     expect(colors.heroBand).not.toBe(colors.storyBand);
   });
 
-  // The References band dips into the footer along a wave, which has to
-  // show: a Plum Noir footer under the old dark band (#22171E) was only
-  // 1.05:1, different colours and still one block to the eye.
-  it.each(themes)("part References from the %s footer", (_name, { colors }) => {
-    expect(contrast(colors.quoteBand, colors.brand.dark)).toBeGreaterThan(1.15);
+  // The page's own colour dips into the footer along a wave since
+  // 2026-12-13, on every page of the site: the References band, which used
+  // to, went with the references to a page of their own. In the light
+  // theme that step is the page's strongest; the dark theme's is in "the
+  // footer" below, where the footer parts from the page by standing a
+  // shade above it.
+  it("parts the light page from the footer the wave rises into", () => {
+    const { colors } = themeLight;
+
+    expect(contrast(colors.site.background, colors.brand.dark)).toBeGreaterThan(
+      12,
+    );
   });
 
   // Each block of the dark theme has to read as one against its
@@ -141,20 +142,53 @@ describe("the page's bands", () => {
 });
 
 describe("the footer", () => {
-  // Plum Noir in both themes since 2026-12-07 (the user): in the dark theme
-  // it had been a step under the page, #0D080B, which read as black.
-  it("is the same Plum Noir in both themes", () => {
+  // One colour in both themes, at the user's word (2026-12-07, 2026-12-13).
+  it("is the same colour in both themes", () => {
     expect(themeDark.colors.brand.dark).toBe(themeLight.colors.brand.dark);
-    expect(themeLight.colors.brand.dark).toBe(themeLight.colors.textPrimary);
   });
 
-  it("stays the dark theme's darkest block, under its page", () => {
-    const { colors } = themeDark;
+  it("is the light page's one dark block", () => {
+    const { colors } = themeLight;
 
+    expect(contrast(colors.brand.dark, colors.site.background)).toBeGreaterThan(
+      12,
+    );
     expect(luminance(colors.brand.dark)).toBeLessThan(
       luminance(colors.site.background),
     );
   });
+
+  // The page's own colour dips into the footer along a wave on every page of
+  // the site, so the two have to part. In the dark theme the footer can only
+  // part by standing a shade above the page (2026-12-13): Plum Noir, which it
+  // was until then, is 1.04:1 against it, and nothing darker reaches 1.15:1
+  // without going back to the near-black #0D080B the user had removed.
+  it("steps up off the dark page, since it cannot step under it", () => {
+    const { colors } = themeDark;
+
+    expect(luminance(colors.brand.dark)).toBeGreaterThan(
+      luminance(colors.site.background),
+    );
+    expect(
+      contrast(colors.brand.dark, colors.site.background),
+    ).toBeGreaterThanOrEqual(1.15);
+    // The raised top bar passes over it and must not vanish into it.
+    expect(colors.brand.dark).not.toBe(colors.topBar);
+  });
+
+  // White, the muted words and Wasabi all still read on it.
+  it.each(themes)(
+    "keeps the %s footer's words legible",
+    (_name, { colors }) => {
+      expect(contrast(colors.brand.text, colors.brand.dark)).toBeGreaterThan(7);
+      expect(contrast(colors.brand.muted, colors.brand.dark)).toBeGreaterThan(
+        4.5,
+      );
+      expect(contrast(colors.brand.accent, colors.brand.dark)).toBeGreaterThan(
+        7,
+      );
+    },
+  );
 });
 
 describe("the two themes", () => {
@@ -203,7 +237,6 @@ describe("the two themes", () => {
       colors.storyBand,
       colors.aiBand,
       colors.cardBand,
-      colors.quoteBand,
       colors.featured.background,
     ];
 
@@ -311,6 +344,22 @@ const luminance = (hex: string) => {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 };
 
+// A line of the hero's grid: the heading ink laid over the opening band at
+// the grid's own alpha, the way the browser composites it. Taken from
+// grid.ts, never copied, so lightening or darkening the grid is measured
+// here and not only in a comment.
+const heroGridLine = ({ colors }: Theme) => {
+  const channel = (start: number) =>
+    Math.round(
+      lineAlpha * parseInt(colors.textPrimary.slice(start, start + 2), 16) +
+        (1 - lineAlpha) * parseInt(colors.heroBand.slice(start, start + 2), 16),
+    )
+      .toString(16)
+      .padStart(2, "0");
+
+  return `#${[1, 3, 5].map(channel).join("")}`;
+};
+
 const contrast = (text: string, background: string) => {
   const first = luminance(text);
   const second = luminance(background);
@@ -329,7 +378,8 @@ const below = (minimum: number, pairs: Pair[]) =>
     });
 
 // Text at body sizes, and what it sits on.
-const textPairs = ({ colors }: Theme): Pair[] => {
+const textPairs = (theme: Theme): Pair[] => {
+  const { colors } = theme;
   const { ai, brand, dev, qa, story, terminal } = colors;
   // The label may be see-through: what shows is the card under it, and its
   // words pass on the card alone as well as on white.
@@ -342,8 +392,12 @@ const textPairs = ({ colors }: Theme): Pair[] => {
   const surfaces: [string, string][] = [
     ["the page", colors.site.background],
     ["the hero", colors.heroBand],
+    // The grid's 1px lines lie over the hero's band and over the opening
+    // band of every other page, so each colour has to pass on a line as
+    // well as beside one. That is what took the lines from 7% to 4% on
+    // 2026-12-13: the accent read 4.34:1 on one in the light theme.
+    ["a line of the hero's grid", heroGridLine(theme)],
     ["the Experience band", colors.cardBand],
-    ["the References band", colors.quoteBand],
     ["a card", colors.boxBackground],
     ["a recommendation card", colors.quoteCard],
   ];
@@ -439,7 +493,8 @@ const textPairs = ({ colors }: Theme): Pair[] => {
 // hero and on the raised bar; and the two sentences of the Projects headline, each
 // in its side's "large" colour, on the page's own colour alone (in the light
 // theme those two are under 3:1 on a lavender band, so they stay off one).
-const largeTextPairs = ({ colors }: Theme): Pair[] => {
+const largeTextPairs = (theme: Theme): Pair[] => {
+  const { colors } = theme;
   const mark = colors.quoteMark.text;
 
   return [
@@ -447,8 +502,17 @@ const largeTextPairs = ({ colors }: Theme): Pair[] => {
     ["the test sentence of Projects", colors.qa.large, colors.site.background],
     ["a big line's marked words on the page", mark, colors.site.background],
     ["a big line's marked words in Experience", mark, colors.cardBand],
-    ["a big line's marked words in References", mark, colors.quoteBand],
+    // The References page's heading, whose marked words stand on the
+    // hero's band, as the wordmark's first name does.
     ["the wordmark's first name over the hero", mark, colors.heroBand],
+    // At the top of the page the bar has no fill, so both halves of the
+    // wordmark stand on the hero's grid.
+    ["the wordmark's first name over a grid line", mark, heroGridLine(theme)],
+    [
+      "the wordmark's surname over a grid line",
+      colors.textPrimary,
+      heroGridLine(theme),
+    ],
     ["the wordmark's first name on the raised bar", mark, colors.topBar],
     [
       "the wordmark's surname over the hero",

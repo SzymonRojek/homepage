@@ -19,9 +19,10 @@ interface Place {
 }
 
 // Where a wave lies and what it joins, in page order: the hero to "How I
-// test", "How I use AI" to Projects (on the page's colour), Experience to
-// Skills (on the page's colour too), References to the footer. Change the
-// colours here if the sections change places.
+// test", "How I use AI" to Experience (band to band since 2026-12-13),
+// Experience to Skills (on the page's colour), References to the footer; on
+// the test strategy's pages, which end on their content, the page's colour
+// to the footer. Change the colours here if the sections change places.
 const places = {
   hero: {
     upper: (colors) => colors.heroBand,
@@ -30,16 +31,25 @@ const places = {
   },
   ai: {
     upper: (colors) => colors.aiBand,
-    lower: (colors) => colors.site.background,
+    // Experience's band since 2026-12-13: "This site", on the page's own
+    // colour, stood between the two until the user moved it to /this-site/.
+    lower: (colors) => colors.cardBand,
     inColumn: true,
   },
-  experience: {
-    upper: (colors) => colors.cardBand,
-    lower: (colors) => colors.site.background,
-    inColumn: true,
-  },
+  // Experience had one too, into Skills, from 2026-11-29 (the user moved
+  // it there from under Skills the same day) until 2026-12-13, when he had
+  // it removed: its band ends in a straight edge now, as Skills did.
+  // The footer's own: the page's colour dips into it. It rose from the
+  // References band until 2026-12-13, on the homepage, where that band was
+  // the last section; the band went with the references to a page of their
+  // own, which ends on the page's colour as the strategy's pages do, so
+  // the one place does for every page (`footerPage`, the strategy pages'
+  // since 2026-12-11, was merged back into it). In the light theme the
+  // step into Plum Noir is the page's strongest (14.3:1); in the dark
+  // theme the footer stands a shade over the page, 1.17:1, the same step
+  // as a band's, so the swell shows there too.
   footer: {
-    upper: (colors) => colors.quoteBand,
+    upper: (colors) => colors.site.background,
     lower: (colors) => colors.brand.dark,
     inColumn: false,
   },

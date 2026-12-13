@@ -8,13 +8,15 @@ for (const colorScheme of ["light", "dark"] as const) {
     test("has no serious accessibility violations", async ({
       page,
       homePage,
+      referencesPage,
+      thisSitePage,
     }) => {
-      // Four full axe scans (closed, each case study opened in full, then
-      // every reference shown and opened): about 20 s alone, past the 30 s
-      // limit on a busy machine.
+      // Four full axe scans (the homepage, the references closed and then
+      // with every card open, and a strategy page): about 20 s alone, past
+      // the 30 s limit on a busy machine.
       test.slow();
       await homePage.goto();
-      await expect(homePage.projects.cards).toBeVisible();
+      await expect(homePage.hero.heading).toBeVisible();
 
       const scan = async () => {
         // The pointer off every control first, and two frames for the page
@@ -66,30 +68,16 @@ for (const colorScheme of ["light", "dark"] as const) {
           }));
       };
 
-      // The page with every case study closed, then each one opened in full,
-      // with every <details>, not only what is visible by default.
+      // The homepage as it opens.
       const serious = await scan();
-      // The button keeps its "Case study" label once open, so the count
-      // stays the same and every case study gets scanned.
-      const cards = homePage.projects.caseStudyButtons;
 
-      for (let index = 0; index < (await cards.count()); index++) {
-        await cards.nth(index).click();
-        await page
-          .locator("details")
-          .evaluateAll((elements) =>
-            elements.forEach((element) => element.setAttribute("open", "")),
-          );
-        serious.push(...(await scan()));
-      }
-
-      // The references with all nine shown and every card open: the full
-      // texts, their marked words and the "Show less" buttons. The closed
-      // state, the title and three cards with their pull-quotes, is in
-      // the first scan.
-      const references = homePage.references.root;
-      await homePage.references.showAll.click();
-      const readMore = references.getByRole("button", {
+      // Then the references, a page of their own since 2026-12-13, with
+      // every card open: the full texts, their marked words and the "Show
+      // less" buttons. All nine are closed as the page opens, which the
+      // same scan reads first.
+      await referencesPage.goto();
+      serious.push(...(await scan()));
+      const readMore = referencesPage.references.root.getByRole("button", {
         name: "Read more",
       });
       await expect(readMore).toHaveCount(9);
@@ -99,8 +87,17 @@ for (const colorScheme of ["light", "dark"] as const) {
         await readMore.first().click();
       }
       await expect(
-        references.getByRole("button", { name: "Show less" }),
+        referencesPage.references.root.getByRole("button", {
+          name: "Show less",
+        }),
       ).toHaveCount(9);
+      serious.push(...(await scan()));
+
+      // Then a strategy page with its tables, where the hub and its case
+      // study stood until 2026-12-13: this-site.spec.ts scans three of the
+      // five in both themes, and this one keeps the whole set in one place.
+      await thisSitePage.goto("/this-site/framework/");
+      await expect(thisSitePage.heading).toBeVisible();
       serious.push(...(await scan()));
 
       expect(serious).toEqual([]);
@@ -118,28 +115,41 @@ for (const colorScheme of ["light", "dark"] as const) {
 test("puts every part of the page in a landmark", async ({
   page,
   homePage,
+  referencesPage,
+  thisSitePage,
 }) => {
-  await homePage.goto();
-  await expect(homePage.projects.cards).toBeVisible();
+  const landmarks = async () => {
+    const { violations } = await new AxeBuilder({ page })
+      .withRules([
+        "region",
+        "landmark-one-main",
+        "landmark-no-duplicate-banner",
+        "landmark-no-duplicate-contentinfo",
+        "landmark-banner-is-top-level",
+        "landmark-main-is-top-level",
+        "landmark-unique",
+      ])
+      .analyze();
 
-  const { violations } = await new AxeBuilder({ page })
-    .withRules([
-      "region",
-      "landmark-one-main",
-      "landmark-no-duplicate-banner",
-      "landmark-no-duplicate-contentinfo",
-      "landmark-banner-is-top-level",
-      "landmark-main-is-top-level",
-      "landmark-unique",
-    ])
-    .analyze();
-
-  expect(
-    violations.map(({ id, nodes }) => ({
+    return violations.map(({ id, nodes }) => ({
       id,
       targets: nodes.map(({ target }) => target.join(" ")),
-    })),
-  ).toEqual([]);
+    }));
+  };
+
+  await homePage.goto();
+  await expect(homePage.hero.heading).toBeVisible();
+  expect(await landmarks()).toEqual([]);
+
+  // The references and the strategy's pages carry the same header and
+  // footer round a page of their own.
+  await referencesPage.goto();
+  await expect(referencesPage.heading).toBeVisible();
+  expect(await landmarks()).toEqual([]);
+
+  await thisSitePage.goto("/this-site/risks/");
+  await expect(thisSitePage.heading).toBeVisible();
+  expect(await landmarks()).toEqual([]);
 });
 
 // target="_blank" is silent, so a screen reader gives no warning that a link
@@ -150,9 +160,10 @@ test("puts every part of the page in a landmark", async ({
 test("every external link says that it opens a new tab, and sends no referrer", async ({
   page,
   homePage,
+  thisSitePage,
 }) => {
   await homePage.goto();
-  await expect(homePage.projects.cards).toBeVisible();
+  await expect(homePage.hero.heading).toBeVisible();
 
   // Every link that leaves the page, with the name a screen reader reads: the
   // label where there is one, else the link's own words, hidden ones included.
@@ -184,23 +195,16 @@ test("every external link says that it opens a new tab, and sends no referrer", 
       .filter(({ noReferrer }) => !noReferrer)
       .map(({ href }) => href);
 
-  // The cards and the footer first, then the links inside each case study:
-  // only one is open at a time, so each is checked as it opens.
+  // The homepage and its footer first, then a strategy page, which carries
+  // the same footer and links of its own. The case study's links left the
+  // site with the hub on 2026-12-13.
   expect(await unannounced()).toEqual([]);
   expect(await referring()).toEqual([]);
 
-  const cards = homePage.projects.caseStudyButtons;
-
-  for (let index = 0; index < (await cards.count()); index++) {
-    await cards.nth(index).click();
-    await page
-      .locator("details")
-      .evaluateAll((elements) =>
-        elements.forEach((element) => element.setAttribute("open", "")),
-      );
-    expect(await unannounced()).toEqual([]);
-    expect(await referring()).toEqual([]);
-  }
+  await thisSitePage.goto("/this-site/framework/");
+  await expect(thisSitePage.heading).toBeVisible();
+  expect(await unannounced()).toEqual([]);
+  expect(await referring()).toEqual([]);
 });
 
 // The page's outline as a screen reader moves through it: the landmarks, the
@@ -228,13 +232,13 @@ test("the page's outline holds its landmarks, regions and headings @desktop", as
           - listitem:
             - link "AI"
           - listitem:
-            - link "This site"
-          - listitem:
             - link "Experience"
           - listitem:
             - link "Skills"
           - listitem:
             - link "References"
+          - listitem:
+            - 'button "Test strategy" [expanded=false]'
         - link "Let’s talk"
     - main:
       - region /^Szymon Rojek, Test Engineer:/:
@@ -257,13 +261,6 @@ test("the page's outline holds its landmarks, regions and headings @desktop", as
         - heading [level=3]
         - heading [level=3]
         - heading [level=3]
-      - region "This site":
-        - heading "This site" [level=2]
-        - list "Case studies":
-          - listitem:
-            - heading [level=3]
-            - 'button "Case study: This website" [expanded=false]'
-            - 'link "Code: This website (opens in a new tab)"'
       - region "Experience":
         - heading "Experience" [level=2]
         - article "Test Engineer, Equiniti":
@@ -274,10 +271,6 @@ test("the page's outline holds its landmarks, regions and headings @desktop", as
         - heading "Automation" [level=3]
         - heading "Programming" [level=3]
         - heading "Learning" [level=3]
-      - region "References":
-        - heading "References" [level=2]
-        - list "Recommendations from colleagues"
-        - button "Show all references" [expanded=false]
     - contentinfo:
       - region:
         - heading [level=2]
@@ -290,4 +283,34 @@ test("the page's outline holds its landmarks, regions and headings @desktop", as
           - link "LinkedIn (opens in a new tab)"
       - button "Dark mode" [pressed=false]
   `);
+});
+
+// The references' own page, in the same shell: the heading, the section's
+// off-screen name and all nine cards, each with its own button. The top
+// bar's links lead back to the homepage's sections from here.
+test("the references page's outline holds its heading and all nine cards @desktop", async ({
+  page,
+  referencesPage,
+}) => {
+  await referencesPage.goto();
+
+  await expect(page.locator("body")).toMatchAriaSnapshot(`
+    - link "Skip to content"
+    - banner:
+      - link "Szymon Rojek"
+      - navigation "Sections"
+    - main:
+      - region /colleagues/:
+        - heading /colleagues/ [level=1]
+        - paragraph
+      - region "References":
+        - heading "References" [level=2]
+        - list "Recommendations from colleagues":
+          - listitem:
+            - figure
+            - 'button "Read more" [expanded=false]'
+    - contentinfo:
+      - button "Dark mode" [pressed=false]
+  `);
+  await expect(referencesPage.references.quotes).toHaveCount(9);
 });

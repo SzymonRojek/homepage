@@ -1,5 +1,6 @@
 import { test, expect } from "./fixtures";
 import {
+  FOOTER,
   PAGE,
   SURFACE,
   WASABI_MIST,
@@ -106,18 +107,18 @@ test.describe("with a light OS theme", () => {
     // Light: the plum-tinted hero (#EDE6EA), then the off-white page
     // (#FAF9FA) and the bands take turns around How I use AI on a pale
     // Wasabi (#EAF0C2; Plum Noir until 2026-12-08), all light, down to the
-    // Plum Noir footer, the one dark block.
+    // dark plum footer, the one dark block.
     await expect.poll(heroBand).toBe(SURFACE);
     await expect.poll(backgrounds).toEqual([
       { name: "How I test", color: PAGE },
       { name: "How I use AI", color: WASABI_MIST },
-      { name: "This site", color: PAGE },
       { name: "Experience", color: SURFACE },
+      // The page ends on Skills: References took a page of its own on
+      // 2026-12-13.
       { name: "Skills & learning", color: PAGE },
-      { name: "References", color: SURFACE },
     ]);
     const light = await backgrounds();
-    await expect(footer).toHaveCSS("background-color", PLUM_NOIR);
+    await expect(footer).toHaveCSS("background-color", FOOTER);
 
     await homePage.footer.themeSwitch.click();
     await expect(homePage.footer.themeSwitch).toHaveAttribute(
@@ -128,20 +129,19 @@ test.describe("with a light OS theme", () => {
     await expect(homePage.body).toHaveCSS("background-color", NIGHT);
     // Dark: the page is a dark plum (#22161D), its bands one step up
     // (#30232B), How I use AI a plum of its own (#3A2933), and the footer
-    // Plum Noir (#1E1218), as in the light theme: the same in both themes
-    // again since 2026-12-07, when the dark one was lifted a step (its
-    // footer had been #0D080B, near black).
+    // the bands' plum in both themes since 2026-12-13: Plum Noir, which it
+    // was until then, is 1.04:1 against the dark page, so the wave into the
+    // footer could not be seen now that the page ends on its own colour.
     await expect.poll(heroBand).toBe(NIGHT_BAND);
     await expect.poll(backgrounds).toEqual([
       { name: "How I test", color: NIGHT },
       { name: "How I use AI", color: NIGHT_AI },
-      { name: "This site", color: NIGHT },
       { name: "Experience", color: NIGHT_BAND },
       { name: "Skills & learning", color: NIGHT },
-      { name: "References", color: NIGHT_BAND },
     ]);
     const dark = await backgrounds();
-    await expect(footer).toHaveCSS("background-color", PLUM_NOIR);
+    // The footer is the one block that does not change with the theme.
+    await expect(footer).toHaveCSS("background-color", FOOTER);
 
     // The user's firm rule, whatever the colours are: no section between
     // the hero and the footer looks the same in both themes.
@@ -175,18 +175,18 @@ test.describe("with a light OS theme", () => {
         wave: homePage.wave("ai"),
         band: () =>
           background(homePage.section("How I use AI", { exact: true })),
-        // Projects, under it, lies on the page's own colour.
-        shape: () => background(homePage.body),
+        // Experience's band since 2026-12-13: "This site", on the page's
+        // own colour, stood between the two until it moved to /this-site/.
+        shape: () =>
+          background(homePage.section("Experience", { exact: true })),
       },
+      // Experience had a wave into Skills until 2026-12-13, when the user
+      // had it removed: its band ends in a straight edge now.
       {
-        wave: homePage.wave("experience"),
-        band: () => background(homePage.section("Experience", { exact: true })),
-        // Skills, under it, lies on the page's own colour as well.
-        shape: () => background(homePage.body),
-      },
-      {
+        // The page's own colour dips into the footer since 2026-12-13,
+        // References' band having left the homepage with the section.
         wave: homePage.wave("footer"),
-        band: () => background(homePage.section("References", { exact: true })),
+        band: () => background(homePage.body),
         shape: () => background(homePage.footer.root),
       },
     ];
@@ -202,8 +202,10 @@ test.describe("with a light OS theme", () => {
     // wave's edge: the band lays it from its bottom edge and the strip from
     // its top, so a line falls where the two meet and the cells carry on.
     // The other waves carry none.
+    // 4% since 2026-12-13: at the 7% it had, the accent line over the hero's
+    // headline read 4.34:1 where it crossed a line, under AA (grid.ts).
     const grid =
-      "linear-gradient(rgba(30, 18, 24, 0.07) 1px, rgba(0, 0, 0, 0) 1px), linear-gradient(90deg, rgba(30, 18, 24, 0.07) 1px, rgba(0, 0, 0, 0) 1px)";
+      "linear-gradient(rgba(30, 18, 24, 0.04) 1px, rgba(0, 0, 0, 0) 1px), linear-gradient(90deg, rgba(30, 18, 24, 0.04) 1px, rgba(0, 0, 0, 0) 1px)";
     // Two layers, the rows' lines and the columns', each laid the same way.
     // The page writes one position and one size, which CSS repeats for every
     // layer. Chromium reported the value once per layer until the build that

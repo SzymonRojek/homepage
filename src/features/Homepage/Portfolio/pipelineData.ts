@@ -1,4 +1,5 @@
 import type { Gates, Pipeline } from "./projectsData";
+import { pagePath } from "../../ThisSite/routes";
 
 const repositoryURL = "https://github.com/SzymonRojek/homepage";
 
@@ -26,7 +27,11 @@ export const sitePipeline: Pipeline = {
   badgeURL: `${repositoryURL}/actions/workflows/ci.yml/badge.svg`,
   workflowURL: `${repositoryURL}/actions/workflows/ci.yml`,
   testsURL: `${repositoryURL}/tree/main/e2e`,
-  strategyURL: `${repositoryURL}/blob/main/docs/test-strategy.md`,
+  // The strategy's pages on this site, since 2026-12-11 (until then
+  // docs/test-strategy.md on GitHub): its first page, since the hub this
+  // pointed at went on 2026-12-13. Nothing renders this while the case
+  // study is off the site (the same day), but it waits with it.
+  strategyURL: pagePath("risks"),
 };
 
 // The same gates, short, on this site's project card, in the order ci.yml

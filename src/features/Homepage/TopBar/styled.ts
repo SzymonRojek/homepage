@@ -1,9 +1,10 @@
-import styled, { css } from "styled-components";
+import styled, { css, keyframes } from "styled-components";
 import a from "color-alpha";
 import { ButtonLink, popButton } from "../ButtonLink";
 import { contentColumn } from "../../../core/App/contentColumn";
 import type { BarState } from "./useBarState";
 import WordmarkSvg from "./wordmark.svg?react";
+import ChevronDown from "../Recommendations/chevron.svg?react";
 
 // The bar's fill once it is raised: the theme's bar colour (the lightest
 // tint in the light theme, the card colour in the dark one), a little
@@ -205,6 +206,52 @@ export const NavList = styled.ul`
   }
 `;
 
+// The links fall into two groups since 2026-12-13 (the user's pick): the
+// four that scroll within the homepage, then the two that load a page of
+// their own, References and the test strategy. $parted marks the second
+// group's first item, which carries the break: in the row a hairline
+// standing in the middle of its own gap, which the gap widens by 12px to
+// make room for (the six labels have about 200px to spare at 992px, the
+// narrowest full-width size, and "Test strategy" takes about 35px more
+// than "This site" did); in the menu, where the links are a column with a
+// rule under each, a little space over it instead, since a second rule
+// there would say nothing. The hairline is the menu's own line colour and it is
+// decoration, so it is drawn, never an element.
+export const NavItem = styled.li<{ $parted?: boolean }>`
+  ${({ $parted, theme }) =>
+    $parted &&
+    `
+      position: relative;
+      margin-left: 12px;
+
+      &::before {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: -26px;
+        width: 1px;
+        height: 20px;
+        transform: translateY(-50%);
+        background-color: ${theme.colors.headerLine};
+      }
+
+      @media (max-width: ${theme.breakpoints.tabletHorizontalMax}px) {
+        &::before {
+          left: -20px;
+        }
+      }
+
+      @media (max-width: ${theme.breakpoints.tabletVerticalMax}px) {
+        margin-left: 0;
+        padding-top: 8px;
+
+        &::before {
+          content: none;
+        }
+      }
+    `}
+`;
+
 // Semibold words in the page's heading colour (navy, white in the dark
 // theme), 18px as the reference page's menu, that turn to the link colour
 // under the pointer, nothing more: no pill behind a link and no line under
@@ -390,5 +437,223 @@ export const MenuIcon = styled.span<{ $open: boolean }>`
     span {
       transition: none;
     }
+  }
+`;
+
+// "Test strategy" with its pages (added 2026-12-13, the user's choice of a
+// dropdown in the bar, named "This site" until later that day): the item
+// anchors the panel, which hangs under it.
+export const SiteItem = styled.li`
+  position: relative;
+`;
+
+export const SiteRow = styled.span`
+  display: flex;
+  align-items: center;
+
+  /* In the menu panel the label keeps its full-width row: the pages are
+     simply listed under it (SiteSubList). */
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
+    display: block;
+  }
+`;
+
+// "Test strategy" on wide screens: the one item in the bar that opens
+// rather than leading anywhere, since 2026-12-13, when the hub page it used
+// to link to went. It wears the links' own look, with a chevron that turns
+// while the pages are open, and it is a button, so the keyboard and screen
+// readers meet a control that says what it does (aria-expanded) instead of
+// a link to nowhere.
+export const SiteToggle = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: ${({ theme }) => theme.colors.textPrimary};
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: color 0.2s;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.primary};
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`;
+
+// The same words in the phone and tablet menu, where the five pages stand
+// open under them: a plain label, not a control, since there is nothing to
+// toggle and nowhere to go.
+export const SiteLabel = styled.span`
+  display: none;
+  padding: 16px 0 2px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: ${({ theme }) => theme.colors.muted};
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
+    display: block;
+  }
+`;
+
+// The caption under "Test strategy" (2026-12-13, the user's ask): the one
+// thing the label itself no longer says, that the strategy is about the
+// page the visitor is standing on. A quiet line of plain words, not a
+// spaced capital label: in a menu those read as a template. In the panel it
+// stands over the five links, lined up with their text (their own padding
+// is 10px 12px).
+export const SiteCaption = styled.span`
+  display: block;
+  padding: 2px 12px 8px;
+  font-size: 13px;
+  line-height: 1.3;
+  color: ${({ theme }) => theme.colors.muted};
+`;
+
+// The same caption in the phone and tablet menu, under the label, where the
+// rows carry no padding of their own.
+export const SiteMenuCaption = styled(SiteCaption)`
+  display: none;
+  padding: 0 0 10px;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
+    display: block;
+  }
+`;
+
+export const SiteChevronIcon = styled(ChevronDown)<{ $open: boolean }>`
+  width: 16px;
+  height: 16px;
+  transform: rotate(${({ $open }) => ($open ? "180deg" : "0deg")});
+  transition: transform 0.2s;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`;
+
+// The panel's arrival: it fades in and slides down a little each time it
+// opens, as the menu panel does.
+const panelArrive = keyframes`
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+`;
+
+// The caption and the five pages, floating under the item on a solid
+// panel. It fades in and slides down a little, as the menu panel does;
+// closed, display: none keeps it from the keyboard and screen readers, and
+// the build's copy carries it closed. Its ::before covers the gap between
+// the item and the panel, so a pointer crossing that gap never leaves the
+// item and the panel does not flicker shut. It was the list itself until
+// 2026-12-13, when the caption came and a list could no longer hold it.
+export const SitePanel = styled.div<{ $open: boolean }>`
+  position: absolute;
+  top: calc(100% + 16px);
+  right: -8px;
+  z-index: 1;
+  display: ${({ $open }) => ($open ? "block" : "none")};
+  min-width: 280px;
+  padding: 8px;
+  background: ${({ theme }) => theme.colors.topBar};
+  border: 1px solid ${({ theme }) => theme.colors.headerLine};
+  border-radius: 12px;
+  box-shadow: ${({ theme }) => theme.colors.brand.barShadow};
+  animation: ${panelArrive} 0.2s ease-out;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: -16px;
+    right: 0;
+    left: 0;
+    height: 16px;
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
+// The pages themselves, under the caption.
+export const SitePanelList = styled.ul`
+  margin: 0;
+  padding: 0;
+  list-style: none;
+`;
+
+// A plain menu link. It was a flex row with a number beside the title, and
+// the first of them ("The case study") took a hairline under it ($parted),
+// until 2026-12-13: the user had both the case-study link and the numbers
+// taken out, so these read as ordinary links.
+export const SitePanelLink = styled.a`
+  display: block;
+  padding: 10px 12px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: ${({ theme }) => theme.colors.textPrimary};
+  text-decoration: none;
+  border-radius: ${({ theme }) => theme.borderRadiusSmall};
+  transition: color 0.2s;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.primary};
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`;
+
+// The same pages in the phone and tablet menu, always in sight under the
+// "Test strategy" label and its caption, indented, so nothing there
+// toggles.
+export const SiteSubList = styled.ul`
+  display: none;
+  margin: 0;
+  padding: 0 0 0 20px;
+  list-style: none;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
+    display: block;
+  }
+`;
+
+export const SiteSubLink = styled.a`
+  display: block;
+  padding: 13px 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: ${({ theme }) => theme.colors.textPrimary};
+  text-decoration: none;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.headerLine};
+  transition: color 0.2s;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.primary};
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 `;

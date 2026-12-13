@@ -27,7 +27,6 @@ import {
   BulletList,
   TableWrapper,
   Table,
-  QualityList,
 } from "./styled";
 import { Chip } from "../../Section";
 
@@ -100,7 +99,6 @@ export const CaseStudy = ({
     constraints,
     diagrams,
     decisions,
-    quality,
   } = caseStudy;
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const toggleRef = useRef<HTMLElement>(null);
@@ -191,20 +189,6 @@ export const CaseStudy = ({
               </tbody>
             </Table>
           </TableWrapper>
-        </Part>
-
-        <Part>
-          <PartTitle>
-            Testing, performance, accessibility and security
-          </PartTitle>
-          <QualityList>
-            {quality.map(({ area, text }) => (
-              <div key={area}>
-                <dt>{area}</dt>
-                <dd>{text}</dd>
-              </div>
-            ))}
-          </QualityList>
         </Part>
 
         <CloseRow>

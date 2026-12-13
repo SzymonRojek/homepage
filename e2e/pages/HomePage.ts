@@ -6,8 +6,6 @@ import { Head } from "./Head";
 import { Hero } from "./Hero";
 import { HowITest } from "./HowITest";
 import { HowIUseAI } from "./HowIUseAI";
-import { Projects } from "./Projects";
-import { References } from "./References";
 import { Skills } from "./Skills";
 import { TopBar } from "./TopBar";
 
@@ -27,10 +25,12 @@ export class HomePage {
   readonly main: Locator;
   readonly howITest: HowITest;
   readonly howIUseAI: HowIUseAI;
-  readonly projects: Projects;
+  // No projects here: the section moved to the strategy hub on 2026-12-13,
+  // so ThisSitePage carries the Projects object now.
   readonly experience: Experience;
   readonly skills: Skills;
-  readonly references: References;
+  // No references here either: the nine took a page of their own on
+  // 2026-12-13, so ReferencesPage carries the References object.
   readonly footer: Footer;
   readonly backToTop: BackToTop;
 
@@ -44,23 +44,21 @@ export class HomePage {
     this.main = page.getByRole("main");
     this.howITest = new HowITest(page);
     this.howIUseAI = new HowIUseAI(page);
-    this.projects = new Projects(page);
     this.experience = new Experience(page);
     this.skills = new Skills(page);
-    this.references = new References(page);
     this.footer = new Footer(page);
     this.backToTop = new BackToTop(page);
   }
 
-  // A path or a hash, relative to baseURL: "./", "#projects",
-  // "#case-study-homepage".
+  // A path or a hash, relative to baseURL: "./", "#experience",
+  // "#skills".
   async goto(path = "./") {
     return this.page.goto(path);
   }
 
   // A wave edge between two blocks, by where it sits. A wave has no words
   // and no role, so it is found by its test id.
-  wave(place: "hero" | "ai" | "experience" | "footer") {
+  wave(place: "hero" | "ai" | "footer") {
     return this.page.getByTestId(`${place}-wave`);
   }
 

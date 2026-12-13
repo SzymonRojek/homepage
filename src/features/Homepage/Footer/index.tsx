@@ -31,6 +31,10 @@ const contactWords = contactStart.trimEnd().split(" ");
 const contactJoin = contactWords.pop();
 const contactLead = `${contactWords.join(" ")} `;
 
+// No prop since 2026-12-13: every page of the site now ends on the page's
+// own colour, so the wave into the footer rises from the same colour
+// everywhere (`onHomepage` chose between two places while the homepage
+// ended on the References band).
 export const Footer = () => {
   // "is tested", typed and deleted in the place of "users can trust", then
   // those typed, each time the footer comes into view.
@@ -39,14 +43,18 @@ export const Footer = () => {
 
   return (
     <Wrapper id={footerId}>
-      {/* The last band's colour dipping into the footer as a wave. */}
+      {/* The block above dipping into the footer as a wave. */}
       <Wave at="footer" />
       <Inner>
         <Letter aria-labelledby="contact">
           <Heading id="contact">
             {contactLead}
+            {/* One string, not a word and a space as two children: React
+                parts two text nodes with an empty comment in the HTML it
+                builds, which then shows in the page's source. */}
             <span>
-              {contactJoin} <em ref={ending}>{profile.contactHighlight}</em>
+              {`${contactJoin} `}
+              <em ref={ending}>{profile.contactHighlight}</em>
             </span>
             {contactEnd}
           </Heading>
@@ -60,7 +68,7 @@ export const Footer = () => {
             visit fall in a new year before the next deploy, React keeps that
             year instead of failing to take the copy over. */}
           <p suppressHydrationWarning>
-            © {new Date().getFullYear()}. All rights reserved.
+            {`© ${new Date().getFullYear()}. All rights reserved.`}
           </p>
           <Tools>
             <SocialIcons />

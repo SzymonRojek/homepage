@@ -78,11 +78,29 @@ export const GlobalStyle = createGlobalStyle`
         background: ${({ theme }) => theme.colors.site.background};
         word-break: break-word;
         -webkit-font-smoothing: antialiased;
-        transition: background .3s;
 
         @media(max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
             font-size: 16px;
         }
+    }
+
+    /* **The theme changes as one picture, and nothing may lag behind it.**
+       While it is applied (ThemeSwitch/spread.ts marks the document for
+       those few frames) every transition on the page is off.
+
+       The page's own background used to fade for 0.3 s while the sections,
+       which have no transition, changed at once. The browser takes its
+       picture of the new page in the frame after the change, so that
+       picture held new sections on an old page colour, and the circle swept
+       it over the old one: wherever the page's own colour shows — How I
+       test, Skills, the room between the bands — the sections' edges stood
+       out against it as a glimpse of the theme being left behind (the user,
+       2026-12-13, twice). The buttons, the bar's fill and the cards' shadow
+       all fade on a hover too, and were caught the same way. */
+    html[data-theme-changing] *,
+    html[data-theme-changing] *::before,
+    html[data-theme-changing] *::after {
+        transition: none !important;
     }
 
     ::selection {
@@ -110,9 +128,34 @@ export const GlobalStyle = createGlobalStyle`
 
     /* The theme switch's circle (ThemeSwitch/spread.ts): the new page is
        shown through the growing circle over the old one, so neither fades,
-       as the browser's own transition would. */
+       as the browser's own transition would.
+
+       The group is held still as well, and both pictures keep the window's
+       size at their own scale (the user, 2026-12-13: changing the theme
+       showed the edges of the sections). Left to itself the browser
+       animates the group from the old picture's size to the new one's and
+       stretches each picture to fit, so where the two differ by as little
+       as a pixel — a scrollbar that comes or goes with the theme, a page
+       that ends a fraction lower — every band in the new picture lands
+       slightly off its place in the old one, and the circle's edge draws
+       that step as a line across each seam. object-fit: none keeps the
+       pictures unscaled, and isolation: auto keeps them from being
+       blended. */
+    ::view-transition-group(root) {
+        animation: none;
+    }
+
+    ::view-transition-image-pair(root) {
+        isolation: auto;
+    }
+
     ::view-transition-old(root),
     ::view-transition-new(root) {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: none;
+        object-position: top left;
         animation: none;
         mix-blend-mode: normal;
     }
