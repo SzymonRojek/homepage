@@ -1,0 +1,41 @@
+name: Firefox
+
+# The e2e suite in Firefox, Gecko's engine: the one engine the per-push
+# projects lack (ci.yml runs Chromium, its safari-smoke job WebKit). One
+# desktop project, since Playwright's Firefox has no mobile emulation. It
+# runs by itself on the 22nd of every month (GitHub emails if it fails) and
+# from the Actions tab ("Run workflow") after a change that might touch
+# engine behaviour. Run it by hand before trusting the schedule: until its
+# first runs are green, the suite has never been tried in Gecko.
+# Not part of the deploy gate.
+on:
+  schedule:
+    - cron: "0 7 22 * *"
+  workflow_dispatch:
+
+# Read-only, with no token left in Git: the tests never need to write.
+permissions:
+  contents: read
+
+jobs:
+  firefox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps firefox
+      - run: npm run test:e2e
+        env:
+          FIREFOX: 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure()
+        with:
+          name: playwright-report-firefox
+          path: playwright-report
