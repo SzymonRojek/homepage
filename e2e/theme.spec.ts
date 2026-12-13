@@ -202,8 +202,10 @@ test.describe("with a light OS theme", () => {
     // wave's edge: the band lays it from its bottom edge and the strip from
     // its top, so a line falls where the two meet and the cells carry on.
     // The other waves carry none.
+    // 4% since 2026-12-13: at the 7% it had, the accent line over the hero's
+    // headline read 4.34:1 where it crossed a line, under AA (grid.ts).
     const grid =
-      "linear-gradient(rgba(30, 18, 24, 0.07) 1px, rgba(0, 0, 0, 0) 1px), linear-gradient(90deg, rgba(30, 18, 24, 0.07) 1px, rgba(0, 0, 0, 0) 1px)";
+      "linear-gradient(rgba(30, 18, 24, 0.04) 1px, rgba(0, 0, 0, 0) 1px), linear-gradient(90deg, rgba(30, 18, 24, 0.04) 1px, rgba(0, 0, 0, 0) 1px)";
     // Two layers, the rows' lines and the columns', each laid the same way.
     // The page writes one position and one size, which CSS repeats for every
     // layer. Chromium reported the value once per layer until the build that

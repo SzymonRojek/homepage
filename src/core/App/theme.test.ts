@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import indexHtml from "../../../index.html?raw";
+import { lineAlpha } from "../../features/Homepage/MainHeader/grid";
 import { themeDark, themeLight } from "./theme";
 
 type Theme = typeof themeLight;
@@ -343,6 +344,22 @@ const luminance = (hex: string) => {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 };
 
+// A line of the hero's grid: the heading ink laid over the opening band at
+// the grid's own alpha, the way the browser composites it. Taken from
+// grid.ts, never copied, so lightening or darkening the grid is measured
+// here and not only in a comment.
+const heroGridLine = ({ colors }: Theme) => {
+  const channel = (start: number) =>
+    Math.round(
+      lineAlpha * parseInt(colors.textPrimary.slice(start, start + 2), 16) +
+        (1 - lineAlpha) * parseInt(colors.heroBand.slice(start, start + 2), 16),
+    )
+      .toString(16)
+      .padStart(2, "0");
+
+  return `#${[1, 3, 5].map(channel).join("")}`;
+};
+
 const contrast = (text: string, background: string) => {
   const first = luminance(text);
   const second = luminance(background);
@@ -361,7 +378,8 @@ const below = (minimum: number, pairs: Pair[]) =>
     });
 
 // Text at body sizes, and what it sits on.
-const textPairs = ({ colors }: Theme): Pair[] => {
+const textPairs = (theme: Theme): Pair[] => {
+  const { colors } = theme;
   const { ai, brand, dev, qa, story, terminal } = colors;
   // The label may be see-through: what shows is the card under it, and its
   // words pass on the card alone as well as on white.
@@ -374,6 +392,11 @@ const textPairs = ({ colors }: Theme): Pair[] => {
   const surfaces: [string, string][] = [
     ["the page", colors.site.background],
     ["the hero", colors.heroBand],
+    // The grid's 1px lines lie over the hero's band and over the opening
+    // band of every other page, so each colour has to pass on a line as
+    // well as beside one. That is what took the lines from 7% to 4% on
+    // 2026-12-13: the accent read 4.34:1 on one in the light theme.
+    ["a line of the hero's grid", heroGridLine(theme)],
     ["the Experience band", colors.cardBand],
     ["a card", colors.boxBackground],
     ["a recommendation card", colors.quoteCard],
@@ -470,7 +493,8 @@ const textPairs = ({ colors }: Theme): Pair[] => {
 // hero and on the raised bar; and the two sentences of the Projects headline, each
 // in its side's "large" colour, on the page's own colour alone (in the light
 // theme those two are under 3:1 on a lavender band, so they stay off one).
-const largeTextPairs = ({ colors }: Theme): Pair[] => {
+const largeTextPairs = (theme: Theme): Pair[] => {
+  const { colors } = theme;
   const mark = colors.quoteMark.text;
 
   return [
@@ -481,6 +505,14 @@ const largeTextPairs = ({ colors }: Theme): Pair[] => {
     // The References page's heading, whose marked words stand on the
     // hero's band, as the wordmark's first name does.
     ["the wordmark's first name over the hero", mark, colors.heroBand],
+    // At the top of the page the bar has no fill, so both halves of the
+    // wordmark stand on the hero's grid.
+    ["the wordmark's first name over a grid line", mark, heroGridLine(theme)],
+    [
+      "the wordmark's surname over a grid line",
+      colors.textPrimary,
+      heroGridLine(theme),
+    ],
     ["the wordmark's first name on the raised bar", mark, colors.topBar],
     [
       "the wordmark's surname over the hero",
