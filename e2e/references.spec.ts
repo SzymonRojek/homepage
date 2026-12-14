@@ -275,18 +275,21 @@ test.describe("References", () => {
       .getByText("Meena", { exact: false })
       .first();
     const box = (await quote.boundingBox())!;
-    await page.mouse.move(box.x + 2, box.y + box.height / 2);
+    const middle = box.y + box.height / 2;
+    // The drag is three moves, not one jump: the pointer takes its place,
+    // the button goes down, then a short move before the long one. Chromium
+    // and WebKit select the text from a single long move; Gecko selected
+    // nothing from it, in the runs of 2026-12-13 and 2026-12-14 alike, even
+    // with its steps, so this test failed on its own setup line there and
+    // left the guard below unexercised. The short first move is the attempt
+    // at that: a hand moves a few pixels before it travels. If Gecko still
+    // selects nothing, the way left is to set the selection and dispatch the
+    // click (`docs/open-items.md`), which exercises the handler but stops
+    // proving a drag selects a quote.
+    await page.mouse.move(box.x + 2, middle);
     await page.mouse.down();
-    // In steps, not one jump, which is what a hand cannot do. It is not
-    // enough for Gecko: with the steps in place the selection still came
-    // out empty in the debug run of 2026-12-14, so in Firefox this test
-    // fails on its own setup and the guard below is unexercised there.
-    // What to do about it is an open item, since the obvious rewrite
-    // (setBaseAndExtent, then click) cannot work: the click's own mousedown
-    // collapses the selection before the handler reads it.
-    await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2, {
-      steps: 10,
-    });
+    await page.mouse.move(box.x + 12, middle, { steps: 4 });
+    await page.mouse.move(box.x + box.width - 2, middle, { steps: 10 });
     await page.mouse.up();
 
     await expect(
