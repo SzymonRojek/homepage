@@ -274,27 +274,31 @@ test.describe("References", () => {
       .card("Meena Yuvaraj")
       .getByText("Meena", { exact: false })
       .first();
-    const box = (await quote.boundingBox())!;
-    const middle = box.y + box.height / 2;
-    // The drag is three moves, not one jump: the pointer takes its place,
-    // the button goes down, then a short move before the long one. Chromium
-    // and WebKit select the text from a single long move; Gecko selected
-    // nothing from it, in the runs of 2026-12-13 and 2026-12-14 alike, even
-    // with its steps, so this test failed on its own setup line there and
-    // left the guard below unexercised. The short first move is the attempt
-    // at that: a hand moves a few pixels before it travels. If Gecko still
-    // selects nothing, the way left is to set the selection and dispatch the
-    // click (`docs/open-items.md`), which exercises the handler but stops
-    // proving a drag selects a quote.
-    await page.mouse.move(box.x + 2, middle);
-    await page.mouse.down();
-    await page.mouse.move(box.x + 12, middle, { steps: 4 });
-    await page.mouse.move(box.x + box.width - 2, middle, { steps: 10 });
-    await page.mouse.up();
+    // The selection is set, not dragged. Playwright's Firefox cannot
+    // drag-select text: a single long move, and then a three-move drag,
+    // each selected nothing there (2026-12-13, 2026-12-14), so the test
+    // failed on its own setup line and the guard below never ran in Gecko.
+    // What this test is for is the page's guard — a click that lands on a
+    // selection must not toggle the card — and not the browser's ability to
+    // make a selection with a mouse. A Range over the quote's contents, so
+    // it holds whatever the card nests inside it.
+    await quote.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+    });
 
     await expect(
       page.evaluate(() => window.getSelection()?.toString()),
     ).resolves.not.toBe("");
+    // A dispatched click, not click(): a real one sends mousedown first,
+    // which collapses the selection before the handler reads it, so the
+    // card would toggle and the test would prove nothing.
+    await referencesPage.references
+      .card("Meena Yuvaraj")
+      .dispatchEvent("click");
     await expect(
       referencesPage.references.readMore("Meena Yuvaraj"),
     ).toHaveAttribute("aria-expanded", "false");

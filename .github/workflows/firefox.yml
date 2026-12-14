@@ -9,8 +9,8 @@ name: Firefox
 # failed. The debug input below found the five crashes: a segfault in
 # Gecko's content process, from a Playwright regression the bump to 1.66.0
 # fixed (147 passed, 1 failed after it; see .claude/rules/ci-and-release.md).
-# The one left is a drag that selects nothing in Gecko.
-# Not part of the deploy gate.
+# The one left was a drag that selects nothing in Gecko, which that test no
+# longer needs. Not part of the deploy gate.
 on:
   schedule:
     - cron: "0 7 22 * *"
