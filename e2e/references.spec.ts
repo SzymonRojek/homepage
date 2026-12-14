@@ -277,7 +277,13 @@ test.describe("References", () => {
     const box = (await quote.boundingBox())!;
     await page.mouse.move(box.x + 2, box.y + box.height / 2);
     await page.mouse.down();
-    await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2);
+    // In steps, not one jump: Chromium selects the text either way, Gecko
+    // only follows a pointer that moves, so in Firefox the selection came
+    // out empty and this test failed on its own setup, never reaching the
+    // guard it is here for (the first Firefox run, 2026-12-13).
+    await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2, {
+      steps: 10,
+    });
     await page.mouse.up();
 
     await expect(
