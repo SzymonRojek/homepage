@@ -6,9 +6,10 @@ name: Firefox
 # runs by itself on the 22nd of every month (GitHub emails if it fails) and
 # from the Actions tab ("Run workflow") after a change that might touch
 # engine behaviour. Its first run, on 2026-12-13, was 142 passed and 6
-# failed: one Chromium assumption in a test (a drag with no steps selects
-# nothing in Gecko, fixed with it) and five tests lost to "Page crashed",
-# which is what the debug input below is for. Not part of the deploy gate.
+# failed. The debug input below found the five crashes: a segfault in
+# Gecko's content process, from a Playwright regression fixed by the bump to
+# 1.66.0 (see .claude/rules/ci-and-release.md). The sixth, a drag that
+# selects nothing in Gecko, is still open. Not part of the deploy gate.
 on:
   schedule:
     - cron: "0 7 22 * *"
