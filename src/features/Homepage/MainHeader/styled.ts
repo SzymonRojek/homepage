@@ -117,95 +117,99 @@ export const Scrim = styled.div`
   position: absolute;
   inset: 0;
   z-index: 1;
+  /* The darkening is a pool around the words, not a wash over the picture
+     (the user, 2026-12-15, of the first version, which fell across the
+     whole width and the whole top): an ellipse centred on the text, soft
+     in both axes, so the top and foot of the band and the right of the
+     frame – my face, the chair, the lamp's warm wall – are the photograph
+     itself, untouched. The only other layer is a shallow strip for the
+     header's own words, which stand on the picture while the bar is bare.
+     What the pool must carry is measured on the built page, glyph by
+     glyph; see page-design.md. */
+  background-repeat: no-repeat;
   background-image:
-    /* The lamp's glow behind the monitor, under the bio and the location
-       line. */
-    radial-gradient(
-      ellipse 46% 56% at 0% 100%,
-      ${veil(0.5)} 0%,
-      ${veil(0.22)} 58%,
-      ${veil(0)} 100%
+    /* The header's words. */
+    linear-gradient(
+      180deg,
+      ${veil(0.62)} 0,
+      ${veil(0.36)} 88px,
+      ${veil(0.1)} 150px,
+      ${veil(0)} 200px
     ),
-    /* The header's own strip. */
-    linear-gradient(
-        180deg,
-        ${veil(0.72)} 0,
-        ${veil(0.5)} 110px,
-        ${veil(0.14)} 220px,
-        ${veil(0)} 300px
-      ),
-    /* The fall itself, from the words to my face: held up across the left
-       half, where the screens are, and clear from 72% on, which is where
-       the face begins. */
-    linear-gradient(
-        90deg,
-        ${veil(0.9)} 0%,
-        ${veil(0.84)} 28%,
-        ${veil(0.68)} 46%,
-        ${veil(0.42)} 58%,
-        ${veil(0.16)} 72%,
-        ${veil(0)} 86%
+    /* The words' own pool. */
+    radial-gradient(
+        ellipse 46% 54% at 26% 51%,
+        ${veil(0.92)} 0%,
+        ${veil(0.88)} 28%,
+        ${veil(0.78)} 50%,
+        ${veil(0.5)} 68%,
+        ${veil(0.2)} 84%,
+        ${veil(0)} 100%
       );
 
   /* Narrower than a desktop the words reach further across the band, so the
-     fall holds its weight longer. */
+     pool widens with them; it still ends well before the right edge. */
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletHorizontalMax}px) {
     background-image:
-      radial-gradient(
-        ellipse 50% 58% at 0% 100%,
-        ${veil(0.54)} 0%,
-        ${veil(0.24)} 58%,
-        ${veil(0)} 100%
-      ),
       linear-gradient(
         180deg,
-        ${veil(0.72)} 0,
-        ${veil(0.5)} 104px,
-        ${veil(0.14)} 210px,
-        ${veil(0)} 290px
+        ${veil(0.62)} 0,
+        ${veil(0.36)} 84px,
+        ${veil(0.1)} 144px,
+        ${veil(0)} 190px
       ),
-      linear-gradient(
-        90deg,
-        ${veil(0.9)} 0%,
-        ${veil(0.84)} 34%,
-        ${veil(0.68)} 52%,
-        ${veil(0.42)} 64%,
-        ${veil(0.16)} 78%,
-        ${veil(0)} 90%
+      radial-gradient(
+        ellipse 52% 55% at 28% 51%,
+        ${veil(0.92)} 0%,
+        ${veil(0.88)} 30%,
+        ${veil(0.78)} 52%,
+        ${veil(0.5)} 70%,
+        ${veil(0.2)} 86%,
+        ${veil(0)} 100%
       );
   }
 
-  /* On a tablet the band is one column of words over the picture, so the
-     veil carries the whole foot as well as the left edge. */
+  /* On a tablet the band is one column of words over the picture: the pool
+     is as wide as the band and sits a little below its middle, where the
+     words are, and the face keeps the top. */
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
     background-image:
       linear-gradient(
         180deg,
-        ${veil(0.76)} 0,
-        ${veil(0.5)} 96px,
-        ${veil(0.3)} 38%,
-        ${veil(0.64)} 100%
+        ${veil(0.6)} 0,
+        ${veil(0.32)} 80px,
+        ${veil(0)} 170px
       ),
-      linear-gradient(
-        90deg,
-        ${veil(0.86)} 0%,
-        ${veil(0.7)} 42%,
-        ${veil(0.4)} 70%,
-        ${veil(0.18)} 100%
+      radial-gradient(
+        ellipse 78% 52% at 34% 56%,
+        ${veil(0.9)} 0%,
+        ${veil(0.86)} 34%,
+        ${veil(0.68)} 56%,
+        ${veil(0.36)} 74%,
+        ${veil(0.12)} 88%,
+        ${veil(0)} 100%
       );
   }
 
-  /* On a phone it is the other way up: light over my face at the top, heavy
-     under the words at the foot. */
+  /* On a phone the words take the foot, so the pool does too: my face keeps
+     the top of the band, which is the whole of the picture there. */
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    background-image: linear-gradient(
-      180deg,
-      ${veil(0.5)} 0,
-      ${veil(0.24)} 18%,
-      ${veil(0.5)} 40%,
-      ${veil(0.9)} 60%,
-      ${veil(0.95)} 100%
-    );
+    background-image:
+      linear-gradient(
+        180deg,
+        ${veil(0.52)} 0,
+        ${veil(0.26)} 72px,
+        ${veil(0)} 150px
+      ),
+      linear-gradient(
+        180deg,
+        ${veil(0)} 0,
+        ${veil(0)} 26%,
+        ${veil(0.46)} 40%,
+        ${veil(0.86)} 54%,
+        ${veil(0.94)} 72%,
+        ${veil(0.95)} 100%
+      );
   }
 
   @media (forced-colors: active) {

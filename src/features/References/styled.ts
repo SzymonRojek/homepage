@@ -109,105 +109,111 @@ export const Scrim = styled.div`
   position: absolute;
   inset: 0;
   z-index: 1;
+  /* As the homepage's hero since 2026-12-15, at the user's word: the
+     darkening is a pool around the words, not a fall across the picture.
+     Two things here are not the words themselves and are kept all the
+     same, since each carries text: the shallow strip for the header, and
+     the top-right corner, where the window behind him is blown white and
+     the header's links stand on it. Everything else – his face, the
+     letter, the desk – is the photograph untouched. Measured glyph by
+     glyph on the built page; see page-design.md. */
+  background-repeat: no-repeat;
   background-image:
-    /* The top-right corner, which the mirrored frame fills with the window
-       behind him: blown white in places, and the header's links stand on
-       it. A corner rather than a heavier top fade, so the middle of the
-       band keeps the picture. */
+    /* The window behind the header's links. */
     radial-gradient(
-      ellipse 55% 42% at 100% 0%,
-      ${veil(0.6)} 0%,
-      ${veil(0.32)} 45%,
+      ellipse 58% 44% at 100% 0%,
+      ${veil(0.72)} 0%,
+      ${veil(0.5)} 48%,
+      ${veil(0.12)} 78%,
       ${veil(0)} 100%
     ),
-    /* The header's own strip. */
+    /* The header's words. */
     linear-gradient(
         180deg,
-        ${veil(0.8)} 0,
-        ${veil(0.56)} 110px,
-        ${veil(0.14)} 200px,
-        ${veil(0)} 280px
+        ${veil(0.82)} 0,
+        ${veil(0.62)} 100px,
+        ${veil(0.3)} 160px,
+        ${veil(0)} 210px
       ),
-    /* The fade itself, one fall from the words to his face: the reference
-       page's own shape (90deg, heaviest at the edge, nothing by the far
-       side), held up where the words are and clear from 60% on. */
-    linear-gradient(
-        90deg,
-        ${veil(0.88)} 0%,
-        ${veil(0.75)} 24%,
-        ${veil(0.57)} 45%,
-        ${veil(0.26)} 62%,
-        ${veil(0.06)} 78%,
-        ${veil(0)} 90%
+    /* The words' own pool. */
+    radial-gradient(
+        ellipse 44% 46% at 26% 50%,
+        ${veil(0.9)} 0%,
+        ${veil(0.86)} 28%,
+        ${veil(0.7)} 50%,
+        ${veil(0.42)} 68%,
+        ${veil(0.16)} 84%,
+        ${veil(0)} 100%
       );
 
-  /* Narrower than a desktop the picture is barely magnified, so the letter
-     rises to where the words are: a pool in the bottom-left corner carries
-     them there, and the fade itself stays as it is. */
+  /* Narrower than a desktop the picture is barely magnified and the letter
+     rises towards the words, so the pool widens and holds its weight a
+     little longer. */
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletHorizontalMax}px) {
     background-image:
       radial-gradient(
-        ellipse 60% 45% at 100% 0%,
-        ${veil(0.62)} 0%,
-        ${veil(0.34)} 45%,
-        ${veil(0)} 100%
-      ),
-      radial-gradient(
-        ellipse 70% 58% at 0% 100%,
-        ${veil(0.72)} 0%,
-        ${veil(0.46)} 50%,
+        ellipse 58% 44% at 100% 0%,
+        ${veil(0.7)} 0%,
+        ${veil(0.42)} 48%,
+        ${veil(0.12)} 78%,
         ${veil(0)} 100%
       ),
       linear-gradient(
         180deg,
-        ${veil(0.8)} 0,
-        ${veil(0.56)} 104px,
-        ${veil(0.14)} 190px,
-        ${veil(0)} 260px
+        ${veil(0.66)} 0,
+        ${veil(0.38)} 84px,
+        ${veil(0.1)} 144px,
+        ${veil(0)} 190px
       ),
-      linear-gradient(
-        90deg,
-        ${veil(0.88)} 0%,
-        ${veil(0.76)} 28%,
-        ${veil(0.57)} 50%,
-        ${veil(0.26)} 66%,
-        ${veil(0.06)} 80%,
-        ${veil(0)} 92%
+      radial-gradient(
+        ellipse 54% 50% at 28% 50%,
+        ${veil(0.92)} 0%,
+        ${veil(0.88)} 30%,
+        ${veil(0.72)} 52%,
+        ${veil(0.44)} 70%,
+        ${veil(0.16)} 86%,
+        ${veil(0)} 100%
       );
   }
 
-  /* On a tablet the band is one column of words over the picture: the pool
-     takes the whole foot. */
+  /* On a tablet the words are one column over the picture. */
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
     background-image:
       linear-gradient(
         180deg,
-        ${veil(0.78)} 0,
-        ${veil(0.5)} 96px,
-        ${veil(0.26)} 40%,
-        ${veil(0.6)} 100%
+        ${veil(0.64)} 0,
+        ${veil(0.34)} 80px,
+        ${veil(0)} 170px
       ),
-      linear-gradient(
-        90deg,
-        ${veil(0.86)} 0%,
-        ${veil(0.68)} 40%,
-        ${veil(0.34)} 68%,
-        ${veil(0.14)} 100%
+      radial-gradient(
+        ellipse 80% 52% at 32% 54%,
+        ${veil(0.9)} 0%,
+        ${veil(0.86)} 34%,
+        ${veil(0.68)} 56%,
+        ${veil(0.36)} 74%,
+        ${veil(0.12)} 88%,
+        ${veil(0)} 100%
       );
   }
 
-  /* On a phone it is the other way up: light over his face at the top,
-     heavy under the words at the foot, since at that width the picture has
-     room for one or the other and a face is what reads at a glance. */
+  /* On a phone the words take the foot and the faces keep the top. */
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    background-image: linear-gradient(
-      180deg,
-      ${veil(0.6)} 0,
-      ${veil(0.26)} 20%,
-      ${veil(0.44)} 42%,
-      ${veil(0.9)} 66%,
-      ${veil(0.95)} 100%
-    );
+    background-image:
+      linear-gradient(
+        180deg,
+        ${veil(0.5)} 0,
+        ${veil(0.24)} 72px,
+        ${veil(0)} 150px
+      ),
+      linear-gradient(
+        180deg,
+        ${veil(0)} 0,
+        ${veil(0)} 24%,
+        ${veil(0.48)} 38%,
+        ${veil(0.88)} 52%,
+        ${veil(0.94)} 70%,
+        ${veil(0.95)} 100%
+      );
   }
 
   @media (forced-colors: active) {
