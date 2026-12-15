@@ -36,7 +36,12 @@ describe("ThisSite", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Test levels" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Test strategy · 02 / 05")).toBeInTheDocument();
+    // Since 2026-12-15 the small line decodes into place as the page opens,
+    // as the hero's does: the words themselves are in the page from the
+    // start and the glyphs are only drawn over them.
+    const line = screen.getByText("Test strategy · 02 / 05");
+    expect(line.tagName).toBe("P");
+    expect(line).not.toHaveAttribute("data-shown");
     expect(
       screen.getByText("top bar, on the homepage: false"),
     ).toBeInTheDocument();

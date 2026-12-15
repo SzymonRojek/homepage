@@ -15,8 +15,16 @@ export class ThisSitePage {
   // The body, which carries the whole page and the app's marks on it.
   readonly body: Locator;
   readonly main: Locator;
-  // The page's own heading, the h1 in its opening band.
+  // The page's own heading, the h1 in its opening band, and the band
+  // itself: the hero's own style, its faint table grid and its wave. The
+  // homepage's band was the same until 2026-12-15, when it became a
+  // photograph, so the grid lives on these pages and the references page's
+  // opening band alone.
   readonly heading: Locator;
+  readonly band: Locator;
+  // The small line over the heading, the strategy's name and the page's
+  // number, which decodes into place as the page opens (since 2026-12-15).
+  readonly eyebrow: Locator;
   // The five pages beside the text, the open one marked, and the
   // strategy's name over them (plain text since the hub went). Desktops
   // alone since 2026-12-13: up to 991px the list is hidden and the top
@@ -33,6 +41,12 @@ export class ThisSitePage {
     this.body = page.locator("body");
     this.main = page.getByRole("main");
     this.heading = page.getByRole("heading", { level: 1 });
+    // The heading's grandparent: the band holds one inner column, and the
+    // band itself carries no name of its own.
+    this.band = this.heading.locator("..").locator("..");
+    // Both ends anchored, so the band's own inner column, whose text
+    // starts with this line, is never the match.
+    this.eyebrow = this.band.getByText(/^Test strategy · \d\d \/ \d\d$/);
     this.stepNav = page.getByRole("navigation", {
       name: "Test strategy pages",
     });

@@ -2,6 +2,7 @@ import styled from "styled-components";
 import { contentColumn } from "../../core/App/contentColumn";
 import { bigLine, sectionOpening } from "../Homepage/Section";
 import { heroGrid } from "../Homepage/MainHeader/grid";
+import { decoding } from "../../common/decoding";
 
 // The shell every page of the site but the homepage wears: the homepage's
 // header and footer round an opening band in the hero's style (its grid and
@@ -37,13 +38,16 @@ export const IntroInner = styled.div`
 // The small line over the heading, as the hero's: spaced capitals in the
 // accent, by CSS, so screen readers read the words.
 export const Eyebrow = styled.p`
+  /* It decodes into place as the page opens, as the hero's line does
+     (useDecode; the user, 2026-12-15). */
+  --ink: ${({ theme }) => theme.colors.qa.accent};
+  ${decoding}
   margin: 0 0 16px;
   font-size: 14px;
   font-weight: 600;
   line-height: 1.5;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: ${({ theme }) => theme.colors.qa.accent};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
     margin-bottom: 12px;
