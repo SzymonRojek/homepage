@@ -33,6 +33,21 @@ describe("the test strategy's pages", () => {
     }
   });
 
+  // The line under each title is one short sentence since 2026-12-15, at the
+  // user's word: as the hero's bio is, of one shape across the five, and
+  // each saying what its own page is about. The longest runs 78 characters;
+  // the cap is what stops a paragraph creeping back, as the framework's
+  // lead had become (two sentences, 229 characters, naming the browsers its
+  // own table lists).
+  it("lead each page with one short sentence", () => {
+    for (const { intro } of pages) {
+      expect(intro.length).toBeLessThanOrEqual(90);
+      expect(intro).toMatch(/\.$/);
+      // One sentence: no full stop inside it, and no semicolon either.
+      expect(intro.slice(0, -1)).not.toMatch(/[.;]/);
+    }
+  });
+
   it("each have a slug fit for an address, and no two the same", () => {
     const slugs = processPages.map(({ slug }) => slug);
     expect(new Set(slugs).size).toBe(slugs.length);
