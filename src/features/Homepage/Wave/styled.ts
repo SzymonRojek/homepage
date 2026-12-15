@@ -53,6 +53,16 @@ const places = {
     lower: (colors) => colors.brand.dark,
     inColumn: false,
   },
+  // The references page's photograph (2026-12-15), which ends where every
+  // other page's opening band does. Its strip carries no colour of its own:
+  // it lies over the picture's foot, inside the band, so the photograph runs
+  // on behind the swell and the page's colour rises into it, as How I test's
+  // rises into the hero.
+  photo: {
+    upper: () => "transparent",
+    lower: (colors) => colors.site.background,
+    inColumn: false,
+  },
 } as const satisfies Record<string, Place>;
 
 export type WavePlace = keyof typeof places;
@@ -89,6 +99,19 @@ export const Strip = styled(WaveShape)<{ $at: WavePlace }>`
      a hairline at 816px on a 2x screen), over a strip of How I test's
      colour; the grid could not run on in a shape drawn that way. */
   ${({ $at }) => $at === "hero" && heroGrid("top")}
+
+  /* The photograph's own: laid over the foot of the band it belongs to,
+     out of the flow, so the picture reaches the band's bottom edge and the
+     swell is cut out of it. The shape is drawn 2px past the strip as
+     everywhere else, over the page's colour below, which is its own. */
+  ${({ $at }) =>
+    $at === "photo" &&
+    css`
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      z-index: 3;
+    `}
 
   /* Between two sections it takes the place of the straight edge between
      them: as wide as the bands, under a section on the page's colour by a

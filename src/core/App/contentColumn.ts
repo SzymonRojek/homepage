@@ -19,3 +19,11 @@ export const contentColumn = css`
     padding-inline: ${({ theme }) => theme.layout.gutter.mobile}px;
   }
 `;
+
+// The two hero bands set their words in from that column, so they read as a
+// hero and not as a section's first line (the user, 2026-12-15, of the
+// references page's band and the homepage's together). It grows with the
+// band and stops at 96px. Below 992px there is none: the band is narrow
+// there and the picture's own subject fills the half the words would move
+// into, so phones and tablets keep the words on the column's edge.
+export const heroIndent = "clamp(32px, 5.5vw, 96px)";

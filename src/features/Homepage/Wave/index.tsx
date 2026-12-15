@@ -18,8 +18,10 @@ interface WaveProps {
 // screen readers and the keyboard pass it by.
 export const Wave = ({ at, className }: WaveProps) => (
   <Strip
-    // The hero's swell is turned the other way: a file of its own.
-    as={at === "hero" ? HeroShape : undefined}
+    // The hero's swell is turned the other way: a file of its own, which
+    // the references page's photograph takes too, since the page's colour
+    // rises into the band above it there as well.
+    as={at === "hero" || at === "photo" ? HeroShape : undefined}
     $at={at}
     className={className}
     aria-hidden="true"

@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { BackToTop } from "./BackToTop";
+import { DeskPhoto } from "./DeskPhoto";
 import { Experience } from "./Experience";
 import { Footer } from "./Footer";
 import { Head } from "./Head";
@@ -24,6 +25,8 @@ export class HomePage {
   readonly hero: Hero;
   readonly main: Locator;
   readonly howITest: HowITest;
+  // The photograph between the two, which belongs to neither.
+  readonly deskPhoto: DeskPhoto;
   readonly howIUseAI: HowIUseAI;
   // No projects here: the section moved to the strategy hub on 2026-12-13,
   // so ThisSitePage carries the Projects object now.
@@ -43,6 +46,7 @@ export class HomePage {
     this.hero = new Hero(page);
     this.main = page.getByRole("main");
     this.howITest = new HowITest(page);
+    this.deskPhoto = new DeskPhoto(page);
     this.howIUseAI = new HowIUseAI(page);
     this.experience = new Experience(page);
     this.skills = new Skills(page);
@@ -57,8 +61,10 @@ export class HomePage {
   }
 
   // A wave edge between two blocks, by where it sits. A wave has no words
-  // and no role, so it is found by its test id.
-  wave(place: "hero" | "ai" | "footer") {
+  // and no role, so it is found by its test id. The hero's is the
+  // photograph's since 2026-12-15: it lies inside the band, over the foot
+  // of the picture, rather than in a strip of the hero's own colour.
+  wave(place: "photo" | "ai" | "footer") {
     return this.page.getByTestId(`${place}-wave`);
   }
 

@@ -1,25 +1,27 @@
 import type { Locator, Page } from "@playwright/test";
 
-// The hero under the top bar: the line over the headline, the headline, the
-// photo on its panel. A region named by its headline, first in main (the top
-// bar is the banner).
+// The hero under the top bar: since 2026-12-15 a photograph of the desk
+// fills its band, a veil lies over it and the words stand on it – the
+// references page's shape, which the user asked for here as the first thing
+// a visitor meets. The cut-out portrait on its plum panel went with the
+// change (Portrait/ stays in the repository, unused). A region named by its
+// headline, first in main (the top bar is the banner).
 export class Hero {
   readonly root: Locator;
   readonly heading: Locator;
-  // The text column, the headline's parent.
+  // The words' column, the headline's parent.
   readonly text: Locator;
   // The small line over the headline: the job and the field.
   readonly eyebrow: Locator;
   // Where I am and that I would move: the text's last line.
   readonly location: Locator;
   readonly bio: Locator;
+  // The photograph is content, so it is found by its own name; the veil
+  // over it is the band's decoration, with no role of its own, and the band
+  // is the picture's parent: photo, scrim, band.
   readonly photo: Locator;
-  // The photo's frame, the panel drawn behind the photo (::before); the
-  // stage around it, which holds the circles too; and the photo's column,
-  // the stage's parent: photo, frame, stage, column.
-  readonly photoFrame: Locator;
-  readonly photoStage: Locator;
-  readonly photoColumn: Locator;
+  readonly scrim: Locator;
+  readonly band: Locator;
 
   constructor(page: Page) {
     this.root = page.getByRole("region", {
@@ -35,13 +37,14 @@ export class Hero {
       { exact: true },
     );
     this.bio = this.root.getByText(/^Four years validating financial data/);
-    this.photo = page.getByRole("img", { name: "Szymon Rojek" });
-    this.photoFrame = this.photo.locator("..");
-    this.photoStage = this.photoFrame.locator("..");
-    this.photoColumn = this.photo.locator("../../..");
+    this.photo = page.getByRole("img", { name: /at his desk/i });
+    this.scrim = this.photo.locator("+ div");
+    this.band = this.photo.locator("..");
   }
 
-  // The header itself is bare: its band is the block that is coloured.
+  // The colour under the photograph, which the band shows while the picture
+  // is on its way: the header itself is bare, so its band is the block that
+  // carries a colour.
   bandColour() {
     return this.root.evaluate(
       (header) => getComputedStyle(header.firstElementChild!).backgroundColor,

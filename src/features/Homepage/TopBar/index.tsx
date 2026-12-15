@@ -93,11 +93,18 @@ const pageLinks = processPages.map(({ slug, title }) => ({
 // On the test strategy's pages (onHomepage false) the same header leads
 // back: the wordmark to the homepage and each section link to its section
 // there. "Let’s talk" stays on the page, as every page ends on the footer.
+// On the references page (onPhoto) the band under it is a dark photograph,
+// so while the bar stands bare on it the wordmark, the links and the
+// "Test strategy" item take their dark-block colours: white words with
+// Wasabi under the pointer, as every dark block on the site has them. The
+// moment it fills, at the first step down the page, it is the light strip
+// it is everywhere else, so the change belongs to the bare state alone.
 interface TopBarProps {
   onHomepage?: boolean;
+  onPhoto?: boolean;
 }
 
-export const TopBar = ({ onHomepage = true }: TopBarProps) => {
+export const TopBar = ({ onHomepage = true, onPhoto = false }: TopBarProps) => {
   const [menuOpen, setMenuOpen] = useState(false);
   // The pages under "Test strategy", open on the item (wide screens only).
   const [siteOpen, setSiteOpen] = useState(false);
@@ -165,7 +172,17 @@ export const TopBar = ({ onHomepage = true }: TopBarProps) => {
     onHomepage || !href.startsWith("#") ? href : `/${href}`;
 
   return (
-    <Bar ref={barRef} $state={state} $smooth={smooth} $filled={filled}>
+    <Bar
+      ref={barRef}
+      $state={state}
+      $smooth={smooth}
+      $filled={filled}
+      // Read by the bar's own words, which turn white on the photograph
+      // (TopBar/styled.ts). It is on the element rather than a prop on each
+      // of them, so one mark carries the state the build's copy renders and
+      // the browser's first render agrees with.
+      data-on-photo={onPhoto && !filled ? "" : undefined}
+    >
       <Inner>
         {/* The wordmark is a drawing, so the link carries my name itself and
             the drawing is hidden from screen readers: one name, read once. */}

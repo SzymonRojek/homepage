@@ -1,8 +1,10 @@
+import { useRef } from "react";
 import { SkipLink } from "../Homepage/styled";
 import { TopBar } from "../Homepage/TopBar";
 import { Wave } from "../Homepage/Wave";
 import { Footer } from "../Homepage/Footer";
 import { BackToTop } from "../Homepage/BackToTop";
+import { useDecode } from "../../common/useDecode";
 import { hub, processPages } from "./pagesData";
 import { pageNumber, pagePath } from "./routes";
 import { Blocks } from "./Blocks";
@@ -43,6 +45,14 @@ interface ThisSiteProps {
 // history).
 export const ThisSite = ({ index }: ThisSiteProps) => {
   const page = processPages[index];
+  // The strategy's name and this page's number, the order the work happens
+  // in. It decodes into place as the page opens, as the hero's line does
+  // (the user, 2026-12-15).
+  const strategyLine = `Test strategy · ${pageNumber(index)} / ${pageNumber(
+    processPages.length - 1,
+  )}`;
+  const eyebrow = useRef<HTMLParagraphElement>(null);
+  useDecode(eyebrow);
 
   return (
     <>
@@ -51,9 +61,7 @@ export const ThisSite = ({ index }: ThisSiteProps) => {
       <main id="main" tabIndex={-1}>
         <Intro id="top" aria-labelledby="page-heading">
           <IntroInner>
-            <Eyebrow>{`Test strategy · ${pageNumber(index)} / ${pageNumber(
-              processPages.length - 1,
-            )}`}</Eyebrow>
+            <Eyebrow ref={eyebrow}>{strategyLine}</Eyebrow>
             <Title id="page-heading">{page.title}</Title>
             <Lead>
               <Inline text={page.intro} />

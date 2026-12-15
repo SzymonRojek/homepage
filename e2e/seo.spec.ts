@@ -37,9 +37,11 @@ test.describe("search engines and link previews @desktop", () => {
     );
     // The card's alt text says what the card shows: the name and the
     // tagline, as in the hero, with no job title (the hero carries none).
+    // Since 2026-12-15 the card is the hero itself, a photograph of the
+    // desk with the words over it, so the alt says so.
     await expect(homePage.head.meta('property="og:image:alt"')).toHaveAttribute(
       "content",
-      "Szymon Rojek: “I don’t stop at green”, beside a photo of Szymon",
+      "Szymon Rojek: “I don’t stop at green”, over a photograph of Szymon at his desk",
     );
     expect(await homePage.head.metaContent('property="og:locale"')).toBe(
       "en_GB",

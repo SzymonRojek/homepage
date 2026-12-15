@@ -1,21 +1,17 @@
 import { render, screen, within } from "@testing-library/react";
-import { Provider } from "react-redux";
-import { configureStore } from "@reduxjs/toolkit";
 import { ThemeProvider } from "styled-components";
 import { describe, expect, it } from "vitest";
 import { themeLight } from "../../../core/App/theme";
-import projectViewReducer from "../Portfolio/projectViewSlice";
+import { mainHeroPhoto } from "./photo";
 import { MainHeader } from ".";
 
+// Nothing in the hero reads the store since the photograph took the place
+// of the portrait: the words and the picture are all it holds.
 const renderHeader = () =>
   render(
-    <Provider
-      store={configureStore({ reducer: { projectView: projectViewReducer } })}
-    >
-      <ThemeProvider theme={themeLight}>
-        <MainHeader />
-      </ThemeProvider>
-    </Provider>,
+    <ThemeProvider theme={themeLight}>
+      <MainHeader />
+    </ThemeProvider>,
   );
 
 describe("MainHeader", () => {
@@ -81,8 +77,22 @@ describe("MainHeader", () => {
     expect(screen.queryByRole("link")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByText(/references from people/i)).toBeNull();
-    expect(
-      screen.getByRole("img", { name: "Szymon Rojek" }),
-    ).toBeInTheDocument();
+  });
+
+  // Since 2026-12-15 the band is a photograph of me at the desk, as the
+  // references page's is of the letter: the cut-out portrait on its panel,
+  // named "Szymon Rojek" alone, went with the change.
+  it("opens on the photograph, fetched first, with no portrait beside it", () => {
+    renderHeader();
+
+    const photo = screen.getByRole("img", { name: mainHeroPhoto.alt });
+    expect(photo).toHaveAttribute("fetchpriority", "high");
+    expect(photo).not.toHaveAttribute("loading");
+    // Its own proportions, so the band keeps its room while it loads.
+    expect(photo).toHaveAttribute("width", "1280");
+    expect(photo).toHaveAttribute("height", "700");
+    expect(screen.queryByRole("img", { name: "Szymon Rojek" })).toBeNull();
+    // The veil over it is decoration, and so is the wave at its foot.
+    expect(screen.getAllByRole("img")).toHaveLength(1);
   });
 });

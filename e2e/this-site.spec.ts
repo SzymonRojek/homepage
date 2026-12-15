@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
-import { test, expect, pageErrors } from "./fixtures";
-import { FOOTER, NIGHT, PAGE } from "./data/colours";
+import type { Locator, Page } from "@playwright/test";
+import { test, expect, pageErrors, pauseClock } from "./fixtures";
+import { FOOTER, NIGHT, OLIVE, PAGE } from "./data/colours";
 
 // The test strategy's pages, each written into an HTML file of its own by
 // the build (scripts/prerender.ts): the five, in order. The titles are test
@@ -12,11 +12,15 @@ import { FOOTER, NIGHT, PAGE } from "./data/colours";
 // page.
 const strategy = "How this site is tested";
 const pages = [
-  { path: "/this-site/risks/", title: "Risk analysis" },
-  { path: "/this-site/levels/", title: "Test levels" },
-  { path: "/this-site/framework/", title: "Automation framework" },
-  { path: "/this-site/pipeline/", title: "Quality gates" },
-  { path: "/this-site/results/", title: "Test effectiveness" },
+  { path: "/this-site/risks/", title: "Risk analysis", line: "01 / 05" },
+  { path: "/this-site/levels/", title: "Test levels", line: "02 / 05" },
+  {
+    path: "/this-site/framework/",
+    title: "Automation framework",
+    line: "03 / 05",
+  },
+  { path: "/this-site/pipeline/", title: "Quality gates", line: "04 / 05" },
+  { path: "/this-site/results/", title: "Test effectiveness", line: "05 / 05" },
 ];
 const live = "https://szymonrojek.com";
 
@@ -84,9 +88,12 @@ test.describe("the test strategy's pages @desktop", () => {
   }) => {
     // On the page, its own number marked in the list beside it, and no
     // other.
-    const expectOn = async ({ path, title }: (typeof pages)[number]) => {
+    const expectOn = async ({ path, title, line }: (typeof pages)[number]) => {
       await expect(page).toHaveURL(new RegExp(`${path}$`));
       await expect(thisSitePage.heading).toHaveText(title);
+      // The line over it carries the strategy's name and this page's own
+      // number: the order the work happens in.
+      await expect(thisSitePage.eyebrow).toHaveText(`Test strategy · ${line}`);
       await expect(thisSitePage.step(title)).toHaveAttribute(
         "aria-current",
         "page",
@@ -189,6 +196,85 @@ test.describe("the test strategy's pages @desktop", () => {
     await expect(wave).toHaveCSS("color", FOOTER);
   });
 
+  // The band's words are set in from the page's own column since
+  // 2026-12-15, at the user's word: the strategy's pages open like the home
+  // hero on larger screens, which took the same indent (heroIndent, one
+  // value for the three bands) the day before. The baseline is the list
+  // beside the parts, which stands on the column's own edge, so the measure
+  // holds however the column is centred.
+  test("sets the band's words in from the column, as the home hero's are", async ({
+    thisSitePage,
+  }) => {
+    await thisSitePage.goto(pages[0].path);
+
+    const column = (await thisSitePage.stepsTitle.boundingBox())!;
+    // The desktop project is 1280px wide, where the indent is 5.5vw.
+    for (const part of [
+      thisSitePage.eyebrow,
+      thisSitePage.heading,
+      thisSitePage.lead,
+    ]) {
+      const words = (await part.boundingBox())!;
+      expect(Math.round(words.x - column.x)).toBe(70);
+    }
+  });
+
+  // The opening band wears the hero's faint table grid, laid from its
+  // bottom edge, and the wave under it carries the same grid from its top,
+  // so the lines run on to the wave's own edge (the user, 2026-12-02). The
+  // homepage held this until 2026-12-15, when its band became a
+  // photograph: these pages are where the grid lives now.
+  test("lays the table grid through the band and on into its wave", async ({
+    thisSitePage,
+  }) => {
+    await thisSitePage.goto(pages[0].path);
+
+    // 4% since 2026-12-13: at the 7% it had, the accent line over the
+    // heading read 4.34:1 where it crossed a line, under AA (grid.ts).
+    const grid =
+      "linear-gradient(rgba(30, 18, 24, 0.04) 1px, rgba(0, 0, 0, 0) 1px), linear-gradient(90deg, rgba(30, 18, 24, 0.04) 1px, rgba(0, 0, 0, 0) 1px)";
+    // Two layers, the rows' lines and the columns', each laid the same way.
+    // The page writes one position and one size, which CSS repeats for
+    // every layer. Chromium reported the value once per layer until the
+    // build that came with Playwright 1.65, and reports it as written
+    // since, so each layer's own value is what is compared, however the
+    // browser lists it.
+    const gridOf = (element: Locator) =>
+      element.evaluate((node) => {
+        const style = getComputedStyle(node);
+        const perLayer = (list: string) => {
+          const values = list.split(/,\s*/);
+          return [0, 1].map((layer) => values[layer % values.length]);
+        };
+        return {
+          backgroundImage: style.backgroundImage,
+          backgroundPosition: perLayer(style.backgroundPosition),
+          backgroundSize: perLayer(style.backgroundSize),
+        };
+      });
+    const cells = ["96px 32px", "96px 32px"];
+
+    await expect
+      .poll(() => gridOf(thisSitePage.band))
+      .toEqual({
+        backgroundImage: grid,
+        backgroundPosition: ["0% 100%", "0% 100%"],
+        backgroundSize: cells,
+      });
+    await expect
+      .poll(() => gridOf(thisSitePage.wave("hero")))
+      .toEqual({
+        backgroundImage: grid,
+        backgroundPosition: ["0% 0%", "0% 0%"],
+        backgroundSize: cells,
+      });
+    // The footer's own carries none.
+    await expect(thisSitePage.wave("footer")).toHaveCSS(
+      "background-image",
+      "none",
+    );
+  });
+
   test("breaks nothing in its own policy, in either theme", async ({
     page,
     thisSitePage,
@@ -244,6 +330,57 @@ test.describe("the header on a strategy page", () => {
   });
 });
 
+// The small line over the heading decodes into place as the page opens, as
+// the hero's does (the user, 2026-12-15): for 1.2 s its letters are random
+// glyphs drawn over the words (data-shown), while the words themselves stay
+// in the page for screen readers and search engines. Every page of the
+// strategy wears the same shell, so the line is the shell's own
+// (features/Page). The page's clock is run by hand, so the moment can be
+// caught.
+test.describe("the line over a strategy page's heading @desktop", () => {
+  const words = "Test strategy · 02 / 05";
+
+  test("decodes into its words as the page opens", async ({
+    page,
+    thisSitePage,
+  }) => {
+    const line = thisSitePage.eyebrow;
+    await page.clock.install();
+    await thisSitePage.goto(pages[1].path);
+
+    await expect(async () => {
+      await page.clock.runFor(50);
+      await expect(line).toHaveAttribute("data-shown", /^.{23}$/, {
+        timeout: 100,
+      });
+    }).toPass();
+    await expect(line).not.toHaveAttribute("data-shown", words);
+    await expect(line).toHaveText(words);
+    // Then the words alone, for good, in the accent the band takes.
+    await page.clock.runFor(1500);
+    await expect(line).not.toHaveAttribute("data-shown");
+    await expect(line).toHaveCSS("color", OLIVE);
+  });
+
+  test("shows its words at once with reduced motion", async ({
+    page,
+    thisSitePage,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    // The clock stopped before the page opens, as the line would decode as
+    // soon as it is drawn: a decoding that ran against the setting could
+    // not end while the check below waits.
+    await page.clock.install();
+    await pauseClock(page);
+    await thisSitePage.goto(pages[1].path);
+    const line = thisSitePage.eyebrow;
+
+    await page.clock.runFor(300);
+    await expect(line).not.toHaveAttribute("data-shown");
+    await expect(line).toHaveText(words);
+  });
+});
+
 // The list beside the parts is for desktops alone since 2026-12-13, at the
 // user's word. Up to 991px it stood over the page's own text, a second copy
 // of the five links the menu already holds open there, so a reader met them
@@ -272,6 +409,27 @@ test("the list beside the parts is gone on a phone, the menu holding the pages @
   const html = await (await request.get(pages[0].path)).text();
   for (const { path } of pages) {
     expect(html).toContain(`href="${path}"`);
+  }
+});
+
+// Below 992px there is no indent, on these pages as on the two
+// photographic bands: the band is narrow there and the words already reach
+// across it, so they keep the column's own edge.
+test("keeps the band's words on the column's edge on a phone @mobile", async ({
+  thisSitePage,
+}) => {
+  await thisSitePage.goto(pages[0].path);
+
+  // The parts stand on the column's edge, the list beside them being hidden
+  // at this width.
+  const column = (await thisSitePage.part("Approach").boundingBox())!;
+  for (const part of [
+    thisSitePage.eyebrow,
+    thisSitePage.heading,
+    thisSitePage.lead,
+  ]) {
+    const words = (await part.boundingBox())!;
+    expect(Math.round(words.x - column.x)).toBe(0);
   }
 });
 

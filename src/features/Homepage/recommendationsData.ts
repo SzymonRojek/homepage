@@ -243,8 +243,12 @@ export const recommendationsTitle = {
 // version that did ("Testers wrote five of the nine…"): no number to go
 // stale, and each card gives the name, the role and where the words came
 // from. A test checks every kind it names is a role in the list.
+//
+// One short sentence since 2026-12-15, at his word, when the heading moved
+// onto the photograph: it names the four kinds and nothing else, where it
+// used to part them into testers and "the people beside them".
 export const recommendationsLead =
-  "Senior testers wrote these, and so did the people beside them: a solution architect, SQL developers and database engineers.";
+  "Test engineers, SQL developers, solution architects and database engineers wrote these.";
 
 // The three that lead, in the list's order (the user's choice, 2026-11-30,
 // when the other six waited behind a "Show all references" button; since

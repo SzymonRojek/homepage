@@ -133,8 +133,15 @@ export const Item = styled.li`
 
 // Who first, then what, in a card: recruiters look for who wrote a
 // recommendation (NN/g eyetracking), so the byline leads.
+//
+// Under the pointer the words grow by a fiftieth (the user, 2026-12-15),
+// from the block's own centre, so even the longest open text grows a few
+// pixels into the 16px under it and the card's padding over it rather than
+// pushing the foot down. A transform, not a larger font size, which would
+// re-wrap the lines and change the height of a whole row of cards.
 export const Quote = styled.figure`
   margin: 0 0 16px;
+  transition: transform 0.2s;
 
   blockquote {
     margin: 0;
@@ -151,6 +158,25 @@ export const Quote = styled.figure`
 
   blockquote p + p {
     margin-top: 0.75em;
+  }
+
+  /* Where a pointer can hover, as the card's own relief: a touch would
+     leave the words large. The whole card opens, so the whole card
+     answers. */
+  @media (hover: hover) {
+    ${Item}:hover & {
+      transform: scale(1.02);
+    }
+  }
+
+  /* Nothing grows with reduced motion: text that jumps to a new size is
+     worse than no answer at all. */
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    ${Item}:hover & {
+      transform: none;
+    }
   }
 `;
 
@@ -231,6 +257,13 @@ export const Foot = styled.div`
 // The card's own button, in the link colour with no fill: it opens the
 // full text in place and says so (aria-expanded). 44px tall, a finger's
 // width, though it reads as a line of text.
+//
+// Under the pointer it takes the hover colour and a line fades in 4px
+// under its words (the user, 2026-12-15): the underline's own colour
+// rising from transparent, since `text-decoration` cannot be transitioned
+// itself and a bar drawn under the words would be painted in the system's
+// own background under forced colours. A pointer anywhere on the card
+// lights it, not the button alone: the whole card is the control.
 export const Toggle = styled.button`
   display: inline-flex;
   align-items: center;
@@ -241,13 +274,27 @@ export const Toggle = styled.button`
   font-size: 16px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.primary};
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
   background: none;
   border: none;
   cursor: pointer;
+  transition:
+    color 0.2s,
+    text-decoration-color 0.2s;
 
-  &:hover {
-    text-decoration: underline;
-    text-underline-offset: 4px;
+  @media (hover: hover) {
+    ${Item}:hover &,
+    &:hover {
+      color: ${({ theme }) => theme.colors.primaryHover};
+      text-decoration-color: ${({ theme }) => theme.colors.primaryHover};
+    }
+  }
+
+  /* The colour and the line arrive at once with reduced motion. */
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 `;
 

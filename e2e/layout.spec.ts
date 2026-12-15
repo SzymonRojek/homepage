@@ -17,6 +17,7 @@ const expectOneEdge = async (
   page: Page,
   homePage: HomePage,
   smallestGutter: number,
+  heroIndent: number,
 ) => {
   const content = await homePage.contentWidth();
   // At most 1160px of content, centred, never closer than the size's gutter.
@@ -24,7 +25,6 @@ const expectOneEdge = async (
   const edges = {
     // The wordmark, the first thing in the top bar, starts on the edge.
     topBar: (await box(homePage.topBar.wordmark)).x,
-    hero: (await box(homePage.hero.heading)).x,
     footer: (await box(homePage.footer.heading)).x,
     section: (
       await box(
@@ -36,6 +36,12 @@ const expectOneEdge = async (
   for (const [part, x] of Object.entries(edges)) {
     expect(Math.round(x), part).toBe(gutter);
   }
+  // The hero's words alone are set in from that edge since 2026-12-15 (the
+  // user: so they read as a hero, not as a section's first line), by 5.5% of
+  // the window between 32 and 96px, and by nothing below 992px.
+  expect(Math.round((await box(homePage.hero.heading)).x), "hero").toBe(
+    gutter + heroIndent,
+  );
   expect(
     await page.evaluate(
       () =>
@@ -46,39 +52,59 @@ const expectOneEdge = async (
   return { content, gutter };
 };
 
-// The photo's column ends on the content's right edge, and the photo's
-// panel stands 15% of that column in from it, so the large circle that
-// hangs past the panel keeps clear of the edge (the user, 2026-11-30; the
-// panel ended on the edge itself until then). The column is the panel's
-// stage's parent: photo, panel, stage, column. The measures, and what each
-// should be, side by side.
-const photoEdges = async (
-  homePage: HomePage,
-  content: number,
-  edge: number,
-) => {
-  const column = await box(homePage.hero.photoColumn);
-  const panel = await box(homePage.hero.photo);
+// The hero's photograph fills its band since 2026-12-15, so it reaches both
+// edges of the page while the words keep the content column, as a band's
+// background does. Until then the right-hand column held the cut-out's
+// panel, 15% of that column in from the content's edge.
+const heroPhotoEdges = async (homePage: HomePage, content: number) => {
+  const photo = await box(homePage.hero.photo);
 
   return {
-    measured: {
-      columnToEdge: Math.round(content - (column.x + column.width)),
-      panelInFromColumn: Math.round(
-        column.x + column.width - (panel.x + panel.width),
-      ),
-    },
-    expected: {
-      columnToEdge: edge,
-      panelInFromColumn: Math.round(column.width * 0.15),
-    },
+    left: Math.round(photo.x),
+    right: Math.round(photo.x + photo.width),
+    content,
+  };
+};
+
+// The photograph between How I test and How I use AI, as it is fitted into
+// its strip: how much of the frame is on screen across and down (1 is the
+// whole of it), whether the strip reaches both edges of the page as a band
+// does, and what, if anything, filters the picture. It is loaded only when
+// it is reached, so it is scrolled to first and the numbers are polled.
+const deskPhoto = async (homePage: HomePage) => {
+  await homePage.deskPhoto.shot.scrollIntoViewIfNeeded();
+  const content = await homePage.contentWidth();
+  const framing = await homePage.deskPhoto.framing();
+  return {
+    cut: framing.cut,
+    acrossShown: Math.round(framing.acrossShown * 100) / 100,
+    downShown: Math.round(framing.downShown * 100) / 100,
+    spansPage:
+      Math.round(framing.left) <= 0 && Math.round(framing.right) >= content,
+    filter: framing.filter,
   };
 };
 
 test.describe("Layout", () => {
-  for (const { width, gutter, why } of [
-    { width: 1600, gutter: 48, why: "the content stops at 1160px, centred" },
-    { width: 1280, gutter: 48, why: "48px gutters around the centred column" },
-    { width: 1024, gutter: 32, why: "32px gutters on a tablet" },
+  for (const { width, gutter, heroIndent, why } of [
+    {
+      width: 1600,
+      gutter: 48,
+      heroIndent: 88,
+      why: "the content stops at 1160px, centred",
+    },
+    {
+      width: 1280,
+      gutter: 48,
+      heroIndent: 70,
+      why: "48px gutters around the centred column",
+    },
+    {
+      width: 1024,
+      gutter: 32,
+      heroIndent: 56,
+      why: "32px gutters on a tablet",
+    },
   ]) {
     test(`at ${width}px everything starts on one edge: ${why} @desktop`, async ({
       page,
@@ -87,13 +113,18 @@ test.describe("Layout", () => {
       await page.setViewportSize({ width, height: 900 });
       await homePage.goto();
 
-      const { content, gutter: edge } = await expectOneEdge(
+      const { content } = await expectOneEdge(
         page,
         homePage,
         gutter,
+        heroIndent,
       );
-      const { measured, expected } = await photoEdges(homePage, content, edge);
-      expect(measured).toEqual(expected);
+      // The words keep that edge; the picture behind them keeps none.
+      expect(await heroPhotoEdges(homePage, content)).toEqual({
+        left: 0,
+        right: content,
+        content,
+      });
     });
   }
 
@@ -103,120 +134,91 @@ test.describe("Layout", () => {
   }) => {
     await homePage.goto();
 
-    const { content, gutter } = await expectOneEdge(page, homePage, 16);
-    // The text starts on the left edge and the photo's column ends on the
-    // right one, its panel a little in from it.
-    const { measured, expected } = await photoEdges(homePage, content, gutter);
-    expect(measured).toEqual(expected);
+    // No indent on a phone: the words keep the column's own edge there.
+    const { content } = await expectOneEdge(page, homePage, 16, 0);
+    // The text starts on the left edge; the photograph behind it spans the
+    // whole page, as it does at every width.
+    expect(await heroPhotoEdges(homePage, content)).toEqual({
+      left: 0,
+      right: content,
+      content,
+    });
   });
 
-  test("the headline and the photo only shrink as the window narrows @desktop", async ({
+  test("the headline only shrinks as the window narrows @desktop", async ({
     page,
     homePage,
   }) => {
     await homePage.goto();
     const headline = homePage.hero.heading;
-    const photo = homePage.hero.photo;
 
-    // Either side of each breakpoint, where the sizes used to jump: the
+    // Either side of each breakpoint, where the size used to jump: the
     // headline grew back to 76px when the photo moved under it at 767px.
-    let previous = { font: Infinity, photo: Infinity, photoHeight: Infinity };
+    // The picture behind it fills the band at every width, so only the
+    // headline is measured here since 2026-12-15.
+    let previous = Infinity;
     for (const width of [1400, 1200, 1199, 992, 991, 768, 767, 600, 360]) {
       await page.setViewportSize({ width, height: 900 });
       const font = await headline.evaluate((element) =>
         parseFloat(getComputedStyle(element).fontSize),
       );
-      const { width: photoWidth, height: photoHeight } = await box(photo);
 
-      expect(font, `headline at ${width}px`).toBeLessThanOrEqual(previous.font);
-      expect(photoWidth, `photo at ${width}px`).toBeLessThanOrEqual(
-        previous.photo,
-      );
-      expect(photoHeight, `photo's height at ${width}px`).toBeLessThanOrEqual(
-        previous.photoHeight,
-      );
+      expect(font, `headline at ${width}px`).toBeLessThanOrEqual(previous);
       // Still one line: less than two lines' height.
       expect((await box(headline)).height, `lines at ${width}px`).toBeLessThan(
         font * 2,
       );
-      previous = { font, photo: photoWidth, photoHeight };
+      previous = font;
     }
   });
 
-  // The panel stays a little taller than the text beside it, at every width
-  // with two columns: only the headline follows the window, so the text
-  // barely shrinks, and the panel (120px and three and a half times the
-  // headline's size) shrinks slower than the headline. The text is measured
-  // from the headline, the hero's first line, to the end of the location
-  // line, its last (the roles under the bio went on 2026-11-30, and the
-  // panel came down with them). Worked out from the sizes, not measured:
-  // about 1.25 at 1440px if the bio takes three lines of 38px there (1.45
-  // with two), and 1.17 to 1.32 from 1200px down to 768px, where it takes
-  // three lines of 32px. The limits leave room for the bio to take a line
-  // more or less; tighten them after a run.
-  test("the photo stays about as tall as the text beside it @desktop", async ({
-    page,
-    homePage,
-  }) => {
-    await homePage.goto();
-    const photo = homePage.hero.photo;
-
-    for (const width of [1440, 1200, 1024, 900, 800, 768]) {
-      await page.setViewportSize({ width, height: 900 });
-      // From the headline, the hero's first line, to the end of the
-      // location line, its last.
-      const top = (await box(homePage.hero.heading)).y;
-      const end = await box(homePage.hero.location);
-      const ratio = (await box(photo)).height / (end.y + end.height - top);
-
-      expect(ratio, `photo to text at ${width}px`).toBeGreaterThanOrEqual(1);
-      expect(ratio, `photo to text at ${width}px`).toBeLessThanOrEqual(1.6);
-    }
-  });
-
-  // Until 2026-11-29 the photo stood on the hero's bottom edge. Now the text
-  // and the photo's panel are centred on one line, and the taller of the
-  // two sets the hero's height: it starts under the top bar's room and the
-  // band's own space, and the same space lies under it.
-  test("the hero centres the text and the photo's panel, with the same space under the taller of the two @desktop", async ({
+  // The words are centred between the header's foot and the swell at the
+  // picture's foot since 2026-12-15 (the user, of this band and the
+  // references page's together), and they never reach that swell, which
+  // lies inside the band (the hero was a lavender band with the cut-out's
+  // panel beside the words, and its wave a strip under the whole hero,
+  // until then). The band's two paddings are the bar and the wave plus the
+  // same breathing, so the gap above the words and the gap below them are
+  // one number: measuring both is what says the centring holds.
+  test("centres the hero's words between the header and the wave @desktop", async ({
     page,
     homePage,
   }) => {
     await homePage.goto();
     const hero = homePage.hero.root;
-    // The text column is the headline's parent.
+    // The words' column is the headline's parent.
     const text = homePage.hero.text;
-    const photo = homePage.hero.photo;
 
-    // The window's width; the space over the hero's content, which is the
-    // top bar's height and 40px (144px from 992px, 80px up to it); and the
-    // space under it (56px, 40px up to 991px).
-    for (const { width, above, under } of [
-      { width: 1440, above: 184, under: 56 },
-      { width: 900, above: 120, under: 40 },
-    ]) {
+    for (const width of [1440, 900]) {
       await page.setViewportSize({ width, height: 900 });
 
       await expect
         .poll(async () => {
           const band = await box(hero);
           const words = await box(text);
-          const panel = await box(photo);
-          const top = Math.min(words.y, panel.y);
-          const bottom = Math.max(
-            words.y + words.height,
-            panel.y + panel.height,
-          );
-          const wordsMiddle = words.y + words.height / 2;
-          const panelMiddle = panel.y + panel.height / 2;
+          const wave = await box(homePage.wave("photo"));
+          const bar = await box(homePage.topBar.strip);
+          const above = words.y - (bar.y + bar.height);
+          const below = wave.y - (words.y + words.height);
           return {
             width,
-            above: Math.round(top - band.y),
-            under: Math.round(band.y + band.height - bottom),
-            offCentre: Math.round(Math.abs(wordsMiddle - panelMiddle)),
+            centred: Math.abs(above - below) <= 1,
+            // Centred, not pinned under the header as they were until then.
+            clearOfTheHeader: above > 40,
+            clearOfTheWave: below > 0,
+            // The wave is the band's own foot now, not a strip under it.
+            wavesFoot: Math.round(
+              wave.y + wave.height - (band.y + band.height),
+            ),
           };
         })
-        .toEqual({ width, above, under, offCentre: 0 });
+        .toEqual({
+          width,
+          centred: true,
+          clearOfTheHeader: true,
+          clearOfTheWave: true,
+          wavesFoot: 0,
+        });
     }
   });
 
@@ -263,7 +265,7 @@ test.describe("Layout", () => {
     const content = await homePage.contentWidth();
     const section = (name: string) =>
       box(homePage.section(name, { exact: true }));
-    const wave = async (place: "hero" | "ai" | "footer") => {
+    const wave = async (place: "photo" | "ai" | "footer") => {
       const found = await box(homePage.wave(place));
       return {
         top: found.y,
@@ -283,14 +285,18 @@ test.describe("Layout", () => {
     const skills = await section("Skills & learning");
     const footer = await box(homePage.footer.root);
     const heading = await box(homePage.footer.heading);
-    const heroWave = await wave("hero");
+    const heroWave = await wave("photo");
     const aiWave = await wave("ai");
     const footerWave = await wave("footer");
     return {
       hero: {
         spansPage: heroWave.spansPage,
         height: heroWave.height,
-        underHero: Math.round(heroWave.top - (hero.y + hero.height)),
+        // Inside the band since 2026-12-15, over the foot of the
+        // photograph: its own bottom edge is the band's, and How I test
+        // starts there. It was a strip of the hero's colour under the
+        // whole hero until then.
+        atTheBandsFoot: Math.round(heroWave.bottom - (hero.y + hero.height)),
         sectionUnder: Math.round(first.y - heroWave.bottom),
       },
       ai: {
@@ -331,7 +337,12 @@ test.describe("Layout", () => {
     await expect
       .poll(() => waves(homePage))
       .toEqual({
-        hero: { spansPage: true, height: 64, underHero: 0, sectionUnder: 0 },
+        hero: {
+          spansPage: true,
+          height: 64,
+          atTheBandsFoot: 0,
+          sectionUnder: 0,
+        },
         ai: {
           spansPage: true,
           height: 64,
@@ -357,7 +368,12 @@ test.describe("Layout", () => {
     await expect
       .poll(() => waves(homePage))
       .toEqual({
-        hero: { spansPage: true, height: 24, underHero: 0, sectionUnder: 0 },
+        hero: {
+          spansPage: true,
+          height: 24,
+          atTheBandsFoot: 0,
+          sectionUnder: 0,
+        },
         ai: {
           spansPage: true,
           height: 24,
@@ -372,6 +388,57 @@ test.describe("Layout", () => {
           headingUnder: 24,
           roomUnderSkills: 48,
         },
+      });
+  });
+
+  // The photograph of the two screens spans the page as a band does, and
+  // the strip's height follows the window's width, so the frame is only
+  // ever cropped from the bottom: its right-hand third is the man at the
+  // desk, and a crop from the sides would take his head off the page (the
+  // user, 2026-12-15). The whole width is on screen at every size, and the
+  // cap on the strip's height takes the bottom quarter, the desk, on the
+  // widest windows. The colours are the photograph's own: a duotone in the
+  // page's two colours was built and dropped the same day, so nothing
+  // filters it.
+  test("the desk photograph spans the page, keeps its whole width and its own colours @desktop", async ({
+    page,
+    homePage,
+  }) => {
+    await homePage.goto();
+
+    for (const { width, downShown } of [
+      { width: 1600, downShown: 0.76 },
+      { width: 1280, downShown: 0.95 },
+      { width: 1024, downShown: 1 },
+      { width: 768, downShown: 1 },
+    ]) {
+      await page.setViewportSize({ width, height: 900 });
+
+      await expect
+        .poll(() => deskPhoto(homePage), { message: `at ${width}px` })
+        .toEqual({
+          cut: expect.stringMatching(/desk-wide/),
+          acrossShown: 1,
+          downShown,
+          spansPage: true,
+          filter: "none",
+        });
+    }
+  });
+
+  test("on a phone the whole frame is on screen, in a cut of its own @mobile", async ({
+    homePage,
+  }) => {
+    await homePage.goto();
+
+    await expect
+      .poll(() => deskPhoto(homePage))
+      .toEqual({
+        cut: expect.stringMatching(/desk-phone/),
+        acrossShown: 1,
+        downShown: 1,
+        spansPage: true,
+        filter: "none",
       });
   });
 });

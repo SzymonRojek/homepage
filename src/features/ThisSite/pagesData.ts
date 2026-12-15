@@ -37,6 +37,15 @@ export interface ProcessPage {
   summary: string;
   // The search result's text: at most 160 characters (pagesData.test.ts).
   description: string;
+  // The line under the title, as the hero's bio is: one short sentence that
+  // says what the page holds (the user, 2026-12-15, of all five together:
+  // shorter, of one shape, and each saying what its page is about). The
+  // five run 57 to 78 characters, and pagesData.test.ts holds them to one
+  // sentence of 90 at the most, so a longer one cannot creep back. What a
+  // page's own parts already state belongs there and not here: the `main`
+  // branch's protection, which the gates page's lead carried until that
+  // day, now stands under "Pipeline security", and the end-to-end tests'
+  // browsers, which the framework's lead named, are in its own table.
   intro: string;
   parts: Part[];
 }
@@ -73,7 +82,7 @@ export const processPages: ProcessPage[] = [
     description:
       "The product risks of szymonrojek.com, ranked by likelihood and impact, what is in and out of scope, and the tests that cover each risk.",
     intro:
-      "What can go wrong on this site, ranked by likelihood and impact, and the test that covers each risk.",
+      "What could go wrong on this site, and the test that covers each risk.",
     parts: [
       {
         id: "approach",
@@ -322,8 +331,7 @@ export const processPages: ProcessPage[] = [
       "Six levels from static analysis to acceptance, the techniques behind the cases, and the ISO/IEC 25010 quality model.",
     description:
       "The test levels and techniques behind szymonrojek.com, and its quality characteristics under ISO/IEC 25010:2023.",
-    intro:
-      "Six levels, each running where it is cheapest and still true to what a visitor gets.",
+    intro: "Six levels, each catching what the level below it cannot.",
     parts: [
       {
         id: "test-levels",
@@ -448,7 +456,7 @@ export const processPages: ProcessPage[] = [
     description:
       "The Playwright framework behind szymonrojek.com: page objects, locators by role, fixtures, the test patterns lint forbids, browsers and devices, flaky tests.",
     intro:
-      "The end-to-end tests run against the production build, the same files GitHub Pages serves, in desktop Chrome and on an emulated Pixel 7 on every push. I built the framework here to learn how one works on a live product.",
+      "A Playwright framework I built here to learn how one works on a live product.",
     parts: [
       {
         id: "page-objects",
@@ -585,8 +593,7 @@ export const processPages: ProcessPage[] = [
       "The entry and exit criteria, the eight gates every push passes before a deploy, the checks that run on a schedule, the pipeline's own security, and the way back.",
     description:
       "The CI pipeline of szymonrojek.com: entry and exit criteria, the gates every push passes before a deploy, and the checks that run against the live site.",
-    intro:
-      "The `main` branch is production: it is protected, takes changes only through a pull request that I merge, and has no bypass, not even for an admin account.",
+    intro: "What every push has to pass before the live site changes.",
     parts: [
       {
         id: "entry-and-exit-criteria",
@@ -700,6 +707,7 @@ export const processPages: ProcessPage[] = [
           {
             kind: "list",
             items: [
+              "The `main` branch is production: it is protected, takes changes only through a pull request that I merge, and has no bypass, not even for an admin account.",
               "Every workflow's token can only read the repository; the deploy job alone may publish to GitHub Pages.",
               "Every action the workflows use is GitHub's own, pinned to the exact commit of a reviewed release, and the checkouts keep no credentials, so the steps that run other people's code cannot push.",
               "Dependabot proposes updates once a month, each held back until it has been out for seven days.",
@@ -729,8 +737,7 @@ export const processPages: ProcessPage[] = [
       "How I check that the tests can fail, the dated results so far, how a defect is handled, and how the AI agents that help are kept in check.",
     description:
       "How the tests of szymonrojek.com are themselves tested: seeded bugs, mutation testing, flaky runs, the defect process and controls on AI coding agents.",
-    intro:
-      "A test suite can pass while the site is broken, so the tests here are tested too: seeded bugs, mutation testing, and the dated results of both.",
+    intro: "How I know these tests can fail, and the dated results so far.",
     parts: [
       {
         id: "seeded-bugs",
