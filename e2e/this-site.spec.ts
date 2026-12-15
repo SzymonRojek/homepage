@@ -196,6 +196,29 @@ test.describe("the test strategy's pages @desktop", () => {
     await expect(wave).toHaveCSS("color", FOOTER);
   });
 
+  // The band's words are set in from the page's own column since
+  // 2026-12-15, at the user's word: the strategy's pages open like the home
+  // hero on larger screens, which took the same indent (heroIndent, one
+  // value for the three bands) the day before. The baseline is the list
+  // beside the parts, which stands on the column's own edge, so the measure
+  // holds however the column is centred.
+  test("sets the band's words in from the column, as the home hero's are", async ({
+    thisSitePage,
+  }) => {
+    await thisSitePage.goto(pages[0].path);
+
+    const column = (await thisSitePage.stepsTitle.boundingBox())!;
+    // The desktop project is 1280px wide, where the indent is 5.5vw.
+    for (const part of [
+      thisSitePage.eyebrow,
+      thisSitePage.heading,
+      thisSitePage.lead,
+    ]) {
+      const words = (await part.boundingBox())!;
+      expect(Math.round(words.x - column.x)).toBe(70);
+    }
+  });
+
   // The opening band wears the hero's faint table grid, laid from its
   // bottom edge, and the wave under it carries the same grid from its top,
   // so the lines run on to the wave's own edge (the user, 2026-12-02). The
@@ -386,6 +409,27 @@ test("the list beside the parts is gone on a phone, the menu holding the pages @
   const html = await (await request.get(pages[0].path)).text();
   for (const { path } of pages) {
     expect(html).toContain(`href="${path}"`);
+  }
+});
+
+// Below 992px there is no indent, on these pages as on the two
+// photographic bands: the band is narrow there and the words already reach
+// across it, so they keep the column's own edge.
+test("keeps the band's words on the column's edge on a phone @mobile", async ({
+  thisSitePage,
+}) => {
+  await thisSitePage.goto(pages[0].path);
+
+  // The parts stand on the column's edge, the list beside them being hidden
+  // at this width.
+  const column = (await thisSitePage.part("Approach").boundingBox())!;
+  for (const part of [
+    thisSitePage.eyebrow,
+    thisSitePage.heading,
+    thisSitePage.lead,
+  ]) {
+    const words = (await part.boundingBox())!;
+    expect(Math.round(words.x - column.x)).toBe(0);
   }
 });
 

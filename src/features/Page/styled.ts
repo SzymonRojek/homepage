@@ -1,5 +1,5 @@
 import styled from "styled-components";
-import { contentColumn } from "../../core/App/contentColumn";
+import { contentColumn, heroIndent } from "../../core/App/contentColumn";
 import { bigLine, sectionOpening } from "../Homepage/Section";
 import { heroGrid } from "../Homepage/MainHeader/grid";
 import { decoding } from "../../common/decoding";
@@ -26,12 +26,33 @@ export const Intro = styled.section`
   }
 `;
 
+// The words are set in from the page's own column from 992px up, as the
+// homepage's hero and the references page's band are (the user, 2026-12-15:
+// the strategy's pages are to read like the home hero on larger screens).
+// The indent is theirs, `heroIndent` from one place, so the three bands
+// cannot drift apart; below 992px there is none, where the band is narrow
+// and the words already reach across it.
 export const IntroInner = styled.div`
   ${contentColumn}
   padding-bottom: 56px;
+  padding-left: calc(
+    ${({ theme }) => theme.layout.gutter.desktop}px + ${heroIndent}
+  );
+
+  @media (max-width: ${({ theme }) =>
+      theme.breakpoints.tabletHorizontalMax}px) {
+    padding-left: calc(
+      ${({ theme }) => theme.layout.gutter.tablet}px + ${heroIndent}
+    );
+  }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
     padding-bottom: 40px;
+    padding-left: ${({ theme }) => theme.layout.gutter.tablet}px;
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    padding-left: ${({ theme }) => theme.layout.gutter.mobile}px;
   }
 `;
 
@@ -61,7 +82,11 @@ export const Title = styled.h1`
 `;
 
 export const Lead = styled.p`
+  /* One short sentence since 2026-12-15, so it is balanced into even lines
+     rather than left with a word or two on its second, as the references
+     band's lead is. The measure still caps a longer one. */
   max-width: 60ch;
+  text-wrap: balance;
   margin: 24px 0 0;
   font-size: 20px;
   line-height: 1.6;

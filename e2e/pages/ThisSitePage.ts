@@ -25,6 +25,8 @@ export class ThisSitePage {
   // The small line over the heading, the strategy's name and the page's
   // number, which decodes into place as the page opens (since 2026-12-15).
   readonly eyebrow: Locator;
+  // The one sentence under the heading: the band's other paragraph.
+  readonly lead: Locator;
   // The five pages beside the text, the open one marked, and the
   // strategy's name over them (plain text since the hub went). Desktops
   // alone since 2026-12-13: up to 991px the list is hidden and the top
@@ -47,6 +49,9 @@ export class ThisSitePage {
     // Both ends anchored, so the band's own inner column, whose text
     // starts with this line, is never the match.
     this.eyebrow = this.band.getByText(/^Test strategy · \d\d \/ \d\d$/);
+    this.lead = this.band
+      .getByRole("paragraph")
+      .filter({ hasNotText: /^Test strategy · / });
     this.stepNav = page.getByRole("navigation", {
       name: "Test strategy pages",
     });
