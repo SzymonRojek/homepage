@@ -141,7 +141,19 @@ jobs:
   # pull request into main and every check above.
   deploy:
     needs: [build, safari-smoke]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # A cancelled safari-smoke is a missing macOS runner and not a regression
+    # (.claude/rules/ci-and-release.md): the job shows no runner, no steps and
+    # about fifteen minutes between its start and its end. Until 2026-12-15 a
+    # shortage stopped the release instead of the code - on 2026-12-14 it took
+    # the job on the main run of PR #86's merge, which therefore never
+    # published - so `cancelled` and `skipped` let the deploy through while a
+    # real WebKit failure still holds it. The engine is covered either way
+    # after the fact: smoke-live runs the same tests against the published
+    # site, and the Safari workflow runs the whole suite every other month.
+    if: >-
+      always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      && needs.build.result == 'success'
+      && needs.safari-smoke.result != 'failure'
     runs-on: ubuntu-latest
     permissions:
       pages: write
