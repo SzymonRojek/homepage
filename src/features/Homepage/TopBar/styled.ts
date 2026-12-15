@@ -108,6 +108,12 @@ export const Brand = styled.a`
   color: ${({ theme }) => theme.colors.textPrimary};
   text-decoration: none;
   border-radius: ${({ theme }) => theme.borderRadiusSmall};
+
+  /* Bare on the references page's photograph: the name is white, as every
+     word on a dark block is. */
+  [data-on-photo] & {
+    color: ${({ theme }) => theme.colors.brand.text};
+  }
 `;
 
 // The wordmark, after the reference page's logo, where one stem is a letter
@@ -128,6 +134,12 @@ export const Wordmark = styled(WordmarkSvg)`
 
   .first-name {
     fill: ${({ theme }) => theme.colors.quoteMark.text};
+  }
+
+  /* On the photograph the accent is Wasabi in both themes: the light
+     theme's olive is 2.97:1 on Plum Noir. */
+  [data-on-photo] & .first-name {
+    fill: ${({ theme }) => theme.colors.brand.accent};
   }
 
   /* Forced colours leave a fill as the author wrote it, and the blue could
@@ -235,6 +247,10 @@ export const NavItem = styled.li<{ $parted?: boolean }>`
         background-color: ${theme.colors.headerLine};
       }
 
+      [data-on-photo] &::before {
+        background-color: ${theme.colors.brand.quietBorder};
+      }
+
       @media (max-width: ${theme.breakpoints.tabletHorizontalMax}px) {
         &::before {
           left: -20px;
@@ -269,6 +285,16 @@ export const NavLink = styled.a`
 
   &:hover {
     color: ${({ theme }) => theme.colors.primary};
+  }
+
+  /* Bare on the references page's photograph: white words, Wasabi under the
+     pointer, as on every dark block. */
+  [data-on-photo] & {
+    color: ${({ theme }) => theme.colors.brand.text};
+
+    &:hover {
+      color: ${({ theme }) => theme.colors.brand.accent};
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -482,6 +508,16 @@ export const SiteToggle = styled.button`
 
   &:hover {
     color: ${({ theme }) => theme.colors.primary};
+  }
+
+  /* Bare on the references page's photograph: white words, Wasabi under the
+     pointer, as on every dark block. */
+  [data-on-photo] & {
+    color: ${({ theme }) => theme.colors.brand.text};
+
+    &:hover {
+      color: ${({ theme }) => theme.colors.brand.accent};
+    }
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {

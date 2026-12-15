@@ -25,6 +25,12 @@ export class References {
     return this.quotes.filter({ hasText: name });
   }
 
+  // A card's words: the byline and the quote as one block, which is what
+  // grows a little under the pointer.
+  words(name: string) {
+    return this.card(name).getByRole("figure");
+  }
+
   // A card's own button: "Read more" on all nine, told apart by the name it
   // points to.
   readMore(name: string) {

@@ -122,7 +122,7 @@ describe("recommendations", () => {
     const roles = recommendations.map(({ role }) => role.toLowerCase());
 
     for (const kind of [
-      "senior test",
+      "test engineer",
       "solution architect",
       "sql developer",
       "database engineer",

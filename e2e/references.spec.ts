@@ -11,6 +11,10 @@ import {
   NIGHT_TEXT,
 } from "./data/colours";
 
+// The accent a step darker, which the card's button takes under the
+// pointer (primaryHover, #3D5510): this spec is the only one that reads it.
+const OLIVE_DARK = "rgb(61, 85, 16)";
+
 const jimsClosingLine =
   "I'd gladly work with him in the future and you will be fortunate if you get to work with him.";
 const sushantsPullQuote =
@@ -63,13 +67,12 @@ test.describe("References", () => {
         return { width, height, clip: getComputedStyle(element).clipPath };
       }),
     ).toEqual({ width: 1, height: 1, clip: "inset(50%)" });
-    // One line under it: who wrote them, with no count in it.
-    await expect(
-      referencesPage.main.getByText(
-        "Senior testers wrote these, and so did the people beside them: a solution architect, SQL developers and database engineers.",
-        { exact: true },
-      ),
-    ).toBeVisible();
+    // One line under it: who wrote them, with no count in it. One short
+    // sentence since 2026-12-15, at the user's word, when the heading moved
+    // onto the photograph.
+    await expect(referencesPage.lead).toHaveText(
+      "Test engineers, SQL developers, solution architects and database engineers wrote these.",
+    );
     await expect(
       referencesPage.references.root.getByText("“", { exact: true }),
     ).toHaveCount(0);
@@ -148,6 +151,103 @@ test.describe("References", () => {
       referencesPage.references.root.locator("svg[data-source]"),
     ).toHaveCount(0);
     await expect(referencesPage.references.root).not.toContainText("@");
+  });
+
+  // The page opens on a photograph since 2026-12-15, after terraquest.co.uk
+  // (the user): the picture fills the band, a Plum Noir veil lies over it,
+  // heaviest where the words are, and the heading stands on it in white.
+  // The veil is the whole of those words' contrast, since what is under
+  // them is a photograph: axe reports text over a picture as "needs
+  // review" and never as a failure, so these are the assertions that hold
+  // it, together with the places the words sit.
+  test("opens on a photograph, the heading in white over it @smoke", async ({
+    referencesPage,
+  }) => {
+    await referencesPage.goto();
+
+    await expect(referencesPage.photo).toBeVisible();
+    // It is the page's largest paint, so it waits for nothing: never lazy,
+    // and asked for first, as the homepage's portrait is.
+    await expect(referencesPage.photo).toHaveAttribute("fetchpriority", "high");
+    await expect(referencesPage.photo).not.toHaveAttribute("loading", "lazy");
+    // The picture fills the band it opens, rather than sitting in a column
+    // of its own: the words stand over it.
+    expect(await referencesPage.photo.boundingBox()).toEqual(
+      await referencesPage.band.boundingBox(),
+    );
+    await expect(referencesPage.heading).toHaveCSS("color", WHITE);
+    await expect(referencesPage.lead).toHaveCSS("color", WHITE);
+    // The band ends in the wave as every other page's opening does, but
+    // from inside the band, so the picture runs on behind the swell: its
+    // strip carries no colour of its own.
+    await expect(referencesPage.wave("photo")).toBeVisible();
+    await expect(referencesPage.wave("photo")).toHaveCSS(
+      "background-color",
+      TRANSPARENT,
+    );
+  });
+
+  // Where the words sit on the picture, both at the user's word on
+  // 2026-12-15: set in from the page's column, so they read as a hero and
+  // not as a section's first line, and centred between the header's foot
+  // and the wave. The band's two paddings are the bar and the wave plus the
+  // same breathing, so the gap above the words and the gap below them are
+  // one number: measuring both is what says the centring holds.
+  test("sets the words in from the column and centres them in the band @desktop", async ({
+    referencesPage,
+  }) => {
+    await referencesPage.goto();
+
+    const cards = (await referencesPage.references
+      .card("Sushant Gupta")
+      .boundingBox())!;
+    const heading = (await referencesPage.heading.boundingBox())!;
+    const lead = (await referencesPage.lead.boundingBox())!;
+
+    // The desktop project is 1280px wide, where the indent is 5.5vw on top
+    // of the gutter the cards below stand on.
+    expect(Math.round(heading.x - cards.x)).toBe(70);
+    expect(Math.round(lead.x - cards.x)).toBe(70);
+
+    const bar = (await referencesPage.topBar.strip.boundingBox())!;
+    const wave = (await referencesPage.wave("photo").boundingBox())!;
+    const above = heading.y - (bar.y + bar.height);
+    const below = wave.y - (lead.y + lead.height);
+    expect(Math.abs(above - below)).toBeLessThanOrEqual(1);
+    // Centred, not sitting at the top of the band as they did until then.
+    expect(above).toBeGreaterThan(80);
+  });
+
+  // The bar has no fill at the top of the page, where it stands on the
+  // photograph, so its own words take the dark-block colours there; the
+  // moment it fills, at the first step down, they are the heading ink they
+  // are on every other page. Both halves matter: a white link on the
+  // filled strip would be unreadable. @desktop, since below 992px the
+  // links live in the closed menu panel and opening it fills the bar, so
+  // this state has no link on screen to read there; the wordmark over a
+  // photograph is covered on the homepage, in theme.spec.ts.
+  test("whitens the header's words on the photograph, and only there @desktop", async ({
+    page,
+    referencesPage,
+  }) => {
+    await referencesPage.goto();
+
+    const skills = referencesPage.topBar.link("Skills");
+    await expect(skills).toHaveCSS("color", WHITE);
+    await expect(referencesPage.topBar.strip).toHaveCSS(
+      "background-color",
+      TRANSPARENT,
+    );
+
+    // Down the page and a little back up, which brings the bar back filled.
+    await page.mouse.wheel(0, 700);
+    await page.mouse.wheel(0, -120);
+
+    await expect(referencesPage.topBar.strip).not.toHaveCSS(
+      "background-color",
+      TRANSPARENT,
+    );
+    await expect(skills).toHaveCSS("color", PLUM_NOIR);
   });
 
   test("keeps all nine, in full, in the HTML from the server", async ({
@@ -336,10 +436,9 @@ test.describe("References", () => {
       await box("David Puttock"),
       await box("John Burrows"),
     ];
-    // The page's heading above the first row, on the same left edge as the
-    // cards, as everything on the page is.
+    // The page's heading above the first row. Its left edge is the cards'
+    // plus the hero's indent since 2026-12-15, which the test above holds.
     expect(heading.y + heading.height).toBeLessThanOrEqual(sushant.y);
-    expect(Math.abs(heading.x - sushant.x)).toBeLessThanOrEqual(1);
     // The month on the right of the name, on the same line.
     const name = (await referencesPage.references
       .card("Sushant Gupta")
@@ -412,7 +511,8 @@ test.describe("References", () => {
     expect(sushant.y).toBeGreaterThanOrEqual(heading.y + heading.height);
     expect(david.x).toBeCloseTo(sushant.x, 0);
     expect(david.y).toBeGreaterThanOrEqual(sushant.y + sushant.height);
-    // One left edge for the heading and the cards.
+    // One left edge for the heading and the cards: the hero's indent is for
+    // screens from 992px, and a phone keeps the words where they were.
     expect(Math.abs(heading.x - sushant.x)).toBeLessThanOrEqual(1);
   });
 
@@ -481,7 +581,11 @@ test.describe("References", () => {
       "box-shadow",
       "rgba(30, 18, 24, 0.08) 0px 2px 4px 0px, rgba(30, 18, 24, 0.12) 0px 10px 24px 0px, rgb(255, 255, 255) 0px 1px 0px 0px inset",
     );
-    await expect(marked).toHaveCSS("color", OLIVE);
+    // Wasabi, not the light theme's olive: since 2026-12-15 the heading
+    // stands on the photograph's Plum Noir veil, a dark block, where the
+    // olive is 2.97:1. It was OLIVE here while the heading sat on the
+    // hero's light band.
+    await expect(marked).toHaveCSS("color", WASABI);
     await expect(marked).toHaveCSS("background-color", TRANSPARENT);
     // Who wrote it, in the headings' Plum Noir: it is not a link, and no
     // longer wears a link's colour.
@@ -502,6 +606,46 @@ test.describe("References", () => {
       "background-color",
       "rgba(217, 228, 54, 0.22)",
     );
+  });
+
+  // The whole card is the control, so the whole card answers under the
+  // pointer (the user, 2026-12-15): its words grow a little and its button
+  // takes the hover colour, with a line fading in under the words.
+  test("grows a card's words and lights its button under the pointer @desktop", async ({
+    page,
+    referencesPage,
+  }) => {
+    await referencesPage.goto();
+
+    const words = referencesPage.references.words("Sushant Gupta");
+    const more = referencesPage.references.readMore("Sushant Gupta");
+
+    // At rest: the words at their own size, the button in the link colour,
+    // its underline there but invisible, so only its colour has to change.
+    await expect(words).toHaveCSS("transform", "none");
+    await expect(more).toHaveCSS("color", OLIVE);
+    await expect(more).toHaveCSS("text-decoration-line", "underline");
+    await expect(more).toHaveCSS("text-decoration-color", TRANSPARENT);
+
+    // The pointer on the byline, at the other end of the card from its
+    // button: anywhere on the card answers, not the button alone.
+    await referencesPage.references
+      .card("Sushant Gupta")
+      .getByText("Sushant Gupta", { exact: true })
+      .hover();
+
+    await expect(words).toHaveCSS(
+      "transform",
+      "matrix(1.02, 0, 0, 1.02, 0, 0)",
+    );
+    await expect(more).toHaveCSS("color", OLIVE_DARK);
+    await expect(more).toHaveCSS("text-decoration-color", OLIVE_DARK);
+
+    // Off the card, and both rest again.
+    await page.mouse.move(0, 0);
+    await expect(words).toHaveCSS("transform", "none");
+    await expect(more).toHaveCSS("color", OLIVE);
+    await expect(more).toHaveCSS("text-decoration-color", TRANSPARENT);
   });
 
   // Nothing on this page moves on load: all nine are there from the first
@@ -540,6 +684,14 @@ test.describe("References", () => {
         .card("Dawid Kwasnik")
         .getByText("Szymon is committed to his tasks", { exact: false }),
     ).toHaveCSS("animation-name", "none");
+
+    // Nor do a card's words grow under the pointer: text that jumps to a
+    // new size is worse than text that does not answer at all.
+    await referencesPage.references.card("Dawid Kwasnik").hover();
+    await expect(referencesPage.references.words("Dawid Kwasnik")).toHaveCSS(
+      "transform",
+      "none",
+    );
   });
 
   test.describe("on a tablet", () => {
