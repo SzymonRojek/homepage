@@ -47,7 +47,7 @@ describe("render", () => {
     expect(page.preloads).toMatch(/^<link rel="preload" as="image"/);
     // The photo, the largest paint, is fetched first.
     expect(page.preloads).toMatch(
-      /<link [^>]*szymonRojekCutout[^>]*fetchpriority="high"/i,
+      /<link [^>]*me-main-hero[^>]*fetchpriority="high"/i,
     );
   });
 

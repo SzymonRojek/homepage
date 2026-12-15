@@ -1,120 +1,255 @@
 import styled from "styled-components";
-import { contentColumn } from "../../../core/App/contentColumn";
-import { heroGrid } from "./grid";
+import type { DefaultTheme } from "styled-components";
+import a from "color-alpha";
+import { contentColumn, heroIndent } from "../../../core/App/contentColumn";
 import { decoding } from "../../../common/decoding";
-import { headlineSize, headlineWidth, inWindowWidth, photoRoom } from "./sizes";
+import { waveHeight } from "../Wave";
+import { headlineSize, inWindowWidth } from "./sizes";
+
+// The hero opens on a photograph since 2026-12-15 (the user, after the
+// references page, which took one that morning): my own two screens and me
+// at the desk, filling the band, with a Plum Noir veil over its left side
+// and the words on it in white. It replaces the lavender band with the
+// faint table grid and the cut-out portrait on its panel – one picture of
+// me on the first screen, not two, so the portrait, its panel and the two
+// circles came off the homepage (Portrait/ stays in the repository).
+//
+// The veil is the whole of the words' contrast, so its shape is the
+// accessibility check here, as on the references page: axe reports text
+// over a picture as "needs review" and never as a failure, and what is
+// under it is a photograph's colours, not a token's. The fade is one fall
+// from the left edge to his face, never a slab (the user turned a slab down
+// on the references band the same day).
+const veil =
+  (alpha: number) =>
+  ({ theme }: { theme: DefaultTheme }) =>
+    a(theme.colors.brand.dark, alpha);
 
 // A region named by the headline, first in <main>: the hero is the start of
 // the page's content, so the skip link lands on it, and the top bar is the
 // page's banner (until 2026-12-11 the hero was, and the bar in no landmark).
 export const Wrapper = styled.section``;
 
-// Full width: lavender in the light theme, one step up from the page in the
-// dark one, so the hero is the first of the page's bands.
-export const Band = styled.div`
+// The band: the picture, its veil and the words stacked in it, and the wave
+// over its foot. The height is the picture's room, since the words no
+// longer stand beside a panel that sets it.
+export const PhotoBand = styled.div`
   position: relative;
-  /* Clips the circles behind the photo without becoming a scroll container
-     (see the footer). */
-  overflow: clip;
-  /* Safari before 16 has no clip: its decorations widened the page and
-     left empty space under the footer (issue #33). */
-  @supports not (overflow: clip) {
-    overflow: hidden;
-  }
-  /* The headline and the photo size themselves from the band's width
-     (cqi), so they shrink together and smoothly as the window narrows. */
+  /* The picture and its veil stack inside the band alone, so nothing of the
+     page beyond it is drawn over or under them. */
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  /* The words are centred between the header's foot and the wave (the
+     user, 2026-12-15, of this band and the references page's together):
+     the two paddings are the bar and the wave plus the same breathing, so
+     the middle of the words is the middle of the room they have. */
+  justify-content: center;
+  /* The headline still sizes itself from the band's width (cqi, sizes.ts),
+     so it only ever shrinks as the window narrows. */
   container-type: inline-size;
-  /* It starts under the header (the bar's negative margin pulls it up), so
-     its colour shows through the header at the top of the page; the padding
-     keeps the content below it. */
-  padding: ${({ theme }) => 40 + theme.layout.topBar.desktop}px 0 0;
-  color: ${({ theme }) => theme.colors.textPrimary};
-  background-color: ${({ theme }) => theme.colors.heroBand};
-  /* The grid, laid from the band's bottom edge, so it runs on into the
-     wave under it (grid.ts). */
-  ${heroGrid("bottom")}
+  min-height: clamp(640px, 46vw, 720px);
+  /* It starts under the header, which the bar's negative margin pulls up
+     over it. The foot leaves the wave its own room. */
+  padding-top: ${({ theme }) => 40 + theme.layout.topBar.desktop}px;
+  padding-bottom: calc(${waveHeight} + 40px);
+  color: ${({ theme }) => theme.colors.brand.text};
+  /* Under the picture until it arrives: the band is dark from the first
+     paint, so the white words are never drawn on a bare page colour. */
+  background-color: ${({ theme }) => theme.colors.brand.dark};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
-    padding: ${({ theme }) => 40 + theme.layout.topBar.mobile}px 0 0;
+    min-height: 580px;
+    padding-top: ${({ theme }) => 40 + theme.layout.topBar.mobile}px;
   }
 
+  /* On a phone the words take the foot of the band and the veil is heaviest
+     there, so the top of it keeps the picture: at that width there is room
+     for the words or for the desk, not for both. */
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    padding: ${({ theme }) => 28 + theme.layout.topBar.mobile}px 0 0;
+    justify-content: flex-end;
+    min-height: 560px;
+    padding-top: ${({ theme }) => 28 + theme.layout.topBar.mobile}px;
+    padding-bottom: calc(${waveHeight} + 32px);
   }
 `;
 
-// Text left; the photo's panel right, both centred on one line, with the
-// same space under them. The text column is never narrower than the
-// headline on one line; the photo's column is as wide as its panel
-// (sizes.ts), or the room that is left, and the text takes the rest.
-export const BandInner = styled.div`
+// The photograph, filling the band. It is 1280×700 and the band is taller
+// in proportion at every width below a desktop, so the crop is chosen by
+// object-position: the two screens and me on a wide window, and me alone as
+// the band grows taller than it is wide.
+export const Shot = styled.img`
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* A wide window crops the top and the bottom alone: the desk's front edge
+     goes before the ceiling, since the screens and my head are what the
+     picture is. */
+  object-position: 50% 24%;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
+    object-position: 58% 20%;
+  }
+
+  /* On a phone the band shows about two fifths of the frame's width: the
+     second screen and me, so a face is what reads at a glance. */
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    object-position: 70% 20%;
+  }
+
+  /* Forced colours paint their own background under the words; a photograph
+     there would leave them unreadable. */
+  @media (forced-colors: active) {
+    display: none;
+  }
+`;
+
+// The veil: a Plum Noir fade over the picture, heaviest at the left edge
+// where the words are and clear by the time it reaches my face, with a
+// strip across the top so the header's own words keep their contrast over
+// the shelf behind them, and a pool in the bottom-left corner, where the
+// lamp behind the monitor throws a warm light. Decoration, and drawn, never
+// an element with a colour of its own.
+export const Scrim = styled.div`
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-image:
+    /* The lamp's glow behind the monitor, under the bio and the location
+       line. */
+    radial-gradient(
+      ellipse 46% 56% at 0% 100%,
+      ${veil(0.5)} 0%,
+      ${veil(0.22)} 58%,
+      ${veil(0)} 100%
+    ),
+    /* The header's own strip. */
+    linear-gradient(
+        180deg,
+        ${veil(0.72)} 0,
+        ${veil(0.5)} 110px,
+        ${veil(0.14)} 220px,
+        ${veil(0)} 300px
+      ),
+    /* The fall itself, from the words to my face: held up across the left
+       half, where the screens are, and clear from 72% on, which is where
+       the face begins. */
+    linear-gradient(
+        90deg,
+        ${veil(0.9)} 0%,
+        ${veil(0.84)} 28%,
+        ${veil(0.68)} 46%,
+        ${veil(0.42)} 58%,
+        ${veil(0.16)} 72%,
+        ${veil(0)} 86%
+      );
+
+  /* Narrower than a desktop the words reach further across the band, so the
+     fall holds its weight longer. */
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletHorizontalMax}px) {
+    background-image:
+      radial-gradient(
+        ellipse 50% 58% at 0% 100%,
+        ${veil(0.54)} 0%,
+        ${veil(0.24)} 58%,
+        ${veil(0)} 100%
+      ),
+      linear-gradient(
+        180deg,
+        ${veil(0.72)} 0,
+        ${veil(0.5)} 104px,
+        ${veil(0.14)} 210px,
+        ${veil(0)} 290px
+      ),
+      linear-gradient(
+        90deg,
+        ${veil(0.9)} 0%,
+        ${veil(0.84)} 34%,
+        ${veil(0.68)} 52%,
+        ${veil(0.42)} 64%,
+        ${veil(0.16)} 78%,
+        ${veil(0)} 90%
+      );
+  }
+
+  /* On a tablet the band is one column of words over the picture, so the
+     veil carries the whole foot as well as the left edge. */
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
+    background-image:
+      linear-gradient(
+        180deg,
+        ${veil(0.76)} 0,
+        ${veil(0.5)} 96px,
+        ${veil(0.3)} 38%,
+        ${veil(0.64)} 100%
+      ),
+      linear-gradient(
+        90deg,
+        ${veil(0.86)} 0%,
+        ${veil(0.7)} 42%,
+        ${veil(0.4)} 70%,
+        ${veil(0.18)} 100%
+      );
+  }
+
+  /* On a phone it is the other way up: light over my face at the top, heavy
+     under the words at the foot. */
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    background-image: linear-gradient(
+      180deg,
+      ${veil(0.5)} 0,
+      ${veil(0.24)} 18%,
+      ${veil(0.5)} 40%,
+      ${veil(0.9)} 60%,
+      ${veil(0.95)} 100%
+    );
+  }
+
+  @media (forced-colors: active) {
+    display: none;
+  }
+`;
+
+// The words, set in from the page's own column and no wider than the veil is
+// heavy, so nothing is ever read against the clear half of the picture. The
+// indent is the references band's, from one place (the user, 2026-12-15:
+// "on larger screens the main hero's text should go right as well").
+export const Inner = styled.div`
   ${contentColumn}
   position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns:
-    minmax(calc(${inWindowWidth(headlineWidth)} + 8px), 1fr)
-    minmax(0, ${inWindowWidth(photoRoom)});
-  grid-template-columns:
-    minmax(calc(${headlineWidth} + 8px), 1fr)
-    minmax(0, ${photoRoom});
-  gap: 48px;
-  align-items: center;
-  padding-bottom: 56px;
+  z-index: 2;
+  padding-left: calc(
+    ${({ theme }) => theme.layout.gutter.desktop}px + ${heroIndent}
+  );
 
-  /* The gap narrows where the photo's column still has all the room it
-     asks for (from about 1015px up): narrowing it at 991px, where the
-     column is already squeezed, made the photo grow by 8px as the window
-     shrank by one. */
-  @media (max-width: ${({ theme }) => theme.breakpoints.tabletHorizontalMax}px) {
-    gap: 32px;
+  @media (max-width: ${({ theme }) =>
+      theme.breakpoints.tabletHorizontalMax}px) {
+    padding-left: calc(
+      ${({ theme }) => theme.layout.gutter.tablet}px + ${heroIndent}
+    );
   }
 
+  /* Below 992px the band is narrow and the words already reach across it. */
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
-    padding-bottom: 40px;
+    padding-left: ${({ theme }) => theme.layout.gutter.tablet}px;
   }
 
-  /* On phones the headline and the bio run full width, and the photo
-     stands beside the location line, its top level with it. */
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 16px;
-    row-gap: 0;
-    align-items: start;
-    padding-bottom: 0;
-  }
-`;
-
-// On phones too the text starts on the page's left edge, like every section
-// below, and the photo under it ends on the right edge, as on a desktop.
-export const Details = styled.div`
-  min-width: 0;
-
-  /* On phones its lines become the hero grid's own rows (see BandInner),
-     all full width but the last, the location line, which shares a row
-     with the photo. */
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    display: contents;
-
-    & > * {
-      grid-column: 1 / -1;
-    }
-
-    & > p:last-child {
-      grid-column: 1;
-      align-self: start;
-    }
+    padding-left: ${({ theme }) => theme.layout.gutter.mobile}px;
   }
 `;
 
 // The small line over the headline, "Test Engineer · Data QA", in small
-// spaced capitals in the testing colour, the accent (5.3:1 on the light
-// band, 12.5:1 on the dark one). Capitals by CSS, so screen readers read
-// the words.
+// spaced capitals in Wasabi, the accent every dark block takes in both
+// themes (the light theme's olive is 2.97:1 on Plum Noir). Capitals by CSS,
+// so screen readers read the words.
 export const Eyebrow = styled.p`
   /* It decodes into place as the page opens (useDecode, since
      2026-12-02). */
-  --ink: ${({ theme }) => theme.colors.qa.accent};
+  --ink: ${({ theme }) => theme.colors.brand.accent};
   ${decoding}
   margin: 0 0 16px;
   font-size: 14px;
@@ -145,10 +280,9 @@ export const NameAndTitle = styled.span`
 
 // The tagline as the headline and the h1 of the page, on one line. Its size
 // follows the band's width (sizes.ts), so it only ever shrinks as the
-// window narrows, with no jump where the layout changes: 64px, the
-// reference page's h1, from about 1256px, 42px at 768px beside the photo,
-// 29px at 360px. Only below 360px, at the smallest size, does it break,
-// into balanced lines. Change its sizes with the tagline, in sizes.ts.
+// window narrows: 64px, the reference page's h1, from about 1256px, 42px at
+// 768px, 29px at 360px. Only below 360px does it break, into balanced
+// lines. Change its sizes with the tagline, in sizes.ts.
 export const Headline = styled.h1`
   margin: 0;
   text-wrap: balance;
@@ -157,31 +291,61 @@ export const Headline = styled.h1`
   font-size: ${headlineSize};
   font-weight: 600;
   line-height: 1.25;
+  color: ${({ theme }) => theme.colors.brand.text};
 `;
 
-// The highlighted words on a tilted block of mint, the green of a passing
-// test, with navy letters, like a sticker. They stay on one line.
+// The highlighted words on a tilted block, like a sticker. On the veil it
+// is Wasabi with the dark page's ink on it, in both themes, as every accent
+// on a dark block is; it was the light theme's olive while the hero was a
+// light band. They stay on one line.
 export const Highlight = styled.span`
   display: inline-block;
   padding: 0 0.22em;
-  color: ${({ theme }) => theme.colors.brand.onHighlight};
-  background: ${({ theme }) => theme.colors.brand.highlight};
+  color: ${({ theme }) => theme.colors.brand.onAccent};
+  background: ${({ theme }) => theme.colors.brand.accent};
   border-radius: 0.14em;
   transform: rotate(-2deg);
   white-space: nowrap;
 `;
 
-// Under the bio, and quieter than it: where I am and that I would move.
+// The bio, as the reference page sets its intro paragraphs: 24px, 20px on
+// tablets and 18px on phones. It is kept well inside the veil's weight, so
+// it wraps before it reaches the clear half of the picture.
+export const Summary = styled.p`
+  max-width: 22em;
+  margin: 28px 0 0;
+  font-size: 24px;
+  line-height: 1.6;
+  color: ${({ theme }) => theme.colors.brand.text};
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletHorizontalMax}px) {
+    max-width: 24em;
+    font-size: 20px;
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    margin-top: 20px;
+    font-size: 18px;
+  }
+`;
+
+// Under the bio, and quieter than it: where I am and that I would move. The
+// dark block's own muted colour, as the footer's note is (6.7:1 on Plum
+// Noir), rather than the page's, which is a step too dark here.
 export const Location = styled.p`
   margin: 24px 0 0;
   font-size: 16px;
   line-height: 1.75;
-  color: ${({ theme }) => theme.colors.muted};
+  /* White, not the dark block's muted colour, since 2026-12-15, when the
+     words were set in from the column: over a photograph a muted colour has
+     no fixed background to be measured against, and at its new place this
+     line crossed the desk at 4.1:1 where it had kept 5.2:1 on the column's
+     edge. The references band's lead is white for the same reason. The
+     hierarchy here is size, 16px under the bio's 24px, not weight of ink. */
+  color: ${({ theme }) => theme.colors.brand.text};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    /* Level with the photo beside it. */
-    margin-top: 28px;
-    padding-bottom: ${({ theme }) => theme.layout.section.mobile}px;
+    margin-top: 20px;
     font-size: 14px;
     line-height: 1.6;
   }
@@ -195,24 +359,5 @@ export const LocationBreak = styled.span`
     display: block;
     height: 0;
     overflow: hidden;
-  }
-`;
-
-// The bio, as the reference page sets its intro paragraphs: 24px, 20px on
-// tablets and 18px on phones. About 34 letters' width a line at the most.
-export const Summary = styled.p`
-  max-width: 34em;
-  margin: 28px 0 0;
-  font-size: 24px;
-  line-height: 1.6;
-  color: ${({ theme }) => theme.colors.site.text};
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.tabletHorizontalMax}px) {
-    font-size: 20px;
-  }
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    margin-top: 20px;
-    font-size: 18px;
   }
 `;

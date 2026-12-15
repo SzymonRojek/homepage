@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, pageErrors, test } from "./fixtures";
-import { WHITE, PAGE, PLUM_NOIR } from "./data/colours";
+import { WHITE, PAGE } from "./data/colours";
 import type { HomePage } from "./pages/HomePage";
 
 // The homepage's sections. "This site" left it on 2026-12-13 for the
@@ -52,10 +52,11 @@ test.describe("the page without JavaScript", () => {
       }
       // The page's own styles, not the browser's defaults: an off-white
       // page (#FAF9FA; a bare body has no background at all) and the
-      // headline in the headings' Plum Noir (#1E1218), not the default
-      // black.
+      // headline white on the hero's photograph, not the default black
+      // (it was the headings' Plum Noir until 2026-12-15, when the band
+      // became a picture).
       await expect(homePage.body).toHaveCSS("background-color", PAGE);
-      await expect(homePage.hero.heading).toHaveCSS("color", PLUM_NOIR);
+      await expect(homePage.hero.heading).toHaveCSS("color", WHITE);
 
       const photo = homePage.hero.photo;
       await expect(photo).toBeVisible();

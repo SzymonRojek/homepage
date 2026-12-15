@@ -5,7 +5,8 @@ import {
   TRANSPARENT,
   PLUM_NOIR,
   INK_MUTED,
-  OLIVE,
+  NIGHT,
+  FOOTER,
   WASABI,
 } from "./data/colours";
 
@@ -47,11 +48,12 @@ test.describe("Header and footer", () => {
     await expect(headline).toBeVisible();
     // Over the headline, the job and the field in small spaced capitals in
     // the accent (back on 2026-12-01; a title line stood there until
-    // 2026-11-29).
+    // 2026-11-29). Wasabi since 2026-12-15, when the band became a dark
+    // photograph: the light theme's olive is 2.97:1 on Plum Noir.
     const eyebrow = homePage.hero.eyebrow;
     await expect(eyebrow).toBeVisible();
     await expect(eyebrow).toHaveCSS("text-transform", "uppercase");
-    await expect(eyebrow).toHaveCSS("color", OLIVE);
+    await expect(eyebrow).toHaveCSS("color", WASABI);
     expect((await eyebrow.boundingBox())!.y).toBeLessThan(
       (await headline.boundingBox())!.y,
     );
@@ -145,114 +147,78 @@ test.describe("Header and footer", () => {
     );
   });
 
-  test("the photo is one still image in its own colours on a rounded plum panel, its head above the panel, two circles behind it, with no slider or captions", async ({
+  // The hero opens on a photograph since 2026-12-15 (the user, after the
+  // references page, which took one that morning): my own two screens and
+  // me at the desk fill the band, a Plum Noir veil lies over its left side,
+  // and the words stand on it. The veil is the whole of their contrast,
+  // since what is under them is a photograph and not a token: axe reports
+  // text over a picture as "needs review" and never as a failure, so these
+  // assertions and where the words sit are what hold it.
+  test("opens on a photograph, the words over it in white and Wasabi @smoke", async ({
     page,
     homePage,
   }) => {
     const photo = homePage.hero.photo;
     await expect(photo).toBeVisible();
-    // In its own colours: the duotone filter went with the dark hero on
-    // 2026-11-29.
-    await expect(photo).toHaveCSS("filter", "none");
-    // The photo's parent is its frame. The panel is drawn behind the photo
-    // (::before), the muted plum (#574850) with the cards' 24px corners,
-    // from 22% of the frame down; the frame clips the photo to the panel's
-    // sides and its rounded bottom corners and leaves the top open, so the
-    // head rises above the panel, as on the Pinterest Palette 2026 page
-    // (2026-11-30).
-    const panel = homePage.hero.photoFrame;
-    await expect(panel).toHaveCSS("background-color", TRANSPARENT);
-    await expect(panel).toHaveCSS(
-      "clip-path",
-      "inset(0px round 0px 0px 24px 24px)",
+    // The page's largest paint: never lazy, asked for first, and one file
+    // at every screen (the cut-out came in two, through srcset).
+    await expect(photo).toHaveAttribute("fetchpriority", "high");
+    await expect(photo).not.toHaveAttribute("loading", "lazy");
+    await expect
+      .poll(() =>
+        photo.evaluate((image) => (image as HTMLImageElement).currentSrc),
+      )
+      .toMatch(/me-main-hero-[^/]*\.webp$/);
+    // It fills the band rather than standing in a column of its own.
+    expect(await photo.boundingBox()).toEqual(
+      await homePage.hero.band.boundingBox(),
     );
-    const drawnPanel = () =>
-      panel.evaluate((frame) => {
-        const before = getComputedStyle(frame, "::before");
-        const box = frame.getBoundingClientRect();
-        return {
-          colour: before.backgroundColor,
-          corners: before.borderTopLeftRadius,
-          // Where the panel starts, as a share of the frame's height.
-          startsAt: Math.round((parseFloat(before.top) / box.height) * 100),
-          reachesTheBottom: parseFloat(before.bottom) === 0,
-          // The photo fills the frame from its top, so the head stands
-          // above the panel's top edge.
-          photoFromTheTop: Math.round(
-            frame.querySelector("img")!.getBoundingClientRect().top - box.top,
-          ),
-        };
-      });
-    await expect.poll(drawnPanel).toEqual({
-      colour: INK_MUTED,
-      corners: "24px",
-      startsAt: 22,
-      reachesTheBottom: true,
-      photoFromTheTop: 0,
-    });
-    // Behind the panel, in the same frame, two filled circles in the accent
-    // (#4D6B14): a large one over the panel's top-right corner and a small
-    // one at its left edge. Decoration, so hidden from screen readers;
-    // each hangs out past the panel's edge. The panel stands in from the
-    // photo's column, whose right edge is the content's, so the large one
-    // ends inside the content and never runs into the window's edge (the
-    // user saw it cut there on 2026-11-30).
-    const circles = () =>
-      homePage.hero.photoStage.evaluate((stage) => {
-        // The panel is the child that holds the photo; the rest are circles.
-        const photoPanel = stage.querySelector("img")!.parentElement!;
-        const edges = photoPanel.getBoundingClientRect();
-        // The photo's column, the stage's parent.
-        const column = stage.parentElement!.getBoundingClientRect();
-        return Array.from(stage.children)
-          .filter((child) => child !== photoPanel)
-          .map((circle) => {
-            const style = getComputedStyle(circle);
-            const box = circle.getBoundingClientRect();
-            return {
-              hidden: circle.getAttribute("aria-hidden"),
-              colour: style.backgroundColor,
-              corners: style.borderTopLeftRadius,
-              round: Math.round(box.width) === Math.round(box.height),
-              behind: style.zIndex,
-              pastTheRight: box.right > edges.right,
-              pastTheLeft: box.left < edges.left,
-              insideTheColumn: box.right <= column.right,
-            };
-          });
-      });
-    await expect.poll(circles).toEqual([
-      {
-        hidden: "true",
-        colour: OLIVE,
-        corners: "50%",
-        round: true,
-        behind: "-1",
-        pastTheRight: true,
-        pastTheLeft: false,
-        insideTheColumn: true,
-      },
-      {
-        hidden: "true",
-        colour: OLIVE,
-        corners: "50%",
-        round: true,
-        behind: "-1",
-        pastTheRight: false,
-        pastTheLeft: true,
-        insideTheColumn: true,
-      },
-    ]);
+    // White words on the veil, with the accent in Wasabi: on a dark block
+    // it is Wasabi in both themes, since the light theme's olive is 2.97:1
+    // on Plum Noir. The location line is white too since 2026-12-15, when
+    // the words were set in from the column: it had been the dark block's
+    // muted colour, which over a photograph has no fixed background to be
+    // measured against, and at its new place it crossed the desk at 4.1:1.
+    await expect(homePage.hero.heading).toHaveCSS("color", WHITE);
+    await expect(homePage.hero.bio).toHaveCSS("color", WHITE);
+    await expect(homePage.hero.eyebrow).toHaveCSS("color", WASABI);
+    await expect(homePage.hero.location).toHaveCSS("color", WHITE);
+    const green = homePage.hero.heading.getByText("green", { exact: true });
+    await expect(green).toHaveCSS("background-color", WASABI);
+    await expect(green).toHaveCSS("color", NIGHT);
+    // The faint table grid went with the light band it was laid on: under a
+    // photograph it is noise. The veil is what the band draws now, and the
+    // colour under the picture is Plum Noir, so the white words are never
+    // drawn on a bare page while it loads.
+    await expect(homePage.hero.band).toHaveCSS("background-image", "none");
+    await expect(homePage.hero.band).toHaveCSS("background-color", FOOTER);
+    await expect(homePage.hero.scrim).not.toHaveCSS("background-image", "none");
+    // The band ends in the wave it always ended in, but from inside the
+    // band now, so the picture runs on behind the swell: its strip carries
+    // no colour of its own.
+    await expect(homePage.wave("photo")).toBeVisible();
+    await expect(homePage.wave("photo")).toHaveCSS(
+      "background-color",
+      TRANSPARENT,
+    );
+    // The cut-out portrait on its plum panel, with the two circles behind
+    // it, went with the change: one picture of me on the first screen, not
+    // two. The slider between the colour photo and the duotone, and its
+    // captions, went long before. The cut-out was named by my name alone,
+    // and `exact` is what tells it from the photograph above, whose own alt
+    // begins with the same name: a role name matches a substring by default.
+    await expect(
+      page.getByRole("img", { name: "Szymon Rojek", exact: true }),
+    ).toHaveCount(0);
     await expect(page.getByRole("slider")).toHaveCount(0);
     await expect(page.getByText(/100% tester|who also codes/)).toHaveCount(0);
   });
 
-  // A box of the right size can still show nothing: the cut-out has to
-  // arrive and be drawn for the face to appear. So this reads the pixels on
-  // screen: an empty frame shows only the panel's plum and, above the panel
-  // and in its rounded corners, the hero's band, and the photo covers far
-  // more than the rest.
-  test("the photo is drawn on screen, not only laid out", async ({
+  // A box of the right size can still show nothing: the file has to arrive
+  // and be drawn. An empty band is one flat colour, the Plum Noir under the
+  // picture; a photograph is hundreds, so this counts the colours in the
+  // upper right of the band, where the veil has faded out.
+  test("the photograph is drawn on screen, not only laid out", async ({
     page,
     homePage,
   }) => {
@@ -263,67 +229,49 @@ test.describe("Header and footer", () => {
         photo.evaluate((image) => (image as HTMLImageElement).complete),
       )
       .toBe(true);
-    // The two colours an empty frame would show, read from the page: the
-    // panel's, drawn behind the photo, and the hero band's, above the panel.
-    const emptyColours = await homePage.hero.photoFrame.evaluate((frame) => {
-      let band: Element | null = frame;
-      while (
-        band &&
-        getComputedStyle(band).backgroundColor === "rgba(0, 0, 0, 0)"
-      ) {
-        band = band.parentElement;
+    const band = (await homePage.hero.band.boundingBox())!;
+
+    const png = (
+      await page.screenshot({
+        clip: {
+          x: band.x + band.width * 0.72,
+          y: band.y + band.height * 0.15,
+          width: band.width * 0.24,
+          height: band.height * 0.3,
+        },
+      })
+    ).toString("base64");
+    const colours = await page.evaluate(async (data) => {
+      // Decoded from the bytes themselves, never from a data: address: the
+      // built page allows no data: images (the policy in prerender.ts), and
+      // a test must not be the reason to widen it.
+      const bytes = Uint8Array.from(atob(data), (character) =>
+        character.charCodeAt(0),
+      );
+      const image = await createImageBitmap(
+        new Blob([bytes], { type: "image/png" }),
+      );
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext("2d")!;
+      context.drawImage(image, 0, 0);
+      const pixels = context.getImageData(0, 0, image.width, image.height).data;
+      const seen = new Set<number>();
+      for (let index = 0; index < pixels.length; index += 4) {
+        // Quantised to sixteen steps a channel, so the compression's own
+        // noise cannot make a flat band look like a picture.
+        seen.add(
+          ((pixels[index] >> 4) << 8) |
+            ((pixels[index + 1] >> 4) << 4) |
+            (pixels[index + 2] >> 4),
+        );
       }
-      return [
-        getComputedStyle(frame, "::before").backgroundColor,
-        getComputedStyle(band!).backgroundColor,
-      ];
-    });
+      return seen.size;
+    }, png);
 
-    const png = (await photo.screenshot()).toString("base64");
-    const photoShare = await page.evaluate(
-      async ({ data, empty }) => {
-        // Decoded from the bytes themselves, never from a data: address:
-        // the built page allows no data: images (the policy in
-        // prerender.ts), and a test must not be the reason to widen it.
-        const bytes = Uint8Array.from(atob(data), (character) =>
-          character.charCodeAt(0),
-        );
-        const image = await createImageBitmap(
-          new Blob([bytes], { type: "image/png" }),
-        );
-        const canvas = document.createElement("canvas");
-        canvas.width = image.width;
-        canvas.height = image.height;
-        const context = canvas.getContext("2d")!;
-        context.drawImage(image, 0, 0);
-        const pixels = context.getImageData(
-          0,
-          0,
-          image.width,
-          image.height,
-        ).data;
-        // A pixel of the photo is one far from both empty colours, in any
-        // channel: skin, hair and the jacket all are, by 48 of 255 or more.
-        const channels = empty.map((colour) =>
-          (colour.match(/\d+/g) ?? []).map(Number),
-        );
-        const farFrom = (index: number, colour: number[]) =>
-          Math.max(
-            Math.abs(pixels[index] - colour[0]),
-            Math.abs(pixels[index + 1] - colour[1]),
-            Math.abs(pixels[index + 2] - colour[2]),
-          ) > 48;
-        let drawn = 0;
-        for (let index = 0; index < pixels.length; index += 4) {
-          if (channels.every((colour) => farFrom(index, colour))) drawn++;
-        }
-        return drawn / (pixels.length / 4);
-      },
-      { data: png, empty: emptyColours },
-    );
-
-    expect(photoShare, "share of the panel the photo covers").toBeGreaterThan(
-      0.2,
+    expect(colours, "colours in the clear part of the band").toBeGreaterThan(
+      20,
     );
   });
 
@@ -500,7 +448,7 @@ test.describe("The line over the headline", () => {
     await expect(line).toHaveText(words);
     await page.clock.runFor(1500);
     await expect(line).not.toHaveAttribute("data-shown");
-    await expect(line).toHaveCSS("color", OLIVE);
+    await expect(line).toHaveCSS("color", WASABI);
   });
 
   test("shows its words at once with reduced motion", async ({
@@ -525,41 +473,6 @@ test.describe("The line over the headline", () => {
 // The browser picks the photo's size from srcset: Lighthouse's phone (412px
 // wide, 1.75x) needs about 330px of photo and takes the 460px copy; a 3x
 // phone and a 2x desktop the 920px one, so they stay sharp.
-for (const { screen, viewport, scale, file } of [
-  {
-    screen: "Lighthouse's phone",
-    viewport: { width: 412, height: 823 },
-    scale: 1.75,
-    file: /szymonRojekCutout460-[^/]*\.webp$/,
-  },
-  {
-    screen: "a 3x phone",
-    viewport: { width: 390, height: 844 },
-    scale: 3,
-    file: /szymonRojekCutout-[^/]*\.webp$/,
-  },
-  {
-    screen: "a 2x desktop",
-    viewport: { width: 1440, height: 900 },
-    scale: 2,
-    file: /szymonRojekCutout-[^/]*\.webp$/,
-  },
-]) {
-  test.describe(`the photo on ${screen}`, () => {
-    test.use({ viewport, deviceScaleFactor: scale });
-
-    test("comes in the size the screen needs", async ({ homePage }) => {
-      await homePage.goto();
-      const photo = homePage.hero.photo;
-      await expect
-        .poll(() =>
-          photo.evaluate((image) => (image as HTMLImageElement).currentSrc),
-        )
-        .toMatch(file);
-    });
-  });
-}
-
 // The footer heading's ending is typed each time the footer is reached
 // (since 2026-12-02): "is tested", typed and deleted, then "users can
 // trust", all in Wasabi with a cursor after the letters ("works" came first

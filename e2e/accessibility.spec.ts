@@ -242,8 +242,8 @@ test("the page's outline holds its landmarks, regions and headings @desktop", as
         - link "Let’s talk"
     - main:
       - region /^Szymon Rojek, Test Engineer:/:
+        - img /at his desk/
         - heading /^Szymon Rojek, Test Engineer:/ [level=1]
-        - img "Szymon Rojek"
       - region "How I test":
         - heading "How I test" [level=2]
         - heading /Static SQL audit/ [level=3]:
@@ -301,6 +301,7 @@ test("the references page's outline holds its heading and all nine cards @deskto
       - navigation "Sections"
     - main:
       - region /colleagues/:
+        - img /letter of recommendation/
         - heading /colleagues/ [level=1]
         - paragraph
       - region "References":

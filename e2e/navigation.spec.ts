@@ -429,6 +429,7 @@ test.describe("Navigation", () => {
   });
 
   test("a link under the pointer turns to the link colour, with no background or line @desktop", async ({
+    page,
     homePage,
   }) => {
     const link = homePage.topBar.link("References");
@@ -442,9 +443,21 @@ test.describe("Navigation", () => {
         };
       });
 
-    // At rest the headings' Plum Noir (#1E1218), on the bare bar at the top
-    // of the page and on the filled one alike.
-    expect(await look()).toMatchObject({ color: PLUM_NOIR });
+    // At the top of the page the bar stands bare on the hero's photograph,
+    // so its words are white and turn Wasabi under the pointer, as on every
+    // dark block (since 2026-12-15; they were the headings' Plum Noir in
+    // both states while the hero was a light band).
+    expect(await look()).toMatchObject({ color: WHITE });
+    await link.hover();
+    await expect.poll(async () => (await look()).color).toBe(WASABI);
+
+    // Filled, a step down the page and a little back up, it is the light
+    // strip it is everywhere else: the headings' Plum Noir (#1E1218) at
+    // rest, with the pointer taken off it first.
+    await page.mouse.move(0, 400);
+    await homePage.scrollInSteps(800);
+    await homePage.scrollInSteps(-150);
+    await expect.poll(async () => (await look()).color).toBe(PLUM_NOIR);
     await link.hover();
     // The links' olive (#4D6B14) under the pointer, once the fade ends.
     await expect.poll(async () => (await look()).color).toBe(OLIVE);
@@ -679,15 +692,17 @@ test.describe("Navigation in the dark theme", () => {
     await expect(hire).toHaveCSS("color", "rgb(0, 0, 0)");
   });
 
-  test("up to tablets the top bar lets the hero's grid show at the top, and is the card colour once filled, solid @mobile", async ({
+  test("up to tablets the top bar lets the hero's photograph show at the top, and is the card colour once filled, solid @mobile", async ({
     homePage,
   }) => {
     await homePage.goto();
     const bar = homePage.topBar.strip;
 
     // At the top of the page it shows nothing of itself: the hero's band,
-    // which starts under it, runs on behind the wordmark and the menu button
-    // with its grid (the user, 2026-12-02). Near-white words, no shadow.
+    // which starts under it, runs on behind the wordmark and the menu
+    // button (the user, 2026-12-02, when it was still filled there; since
+    // 2026-12-15 what runs on behind it is the photograph, which fills the
+    // band from its very top). Near-white words, no shadow.
     await expect(bar).toHaveCSS("background-color", TRANSPARENT);
     await expect(bar).toHaveCSS("color", NIGHT_TEXT);
     await expect(bar).toHaveCSS("box-shadow", "none");
@@ -697,13 +712,13 @@ test.describe("Navigation in the dark theme", () => {
           const band = header.firstElementChild!;
           return {
             top: Math.round(band.getBoundingClientRect().top),
-            grid: getComputedStyle(band).backgroundImage.startsWith(
-              "linear-gradient(",
+            picture: Math.round(
+              band.querySelector("img")!.getBoundingClientRect().top,
             ),
           };
         }),
       )
-      .toEqual({ top: 0, grid: true });
+      .toEqual({ top: 0, picture: 0 });
     // Down, then a little back up: it returns filled (#3F2F39), solid, with
     // its shadow.
     await homePage.scrollInSteps(800);

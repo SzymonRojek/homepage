@@ -2,7 +2,9 @@ import { test, expect } from "./fixtures";
 import {
   FOOTER,
   PAGE,
+  TRANSPARENT,
   SURFACE,
+  WHITE,
   WASABI_MIST,
   PLUM_NOIR,
   OLIVE,
@@ -71,6 +73,16 @@ test.describe("with a light OS theme", () => {
     // Dark: Wasabi (#D9E436), then the theme's near-white (#F7F4F6).
     const dark = [WASABI, NIGHT_TEXT];
 
+    // At the top of the page the bar stands bare on the hero's photograph,
+    // where both shapes take the dark block's own colours whatever the
+    // theme (since 2026-12-15, as on the references page). Still two
+    // colours, and not the theme's two.
+    await expect.poll(colours).toEqual([WASABI, WHITE]);
+
+    // A step down fills the bar, and a step back up brings it into sight
+    // filled: that is where the themes' own two colours are read.
+    await homePage.scrollInSteps(700);
+    await homePage.scrollInSteps(-120);
     await expect.poll(colours).toEqual(light);
     await homePage.footer.themeSwitch.click();
     await expect.poll(colours).toEqual(dark);
@@ -104,11 +116,13 @@ test.describe("with a light OS theme", () => {
         ).filter(({ name }) => name),
       );
 
-    // Light: the plum-tinted hero (#EDE6EA), then the off-white page
-    // (#FAF9FA) and the bands take turns around How I use AI on a pale
-    // Wasabi (#EAF0C2; Plum Noir until 2026-12-08), all light, down to the
-    // dark plum footer, the one dark block.
-    await expect.poll(heroBand).toBe(SURFACE);
+    // Light: the off-white page (#FAF9FA) and the bands take turns around
+    // How I use AI on a pale Wasabi (#EAF0C2; Plum Noir until 2026-12-08),
+    // all light, down to the dark plum footer. The hero is a photograph
+    // since 2026-12-15, so its band holds no colour of the theme's: what it
+    // shows under the picture is Plum Noir, in both themes, as the footer
+    // is (it was the plum-tinted band, #EDE6EA, until then).
+    await expect.poll(heroBand).toBe(FOOTER);
     await expect.poll(backgrounds).toEqual([
       { name: "How I test", color: PAGE },
       { name: "How I use AI", color: WASABI_MIST },
@@ -132,7 +146,7 @@ test.describe("with a light OS theme", () => {
     // the bands' plum in both themes since 2026-12-13: Plum Noir, which it
     // was until then, is 1.04:1 against the dark page, so the wave into the
     // footer could not be seen now that the page ends on its own colour.
-    await expect.poll(heroBand).toBe(NIGHT_BAND);
+    await expect.poll(heroBand).toBe(FOOTER);
     await expect.poll(backgrounds).toEqual([
       { name: "How I test", color: NIGHT },
       { name: "How I use AI", color: NIGHT_AI },
@@ -161,16 +175,7 @@ test.describe("with a light OS theme", () => {
     // seem to run into each other along the wave. "band" reads the colour
     // of the block the strip continues, "shape" the colour of the block on
     // the wave's other side.
-    const heroBand = () => homePage.hero.bandColour();
     const waves = [
-      {
-        // Since 2026-12-02 the hero's strip continues the hero, with its
-        // grid, and How I test's colour rises into it.
-        wave: homePage.wave("hero"),
-        band: heroBand,
-        shape: () =>
-          background(homePage.section("How I test", { exact: true })),
-      },
       {
         wave: homePage.wave("ai"),
         band: () =>
@@ -198,53 +203,23 @@ test.describe("with a light OS theme", () => {
       await expect(wave).toHaveCSS("color", await shape());
     }
 
-    // The hero's grid (since 2026-12-02) runs on through its wave to the
-    // wave's edge: the band lays it from its bottom edge and the strip from
-    // its top, so a line falls where the two meet and the cells carry on.
-    // The other waves carry none.
-    // 4% since 2026-12-13: at the 7% it had, the accent line over the hero's
-    // headline read 4.34:1 where it crossed a line, under AA (grid.ts).
-    const grid =
-      "linear-gradient(rgba(30, 18, 24, 0.04) 1px, rgba(0, 0, 0, 0) 1px), linear-gradient(90deg, rgba(30, 18, 24, 0.04) 1px, rgba(0, 0, 0, 0) 1px)";
-    // Two layers, the rows' lines and the columns', each laid the same way.
-    // The page writes one position and one size, which CSS repeats for every
-    // layer. Chromium reported the value once per layer until the build that
-    // came with Playwright 1.65, and reports it as written since, so each
-    // layer's own value is what is compared, however the browser lists it.
-    // The hero's grid is on the hero's first child, the band.
-    const gridOf = (
-      element: import("@playwright/test").Locator,
-      onFirstChild: boolean,
-    ) =>
-      element.evaluate((node, firstChild) => {
-        const style = getComputedStyle(
-          firstChild ? node.firstElementChild! : node,
-        );
-        const perLayer = (list: string) => {
-          const values = list.split(/,\s*/);
-          return [0, 1].map((layer) => values[layer % values.length]);
-        };
-        return {
-          backgroundImage: style.backgroundImage,
-          backgroundPosition: perLayer(style.backgroundPosition),
-          backgroundSize: perLayer(style.backgroundSize),
-        };
-      }, onFirstChild);
-    const cells = ["96px 32px", "96px 32px"];
-    await expect
-      .poll(() => gridOf(homePage.hero.root, true))
-      .toEqual({
-        backgroundImage: grid,
-        backgroundPosition: ["0% 100%", "0% 100%"],
-        backgroundSize: cells,
-      });
-    await expect
-      .poll(() => gridOf(homePage.wave("hero"), false))
-      .toEqual({
-        backgroundImage: grid,
-        backgroundPosition: ["0% 0%", "0% 0%"],
-        backgroundSize: cells,
-      });
+    // The hero's own is the photograph's since 2026-12-15: it lies inside
+    // the band, so its strip carries no colour of its own and the picture
+    // runs on behind the swell, while How I test's colour rises into it as
+    // it always has. The strip is transparent in both themes, which is why
+    // it stands outside the loop above.
+    const heroWave = homePage.wave("photo");
+    const howITest = () =>
+      background(homePage.section("How I test", { exact: true }));
+    await expect(heroWave).toHaveCSS("background-color", TRANSPARENT);
+    const lightStory = await howITest();
+    await expect(heroWave).toHaveCSS("color", lightStory);
+
+    // No wave on the homepage carries a grid since 2026-12-15: the hero's
+    // faint table grid went with the light band it was laid on, and the
+    // strategy's pages, whose opening band still wears it, are where it
+    // runs on through a wave now (e2e/this-site.spec.ts).
+    await expect(heroWave).toHaveCSS("background-image", "none");
     await expect(homePage.wave("ai")).toHaveCSS("background-image", "none");
 
     await homePage.footer.themeSwitch.click();
@@ -259,6 +234,11 @@ test.describe("with a light OS theme", () => {
       await expect(wave).toHaveCSS("background-color", await band());
       await expect(wave).toHaveCSS("color", await shape());
     }
+    // The hero's strip stays colourless, and the colour rising into it
+    // follows the theme as every other wave's does.
+    await expect(heroWave).toHaveCSS("background-color", TRANSPARENT);
+    await expect.poll(howITest).not.toBe(lightStory);
+    await expect(heroWave).toHaveCSS("color", await howITest());
   });
 });
 
