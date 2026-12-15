@@ -314,7 +314,13 @@ test.describe("the header on a strategy page", () => {
     await (await thisSitePage.topBar.sectionLink("Experience")).click();
 
     await expect(page).toHaveURL(/\/#experience$/);
-    await expect(homePage.experience.root).toBeInViewport();
+    // The jump to the section runs in an effect, so it waits for the app to
+    // mount: 867ms on the live site, measured on this viewport, and longer on
+    // a runner with every worker busy, where the 5s default left the section
+    // at ratio 0 through all thirteen polls (2026-12-15). The page lands
+    // right - what is above the section settles before the jump, not after -
+    // so this wants patience, not a weaker assertion.
+    await expect(homePage.experience.root).toBeInViewport({ timeout: 15_000 });
   });
 
   test("keeps “Let’s talk” on the page, at its footer", async ({

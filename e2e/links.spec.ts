@@ -32,8 +32,16 @@ test("every external link leads to a page that answers @desktop", async ({
     );
   });
 
-  // The GitHub profile, the repository, the CI badge and workflow, the tests.
-  expect(hrefs.length).toBeGreaterThanOrEqual(4);
+  // Named, not counted. The floor here was four until 2026-12-13 - the GitHub
+  // profile, the repository, the CI badge and its workflow, the tests - which
+  // the Projects section and its case study carried; with those off the site
+  // the homepage holds the profile alone, so the Live workflow has failed
+  // every night since on a page that is exactly as it should be. A count also
+  // cannot catch the way this test goes quiet: collect nothing and the loop
+  // below fetches nothing and passes on nothing at all. A named set fails
+  // when a link goes and when one arrives unannounced, so each one is a line
+  // here, put there on purpose. LinkedIn is filtered out above.
+  expect([...hrefs].sort()).toEqual(["https://github.com/SzymonRojek"]);
 
   // Redirects are followed, so each status is the page's own answer.
   const answers: { href: string; status: number }[] = [];
