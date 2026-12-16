@@ -127,13 +127,18 @@ export const Scrim = styled.div`
       ${veil(0.12)} 78%,
       ${veil(0)} 100%
     ),
-    /* The header's words. */
+    /* The header's words. The strip holds its weight through the bar's own
+       height (144px) rather than fading from the window's top edge: the links
+       sit at the bar's foot, and "Experience" stood at 3.92:1 over a bright
+       patch of the window while every line above it passed, which is what measuring
+       each link rather than the first one alone showed. */
     linear-gradient(
         180deg,
-        ${veil(0.82)} 0,
-        ${veil(0.62)} 100px,
-        ${veil(0.3)} 160px,
-        ${veil(0)} 210px
+        ${veil(0.86)} 0,
+        ${veil(0.84)} 120px,
+        ${veil(0.6)} 165px,
+        ${veil(0.22)} 205px,
+        ${veil(0)} 245px
       ),
     /* The words' own pool. */
     radial-gradient(
