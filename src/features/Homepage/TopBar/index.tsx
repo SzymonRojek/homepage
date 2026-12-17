@@ -229,15 +229,19 @@ export const TopBar = ({
     }
   };
 
-  // What a click on a link does to the menus, by where the link leads.
-  const follow = (href: string) => (event: MouseEvent<HTMLAnchorElement>) => {
+  // What a click on a link does to the menus, by where the link leads. One
+  // handler for every link, which reads its own href from the element it is
+  // on, rather than a handler built per link: a factory called in the JSX
+  // runs during render, and react-hooks/refs fails lint on a ref read from
+  // there, since a ref read while rendering is one React cannot see.
+  const follow = (event: MouseEvent<HTMLAnchorElement>) => {
     // A click that opens the link somewhere else - a new tab, a new window
     // - leaves this page standing, so the menus are neither closed nor
     // held: the visitor is still here, and may well pick a second page.
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
       return;
     }
-    if (href.startsWith("#")) {
+    if (event.currentTarget.getAttribute("href")?.startsWith("#")) {
       closeMenus();
       return;
     }
@@ -253,7 +257,7 @@ export const TopBar = ({
     <li key={href}>
       <SitePanelLink
         href={href}
-        onClick={follow(href)}
+        onClick={follow}
         aria-current={href === currentPath ? "page" : undefined}
       >
         <SitePanelIcon aria-hidden="true">
@@ -296,7 +300,7 @@ export const TopBar = ({
              menu goes with it (the user, 2026-12-17); off the homepage it
              loads a page, and the menu is left standing as every page link
              leaves it. */
-          onClick={follow(brandHref)}
+          onClick={follow}
         >
           <Wordmark aria-hidden="true" focusable="false" />
         </Brand>
@@ -307,7 +311,7 @@ export const TopBar = ({
             <NavList>
               {navLinks.map(({ href, label, away }) => (
                 <NavItem key={href} $parted={away}>
-                  <NavLink href={onPage(href)} onClick={follow(onPage(href))}>
+                  <NavLink href={onPage(href)} onClick={follow}>
                     {label}
                   </NavLink>
                 </NavItem>
@@ -394,7 +398,7 @@ export const TopBar = ({
               </SiteItem>
             </NavList>
             <MenuFooter>
-              <ContactLink href="#contact" onClick={follow("#contact")}>
+              <ContactLink href="#contact" onClick={follow}>
                 Let’s talk
               </ContactLink>
             </MenuFooter>
