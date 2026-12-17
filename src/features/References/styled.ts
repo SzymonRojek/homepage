@@ -7,9 +7,9 @@ import { BigLineMark } from "../Homepage/Section";
 import { Lead as PageLead, Title as PageTitle } from "../Page/styled";
 
 // The references page opens on a photograph instead of the hero's band (the
-// user, 2026-12-15, after terraquest.co.uk): the picture fills the band, a
-// Plum Noir veil lies over it, heaviest where the words are, and the heading
-// stands on it in white with its last words in Wasabi. The band's faint
+// user, 2026-12-15, after terraquest.co.uk): the picture fills the band, an
+// even Plum Noir veil lies over the whole of it, and the heading stands on
+// it in white with its last words in Wasabi. The band's faint
 // table grid went with the change – a grid under a photograph is noise, and
 // the photograph is what the band now says.
 //
@@ -38,10 +38,13 @@ export const PhotoBand = styled.section`
      behind him is even and dark; the letter below them is a white sheet,
      and text over it would need a veil heavy enough to bury the picture –
      the slab this band had for an hour that day, which the user turned
-     down ("terraquest has a great solution"). What lets the words come
-     down is the picture, not the veil: the three filament bulbs behind the
+     down ("terraquest has a great solution"): that one was heavy across
+     the left half alone and had an edge where it stopped, where the
+     darkening is now even over the whole frame. What lets the words come
+     down is the picture, not the veil: the filament bulbs behind the
      glass, blown white in the frame and right at their height, are blurred
-     out in me-references.webp. */
+     out in me-references.webp – three in the frame this band opened on,
+     two in the one it holds now. */
   justify-content: center;
   min-height: clamp(620px, 44vw, 700px);
   padding-top: ${({ theme }) => 40 + theme.layout.topBar.desktop}px;
@@ -56,9 +59,9 @@ export const PhotoBand = styled.section`
     padding-top: ${({ theme }) => 40 + theme.layout.topBar.mobile}px;
   }
 
-  /* On a phone the words sit at the foot and the veil is heaviest there, so
-     the faces keep the top of the band: at that width the picture has room
-     for one or the other, not both. */
+  /* On a phone the words sit at the foot, so the faces keep the top of the
+     band: at that width the picture has room for one or the other, not
+     both. */
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
     justify-content: flex-end;
     min-height: 480px;
@@ -78,11 +81,14 @@ export const Shot = styled.img`
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* The frame is mirrored (the user, 2026-12-15: "let me be on the right"),
-     so the two of them read from the veil outwards – the letter and the
-     laptop under the words, his face in the clear half. The band is a
-     letterbox and the picture is 3:2, so a wide window crops it from the
-     top and bottom alone and this is the band it keeps. */
+  /* He sits on the right in the frame itself since the second one he gave
+     on 2026-12-17, so the two of them read from the veil outwards – the
+     letter and the laptop under the words, his face in the clear half –
+     and nothing is mirrored any more. The band is a letterbox and the
+     picture is 16:9, so a window from about 1100px up crops it from the
+     top and bottom alone; narrower than that the band is the taller shape
+     and the crop comes off the sides instead, which this position
+     centres. */
   object-position: 50% 10%;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
@@ -100,125 +106,71 @@ export const Shot = styled.img`
   }
 `;
 
-// The veil, as the reference page's: a Plum Noir gradient over the picture,
-// heavy where the heading is and clear where his face is, with a second one
-// across the top so the header's own words keep their contrast over the
-// window the mirrored frame puts behind them. Decoration, and drawn, never
-// an element with a colour of its own.
+// The veil: a light darkening of the whole picture with one wide fall across
+// it, from the side the words stand on, as the homepage's hero has (the
+// user, 2026-12-17: "lighter veil with one wide soft fall", after a flat
+// one cost 0.63 over every pixel of both frames). The fall is heavier here
+// than on the hero, because this picture holds a white A4 sheet exactly
+// where the words fall - an area at the full white, not a speck of it - and
+// it lets the right of the frame, where I am and where the words never go,
+// stay near the picture's own light. It has no edge anywhere: that is what
+// parted the fall from the pool of 2026-12-15, and the pool from the slab
+// before it.
+//
+// Three layers stand on the flat one. The fall is for the band's own words,
+// which from 992px are set in by heroIndent and reach at most 57% across,
+// measured. The other two are the header's, and neither is under the band's
+// words: the strip through the bar's height, since the links reach 95%
+// across, and the top-right corner, where the window behind him is blown to
+// white and no veil of any even weight carries white text over it.
+//
+// The veil is the whole of the words' contrast, so what it costs is
+// measured on the built page, glyph by glyph; see page-design.md.
 export const Scrim = styled.div`
   position: absolute;
   inset: 0;
   z-index: 1;
-  /* As the homepage's hero since 2026-12-15, at the user's word: the
-     darkening is a pool around the words, not a fall across the picture.
-     Two things here are not the words themselves and are kept all the
-     same, since each carries text: the shallow strip for the header, and
-     the top-right corner, where the window behind him is blown white and
-     the header's links stand on it. Everything else – his face, the
-     letter, the desk – is the photograph untouched. Measured glyph by
-     glyph on the built page; see page-design.md. */
+  background-color: ${veil(0.45)};
   background-repeat: no-repeat;
   background-image:
     /* The window behind the header's links. */
     radial-gradient(
       ellipse 58% 44% at 100% 0%,
-      ${veil(0.72)} 0%,
-      ${veil(0.5)} 48%,
-      ${veil(0.12)} 78%,
-      ${veil(0)} 100%
+      ${veil(0.3)} 0%,
+      ${veil(0.12)} 40%,
+      ${veil(0)} 70%
     ),
-    /* The header's words. The strip holds its weight through the bar's own
-       height (144px) rather than fading from the window's top edge: the links
-       sit at the bar's foot, and "Experience" stood at 3.92:1 over a bright
-       patch of the window while every line above it passed, which is what measuring
-       each link rather than the first one alone showed. */
+    /* The header's words, through the bar's own height. */
     linear-gradient(
         180deg,
-        ${veil(0.86)} 0,
-        ${veil(0.84)} 120px,
-        ${veil(0.6)} 165px,
-        ${veil(0.22)} 205px,
-        ${veil(0)} 245px
+        ${veil(0.52)} 0,
+        ${veil(0.48)} 120px,
+        ${veil(0)} 180px
       ),
-    /* The words' own pool. */
-    radial-gradient(
-        ellipse 44% 46% at 26% 50%,
-        ${veil(0.9)} 0%,
-        ${veil(0.86)} 28%,
-        ${veil(0.7)} 50%,
-        ${veil(0.42)} 68%,
-        ${veil(0.16)} 84%,
-        ${veil(0)} 100%
+    /* The one wide fall, holding its weight past the words' far edge and
+       clear before the frame's right third. */
+    linear-gradient(
+        90deg,
+        ${veil(0.4)} 0,
+        ${veil(0.4)} 50%,
+        ${veil(0.38)} 60%,
+        ${veil(0.28)} 78%,
+        ${veil(0.08)} 90%,
+        ${veil(0)} 97%
       );
 
-  /* Narrower than a desktop the picture is barely magnified and the letter
-     rises towards the words, so the pool widens and holds its weight a
-     little longer. */
-  @media (max-width: ${({ theme }) => theme.breakpoints.tabletHorizontalMax}px) {
-    background-image:
-      radial-gradient(
-        ellipse 58% 44% at 100% 0%,
-        ${veil(0.7)} 0%,
-        ${veil(0.42)} 48%,
-        ${veil(0.12)} 78%,
-        ${veil(0)} 100%
-      ),
-      linear-gradient(
-        180deg,
-        ${veil(0.66)} 0,
-        ${veil(0.38)} 84px,
-        ${veil(0.1)} 144px,
-        ${veil(0)} 190px
-      ),
-      radial-gradient(
-        ellipse 54% 50% at 28% 50%,
-        ${veil(0.92)} 0%,
-        ${veil(0.88)} 30%,
-        ${veil(0.72)} 52%,
-        ${veil(0.44)} 70%,
-        ${veil(0.16)} 86%,
-        ${veil(0)} 100%
-      );
-  }
-
-  /* On a tablet the words are one column over the picture. */
+  /* Below 992px all three go, as on the homepage's hero and for the same
+     word of his: from the width the hamburger appears at, the links are in
+     the menu and the menu button paints its own fill, so the only thing
+     left on the picture is the wordmark, and the band's words cross the
+     whole band, where the fall would have nowhere to be light. One flat
+     veil carries the lot: the wordmark keeps 5.14:1 white and 3.70:1
+     Wasabi at its worst (768px) against the 3:1 its 24px bold letters ask.
+     Measure it again if this frame changes: the margin here is a fifth of
+     the hero's. */
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
-    background-image:
-      linear-gradient(
-        180deg,
-        ${veil(0.64)} 0,
-        ${veil(0.34)} 80px,
-        ${veil(0)} 170px
-      ),
-      radial-gradient(
-        ellipse 80% 52% at 32% 54%,
-        ${veil(0.9)} 0%,
-        ${veil(0.86)} 34%,
-        ${veil(0.68)} 56%,
-        ${veil(0.36)} 74%,
-        ${veil(0.12)} 88%,
-        ${veil(0)} 100%
-      );
-  }
-
-  /* On a phone the words take the foot and the faces keep the top. */
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    background-image:
-      linear-gradient(
-        180deg,
-        ${veil(0.5)} 0,
-        ${veil(0.24)} 72px,
-        ${veil(0)} 150px
-      ),
-      linear-gradient(
-        180deg,
-        ${veil(0)} 0,
-        ${veil(0)} 24%,
-        ${veil(0.48)} 38%,
-        ${veil(0.88)} 52%,
-        ${veil(0.94)} 70%,
-        ${veil(0.95)} 100%
-      );
+    background-color: ${veil(0.63)};
+    background-image: none;
   }
 
   @media (forced-colors: active) {

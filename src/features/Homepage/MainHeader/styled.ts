@@ -14,12 +14,11 @@ import { headlineSize, inWindowWidth } from "./sizes";
 // me on the first screen, not two, so the portrait, its panel and the two
 // circles came off the homepage (Portrait/ stays in the repository).
 //
-// The veil is the whole of the words' contrast, so its shape is the
+// The veil is the whole of the words' contrast, so what it carries is the
 // accessibility check here, as on the references page: axe reports text
 // over a picture as "needs review" and never as a failure, and what is
-// under it is a photograph's colours, not a token's. The fade is one fall
-// from the left edge to his face, never a slab (the user turned a slab down
-// on the references band the same day).
+// under it is a photograph's colours, not a token's. Since 2026-12-17 it
+// is one even darkening of the whole frame, with no shape of its own.
 const veil =
   (alpha: number) =>
   ({ theme }: { theme: DefaultTheme }) =>
@@ -63,9 +62,9 @@ export const PhotoBand = styled.div`
     padding-top: ${({ theme }) => 40 + theme.layout.topBar.mobile}px;
   }
 
-  /* On a phone the words take the foot of the band and the veil is heaviest
-     there, so the top of it keeps the picture: at that width there is room
-     for the words or for the desk, not for both. */
+  /* On a phone the words take the foot of the band, where the desk and the
+     keyboard are the darkest part of the frame: at that width there is room
+     for the words or for the screens, not for both. */
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
     justify-content: flex-end;
     min-height: 560px;
@@ -74,7 +73,7 @@ export const PhotoBand = styled.div`
   }
 `;
 
-// The photograph, filling the band. It is 1280×700 and the band is taller
+// The photograph, filling the band. It is 1344×756 and the band is taller
 // in proportion at every width below a desktop, so the crop is chosen by
 // object-position: the two screens and me on a wide window, and me alone as
 // the band grows taller than it is wide.
@@ -107,109 +106,60 @@ export const Shot = styled.img`
   }
 `;
 
-// The veil: a Plum Noir fade over the picture, heaviest at the left edge
-// where the words are and clear by the time it reaches my face, with a
-// strip across the top so the header's own words keep their contrast over
-// the shelf behind them, and a pool in the bottom-left corner, where the
-// lamp behind the monitor throws a warm light. Decoration, and drawn, never
-// an element with a colour of its own.
+// The veil: a light darkening of the whole picture with one wide fall across
+// it, from the side the words stand on (the user, 2026-12-17: "przyciemnij
+// lekko zdjecia", and then "lighter veil with one wide soft fall" when a
+// flat one turned out to cost 0.63 everywhere). A flat veil has nowhere to
+// be heavier, so it has to beat the brightest thing the words cross over
+// the whole frame; a fall is heavy where they are and lets the rest of the
+// picture - here the right of the frame, where I am - stay near its own
+// light. It has no edge anywhere, which is what parted it from the pool of
+// 2026-12-15 (an ellipse under the words, which read as a blob laid on the
+// photograph) and from the slab before that.
+//
+// The fall lives where the words do: from 992px they stand in a column of
+// their own, set in by heroIndent, and reach at most 57% across the band at
+// any width, measured. Below 992px there is no indent, the words cross the
+// band (90% of it at 390px) and the wordmark is alone at the top, so the
+// veil is flat there and nothing lies over the bar, at his word.
+//
+// The veil is still the whole of the words' contrast, since what is under
+// them is a photograph's colours and not a token's: axe reports text over
+// a picture as "needs review" and never as a failure, so what this costs
+// is measured on the built page, glyph by glyph. See page-design.md.
 export const Scrim = styled.div`
   position: absolute;
   inset: 0;
   z-index: 1;
-  /* The darkening is a pool around the words, not a wash over the picture
-     (the user, 2026-12-15, of the first version, which fell across the
-     whole width and the whole top): an ellipse centred on the text, soft
-     in both axes, so the top and foot of the band and the right of the
-     frame – my face, the chair, the lamp's warm wall – are the photograph
-     itself, untouched. The only other layer is a shallow strip for the
-     header's own words, which stand on the picture while the bar is bare.
-     What the pool must carry is measured on the built page, glyph by
-     glyph; see page-design.md. */
+  background-color: ${veil(0.45)};
   background-repeat: no-repeat;
   background-image:
-    /* The header's words. */
+    /* The header's own words, through the bar's height: at the top the
+       links reach 95% across, so this one spans the width. */
     linear-gradient(
       180deg,
-      ${veil(0.62)} 0,
-      ${veil(0.36)} 88px,
-      ${veil(0.1)} 150px,
-      ${veil(0)} 200px
+      ${veil(0.34)} 0,
+      ${veil(0.3)} 120px,
+      ${veil(0)} 180px
     ),
-    /* The words' own pool. */
-    radial-gradient(
-        ellipse 46% 54% at 26% 51%,
-        ${veil(0.92)} 0%,
-        ${veil(0.88)} 28%,
-        ${veil(0.78)} 50%,
-        ${veil(0.5)} 68%,
-        ${veil(0.2)} 84%,
-        ${veil(0)} 100%
+    /* The one wide fall, holding its weight past the words' far edge and
+       clear before the frame's right third. */
+    linear-gradient(
+        90deg,
+        ${veil(0.38)} 0,
+        ${veil(0.38)} 50%,
+        ${veil(0.36)} 60%,
+        ${veil(0.26)} 78%,
+        ${veil(0.08)} 90%,
+        ${veil(0)} 97%
       );
 
-  /* Narrower than a desktop the words reach further across the band, so the
-     pool widens with them; it still ends well before the right edge. */
-  @media (max-width: ${({ theme }) => theme.breakpoints.tabletHorizontalMax}px) {
-    background-image:
-      linear-gradient(
-        180deg,
-        ${veil(0.62)} 0,
-        ${veil(0.36)} 84px,
-        ${veil(0.1)} 144px,
-        ${veil(0)} 190px
-      ),
-      radial-gradient(
-        ellipse 52% 55% at 28% 51%,
-        ${veil(0.92)} 0%,
-        ${veil(0.88)} 30%,
-        ${veil(0.78)} 52%,
-        ${veil(0.5)} 70%,
-        ${veil(0.2)} 86%,
-        ${veil(0)} 100%
-      );
-  }
-
-  /* On a tablet the band is one column of words over the picture: the pool
-     is as wide as the band and sits a little below its middle, where the
-     words are, and the face keeps the top. */
+  /* Below 992px the words cross the band and the wordmark stands alone at
+     the top, so the fall has nowhere to be light and nothing lies over the
+     bar: one flat veil, as the whole picture had until this one. */
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
-    background-image:
-      linear-gradient(
-        180deg,
-        ${veil(0.6)} 0,
-        ${veil(0.32)} 80px,
-        ${veil(0)} 170px
-      ),
-      radial-gradient(
-        ellipse 78% 52% at 34% 56%,
-        ${veil(0.9)} 0%,
-        ${veil(0.86)} 34%,
-        ${veil(0.68)} 56%,
-        ${veil(0.36)} 74%,
-        ${veil(0.12)} 88%,
-        ${veil(0)} 100%
-      );
-  }
-
-  /* On a phone the words take the foot, so the pool does too: my face keeps
-     the top of the band, which is the whole of the picture there. */
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    background-image:
-      linear-gradient(
-        180deg,
-        ${veil(0.52)} 0,
-        ${veil(0.26)} 72px,
-        ${veil(0)} 150px
-      ),
-      linear-gradient(
-        180deg,
-        ${veil(0)} 0,
-        ${veil(0)} 26%,
-        ${veil(0.46)} 40%,
-        ${veil(0.86)} 54%,
-        ${veil(0.94)} 72%,
-        ${veil(0.95)} 100%
-      );
+    background-color: ${veil(0.63)};
+    background-image: none;
   }
 
   @media (forced-colors: active) {

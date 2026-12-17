@@ -12,6 +12,13 @@ import {
 
 const address = "sz.rojek@proton.me";
 
+// The veil over the hero's photograph, in the footer's plum: light where
+// the fall carries the words (from 992px), flat where they cross the whole
+// band (below it). Both numbers come from the measurement on the built
+// page, not from the eye; see .claude/rules/page-design.md.
+const VEIL_LIGHT = "rgba(48, 35, 43, 0.45)";
+const VEIL_FLAT = "rgba(48, 35, 43, 0.63)";
+
 test.describe("Header and footer", () => {
   test.beforeEach(async ({ homePage }) => {
     await homePage.goto();
@@ -192,7 +199,12 @@ test.describe("Header and footer", () => {
     // drawn on a bare page while it loads.
     await expect(homePage.hero.band).toHaveCSS("background-image", "none");
     await expect(homePage.hero.band).toHaveCSS("background-color", FOOTER);
-    await expect(homePage.hero.scrim).not.toHaveCSS("background-image", "none");
+    // The veil is over the picture, in the same plum. What holds at every
+    // width is that it is there and is that colour; how heavy it is, and
+    // what lies on it, change with the width and are the test below.
+    await expect
+      .poll(() => homePage.hero.veilWeight())
+      .toMatch(/^rgba\(48, 35, 43, 0\.\d+\)$/);
     // The band ends in the wave it always ended in, but from inside the
     // band now, so the picture runs on behind the swell: its strip carries
     // no colour of its own.
@@ -212,6 +224,36 @@ test.describe("Header and footer", () => {
     ).toHaveCount(0);
     await expect(page.getByRole("slider")).toHaveCount(0);
     await expect(page.getByText(/100% tester|who also codes/)).toHaveCount(0);
+  });
+
+  // The veil is light with one wide fall across it from 992px, and flat
+  // below that (the user, 2026-12-17: "lighter veil with one wide soft
+  // fall", after a flat one cost 0.63 over every pixel of the frame). The
+  // fall lives where the words do: from 992px they are set in and reach at
+  // most 57% across the band, so the rest of the picture can stay near its
+  // own light; below it they cross the whole band, and the wordmark is
+  // alone over the bar, where he asked for no cover once the hamburger is
+  // there. The weights are measured on the built page glyph by glyph, so
+  // what this holds is that they are the measured ones and that the fall
+  // and the strip arrive and go at the width they should.
+  test("lights the photograph with one wide fall, and lies flat below 992px @desktop", async ({
+    page,
+    homePage,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    await expect.poll(() => homePage.hero.veilWeight()).toBe(VEIL_LIGHT);
+    // Two layers on it: the fall from the left, and the strip through the
+    // bar's own height, since the header's links reach 95% across the band
+    // where its own words never pass half way.
+    await expect
+      .poll(() => homePage.hero.veilLayers())
+      .toMatch(/^linear-gradient\(.+\), linear-gradient\(.+\)$/);
+
+    await page.setViewportSize({ width: 768, height: 900 });
+
+    await expect.poll(() => homePage.hero.veilWeight()).toBe(VEIL_FLAT);
+    await expect.poll(() => homePage.hero.veilLayers()).toBe("none");
   });
 
   // A box of the right size can still show nothing: the file has to arrive

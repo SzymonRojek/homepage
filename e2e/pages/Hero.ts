@@ -50,4 +50,20 @@ export class Hero {
       (header) => getComputedStyle(header.firstElementChild!).backgroundColor,
     );
   }
+
+  // How heavy the veil over the photograph is: its own colour, with the
+  // weight the width asks for in the alpha.
+  veilWeight() {
+    return this.scrim.evaluate(
+      (veil) => getComputedStyle(veil).backgroundColor,
+    );
+  }
+
+  // What lies on the flat veil: the fall across the band and the strip
+  // through the bar's height, or "none" where the veil is flat.
+  veilLayers() {
+    return this.scrim.evaluate(
+      (veil) => getComputedStyle(veil).backgroundImage,
+    );
+  }
 }
