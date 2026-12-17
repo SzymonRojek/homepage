@@ -22,7 +22,9 @@ export const Layout = styled.div`
 `;
 
 // The five pages, the open one marked. It stays in sight beside a long page
-// on wide screens, below where the header returns on the way up.
+// on wide screens, a little under the window's top edge: the header is
+// static at the top of the page since 2026-12-16 and has scrolled away by
+// the time this one sticks, so it no longer leaves room for it.
 //
 // Desktops alone since 2026-12-13, at the user's word: up to 991px it stood
 // over the page's own text, a second list of the same five links the phone
@@ -32,7 +34,7 @@ export const Layout = styled.div`
 // here depends on a width the build cannot know.
 export const StepNav = styled.nav`
   position: sticky;
-  top: ${({ theme }) => theme.layout.topBar.desktop + 24}px;
+  top: 24px;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
     display: none;

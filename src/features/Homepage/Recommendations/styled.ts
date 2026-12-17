@@ -1,5 +1,6 @@
 import styled, { css, keyframes } from "styled-components";
 import { cornerCircle } from "../Section";
+import { columns } from "./layout";
 import ChevronDown from "./chevron.svg?react";
 
 // A card's full text fades in and rises a few pixels as it opens, so it
@@ -28,39 +29,48 @@ const arrives = css`
   }
 `;
 
-// The nine, in rows of three, one column up to tabletVerticalMax: the
-// three that lead, then the other six, each part newest first. Closed,
-// the cards of a row are as tall as each other, their buttons level at the
-// bottom. Open, a card grows downwards and the others in its row keep their
-// own height rather than stretching into empty cards: rows are found by
-// place (1, 4, 7 start them). Without :has() the others stretch, and
-// nothing breaks. It opens the page's body, which brings no padding of its
-// own above it (Body $flush), so the section's own opening stands over it.
+// The nine, in rows of three from 1200px, **two to a row on tablets and
+// one on phones since 2026-12-16** (the user: two cards on tablets, three
+// in a row on larger screens): the three that lead, then the other six,
+// each part newest first. The cards of a row are as tall as each other,
+// their buttons level at the bottom, and they stay that way whichever one
+// is open. Three cards share the content column from 1200px, where each
+// has about 352px, and 371px once the column reaches its full 1160px; at
+// 992px, where the row of three used to start, each would have had 293px,
+// too narrow for a byline of two lines and a quote, which is why the pair
+// reaches up to tabletHorizontalMax rather than stopping at 991px, as
+// Skills' columns do.
+//
+// **Six columns, not three, since 2026-12-16** (the user): a row holds
+// three cards at two columns each, two cards at three, or one card across
+// all six, so an open card can take a whole row and the two that shared
+// that row can share one of their own, with no fraction of a column
+// anywhere. Each card's place is worked out in `layout.ts`; the grid
+// itself only says how wide a column is. The rules that kept a card
+// from stretching into the space beside an open one went with it: nothing
+// stands beside an open card now.
+//
+// It opens the page's body, which brings no padding of its own above it
+// (Body $flush), so the section's own opening stands over it.
 export const List = styled.ul`
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(${columns}, minmax(0, 1fr));
   align-items: stretch;
   gap: 24px;
   margin: 0;
   padding: 0;
   list-style: none;
 
-  & > li:nth-child(3n + 1):has(+ li[data-open]),
-  & > li:nth-child(3n + 1):has(+ li + li[data-open]),
-  & > li[data-open] + li:nth-child(3n + 2),
-  & > li:nth-child(3n + 2):has(+ li[data-open]),
-  & > li[data-open] + li:nth-child(3n + 3),
-  & > li[data-open] + li + li:nth-child(3n + 3) {
-    align-self: start;
-  }
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
-    /* One column, at most 640px wide (a card across a tablet's whole
-       width left a short quote alone in a sea of white), centred where
-       there is room beside it (the user, 2026-11-30). A phone is narrower
-       than 640px, so there it fills the width. */
+    /* One column, at most 640px wide (a card across the whole width left a
+       short quote alone in a sea of white), centred where there is room
+       beside it (the user, 2026-11-30). A phone is narrower than 640px, so
+       there it fills the width; the cap holds a landscape phone, the one
+       width left where a card stands on its own. It ran to
+       tabletVerticalMax until 2026-12-16, while tablets had one card a
+       row. */
     max-width: 640px;
     margin-inline: auto;
   }
@@ -85,9 +95,21 @@ export const List = styled.ul`
 // quiet): a
 // pale olive on white, a whisper of Wasabi on the dark card. Decoration
 // only; the source line over it keeps AA (7.8:1, 6.0:1).
-export const Item = styled.li`
+export const Item = styled.li<{
+  $order: number;
+  $pairOrder: number;
+  $span: number;
+}>`
   display: flex;
   flex-direction: column;
+  /* Its place in the grid, worked out in layout.ts: how many of the six
+     columns it takes (two in a row of three, three in a row of two, all
+     six when it is the open card), and where it stands, which changes only
+     inside the open card's own row — it leads that row, or ends it in the
+     last row. Both are for rows of three, so from 1200px: the two widths
+     below it set their own spans and keep the list's own order. */
+  grid-column: span ${({ $span }) => $span};
+  order: ${({ $order }) => $order};
   padding: 32px;
   cursor: pointer;
   background-color: ${({ theme }) => theme.colors.quoteCard};
@@ -119,7 +141,33 @@ export const Item = styled.li`
     background-image: none;
   }
 
+  /* Two to a row on tablets (the user, 2026-12-16): three of the six
+     columns each, and the pair's own order from layout.ts, where the open
+     card leads and the card it shared the row with drops under it. */
+  @media (max-width: ${({ theme }) =>
+      theme.breakpoints.tabletHorizontalMax}px) {
+    grid-column: span ${columns / 2};
+    order: ${({ $pairOrder }) => $pairOrder};
+
+    /* The open card takes the whole row, so nothing stands beside it and
+       is stretched to its height (the cards of a row are as tall as the
+       tallest). It leads its pair, by $pairOrder above, and the card it
+       shared the row with drops under it and shares the next row with the
+       one that followed it, so no row is left part empty. */
+    &[data-open] {
+      grid-column: span ${columns};
+    }
+  }
+
+  /* **One card under another on a phone** (the user, 2026-12-16), every
+     card as wide as the page's column, in the order the page is written
+     in: a pair's swap would put an open card above the one it was written
+     after. The open card's own rule is undone here too, and must be: the
+     span of six columns it takes in a row would make five implicit columns
+     of this one-column grid, which left the cards beside one another as
+     soon as one was opened. */
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    order: 0;
     padding: 24px 20px;
     background-image: ${({ theme }) =>
       cornerCircle(
@@ -128,6 +176,13 @@ export const Item = styled.li`
         "calc(100% - 18px)",
         "calc(100% - 6px)",
       )};
+
+    /* Both selectors, so the open card's span is undone with the same
+       weight as the rule that set it. */
+    &,
+    &[data-open] {
+      grid-column: auto;
+    }
   }
 `;
 
@@ -148,23 +203,54 @@ export const Quote = styled.figure`
   }
 
   /* About seventy characters a line at the most, for comfortable reading
-     where one card fills the column (tablets). */
+     where a card is wide: an open one, and a phone's full-width card.
+     **The whole text is the
+     size of the pull-quote it replaces** (the user, 2026-12-16: the words
+     were smaller once a card was opened — 16px under the pull-quote's
+     18px); the line-height stays the looser one, for a text of several
+     paragraphs. */
   blockquote p {
     max-width: 70ch;
     margin: 0;
-    font-size: 16px;
+    font-size: 18px;
     line-height: 1.7;
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    blockquote p {
+      font-size: 17px;
+    }
   }
 
   blockquote p + p {
     margin-top: 0.75em;
   }
 
+  /* **Open, across the whole row** (the user, 2026-12-16): who wrote it
+     stands first and the words begin under the name and the job, right
+     across the card — one continuous text with its paragraphs, no columns
+     and nothing beside it. The byline floated to the left for an hour that
+     day, with the words running round it, and he had it set back above
+     them: a reference is read from its writer down.
+
+     **The words take the card's whole width**: the 70 characters a line a
+     closed card reads at are lifted here, so nothing is left clear on the
+     right of a card as wide as the page. */
+  ${Item}[data-open] & {
+    margin-bottom: 24px;
+  }
+
+  ${Item}[data-open] & blockquote p {
+    max-width: none;
+  }
+
   /* Where a pointer can hover, as the card's own relief: a touch would
      leave the words large. The whole card opens, so the whole card
-     answers. */
+     answers. The open card is left at rest: its text is already there, and
+     a block of nine paragraphs growing under the pointer reads as a
+     wobble, not an answer. */
   @media (hover: hover) {
-    ${Item}:hover & {
+    ${Item}:hover:not([data-open]) & {
       transform: scale(1.02);
     }
   }
@@ -178,6 +264,15 @@ export const Quote = styled.figure`
       transform: none;
     }
   }
+
+  /* Narrow enough that the closed card's spacing serves the open one too:
+     an open card is the width of the page's own column here, not of three
+     cards. */
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
+    ${Item}[data-open] & {
+      margin-bottom: 16px;
+    }
+  }
 `;
 
 // The byline: the name with the month on its right, then the role; space,
@@ -188,6 +283,14 @@ export const Caption = styled.figcaption`
   font-size: 14px;
   line-height: 1.5;
   color: ${({ theme }) => theme.colors.muted};
+
+  /* The byline keeps its place over the words on an open card too, with a
+     little more air under it, since what follows is a long text and not one
+     sentence (the user, 2026-12-16: the text begins under the name and the
+     job). */
+  ${Item}[data-open] & {
+    margin-bottom: 20px;
+  }
 `;
 
 // The name on the left, the month on the right of the same line (the
@@ -200,12 +303,63 @@ export const NameRow = styled.span`
   gap: 12px;
   margin-bottom: 2px;
 
+  /* The name is the colour the "Let’s talk" button is filled with (the
+     user, 2026-12-16): quoteCardLink, the page's own accent, the olive in
+     the light theme and Wasabi in the dark one, as "Read more" at the
+     card's foot is, and a step darker or lighter under the pointer
+     (quoteCardLinkHover). It was Wasabi in both themes for a few minutes
+     that day, which is 1.30:1 on the light card and cannot be read there,
+     and the headings' ink before that. It is not a link — the whole card
+     is the control — so it carries no underline. */
+  /* **The name grows with the screen since 2026-12-16** (the user: the
+     letters were too small), and it is the largest thing on the card now,
+     over the 18px of the quote: who wrote a reference is what a recruiter
+     looks for first, which is why the byline leads the card at all. 24px
+     where three cards share the row, 22px where two do, 20px on a phone,
+     where the card is the width of the page's column. It was 18px, the
+     quote's own size, from 2026-11-30.
+
+     One name in nine, "Karthikeyan Palanivel", is too long for the narrow
+     cards at these sizes (about 281px of a 243px line at 24px, by the
+     font's own advance widths) and wraps onto a second line, the month
+     holding its place on the first: a card's byline is a line taller
+     there, so its quote starts a line lower, while the cards of the row
+     stay as tall as each other and their buttons level. Drop the sizes a
+     step if that card is to read like the rest. */
   strong {
     font-family: ${({ theme }) => theme.fontDisplay};
-    font-size: 18px;
+    font-size: 24px;
     font-weight: 600;
     line-height: 1.4;
-    color: ${({ theme }) => theme.colors.textPrimary};
+    color: ${({ theme }) => theme.colors.quoteCardLink};
+    transition: color 0.2s;
+  }
+
+  /* Two cards to a row, and one on a phone: the line is shorter, so the
+     name steps down with it. */
+  @media (max-width: ${({ theme }) =>
+      theme.breakpoints.tabletHorizontalMax}px) {
+    strong {
+      font-size: 22px;
+    }
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    strong {
+      font-size: 20px;
+    }
+  }
+
+  @media (hover: hover) {
+    ${Item}:hover & strong {
+      color: ${({ theme }) => theme.colors.quoteCardLinkHover};
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    strong {
+      transition: none;
+    }
   }
 
   time {
@@ -236,6 +390,10 @@ export const PullQuote = styled.p<{ $shown: boolean }>`
   }
 `;
 
+// The whole text as one read, paragraph after paragraph, however wide the
+// card is (the user, 2026-12-16): it is never set in columns, which would
+// send the eye back up the card half way through someone's words. Its
+// measure is the 70 characters a line the figure sets on every paragraph.
 export const FullText = styled.div<{ $shown: boolean }>`
   display: ${({ $shown }) => ($shown ? "block" : "none")};
   ${arrives}
@@ -273,7 +431,7 @@ export const Toggle = styled.button`
   font-family: inherit;
   font-size: 16px;
   font-weight: 600;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => theme.colors.quoteCardLink};
   text-decoration: underline;
   text-decoration-color: transparent;
   text-underline-offset: 4px;
@@ -287,8 +445,8 @@ export const Toggle = styled.button`
   @media (hover: hover) {
     ${Item}:hover &,
     &:hover {
-      color: ${({ theme }) => theme.colors.primaryHover};
-      text-decoration-color: ${({ theme }) => theme.colors.primaryHover};
+      color: ${({ theme }) => theme.colors.quoteCardLinkHover};
+      text-decoration-color: ${({ theme }) => theme.colors.quoteCardLinkHover};
     }
   }
 

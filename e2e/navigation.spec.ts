@@ -3,13 +3,19 @@ import {
   WHITE,
   TRANSPARENT,
   PLUM_NOIR,
-  INK_MUTED,
+  NIGHT,
   OLIVE,
   WASABI,
   NIGHT_CARD,
-  NIGHT_AI,
   NIGHT_TEXT,
 } from "./data/colours";
+
+// The accent a step lighter, which the menu button takes under the pointer
+// (brand.accentHover, #E6EE6A), and the see-through white the bar's hairline
+// is where it stands on a photograph (brand.quietBorder): this spec is the
+// only one that reads either.
+const WASABI_LIGHT = "rgb(230, 238, 106)";
+const QUIET_WHITE = "rgba(255, 255, 255, 0.2)";
 
 test.describe("Navigation", () => {
   test.beforeEach(async ({ homePage }) => {
@@ -19,7 +25,10 @@ test.describe("Navigation", () => {
   // "References" and "Test strategy" are not here: since 2026-12-13 they
   // stand in the bar's second group and lead off the homepage, to pages of
   // their own, rather than to a section of it (the tests further down).
-  test("the top bar links to each section @smoke", async ({ homePage }) => {
+  test("the top bar links to each section @smoke", async ({
+    page,
+    homePage,
+  }) => {
     for (const [link, section] of [
       ["Experience", "Experience"],
       ["Skills", "Skills & learning"],
@@ -28,24 +37,49 @@ test.describe("Navigation", () => {
     ]) {
       await test.step(link, async () => {
         await (await homePage.topBar.sectionLink(link)).click();
-        // The section itself is checked: it starts just under the top bar,
-        // which stays in sight after a link. The section's heading lands
-        // 16px under the bar (scroll-padding-top, and a pixel for the
-        // heading's own margin), and the space the section opens with lies
-        // above the heading, so the section's top edge is never further
-        // under the bar than that, however tall the bar is (144px from
-        // 992px, 80px up to it).
+        // A link scrolls to the section's own heading, and that is what is
+        // measured: the section's box is not, since a band's padding is
+        // deeper than the heading's scroll margin and its edge then begins
+        // above the window (-23px on a desktop, -7px on a phone, measured
+        // on 2026-12-16 when this test asked for 0 and the page was right).
+        // Until that day a section landed under the bar, which followed the
+        // window and was in sight after a link; the bar stays at the top of
+        // the page now and covers nothing, so html's scroll-padding-top is
+        // 16px and no longer the bar's height.
         const region = homePage.section(section);
+        const heading = homePage.sectionHeading(section);
+        // Where the heading stops: the browser lines its scroll box up with
+        // the scroll port's own padding, so its top lands 16px
+        // (scroll-padding-top) plus its scroll-margin-top, the section's
+        // opening, under the window's edge. A pixel either way for
+        // subpixel layout.
+        const landing = async () => {
+          const box = (await heading.boundingBox())!;
+          const margin = await heading.evaluate((element) =>
+            parseFloat(getComputedStyle(element).scrollMarginTop),
+          );
+          return Math.round(box.y - margin);
+        };
+
         await expect(region).toBeInViewport();
-        await expect
-          .poll(async () => Math.round((await region.boundingBox())!.y))
-          .toBeGreaterThanOrEqual(0);
+        // Wait until the smooth scroll has stopped before measuring. A poll
+        // on the landing itself would be satisfied by a value the heading
+        // only passes through on its way: with html's scroll-padding-top
+        // set to 0 to test this test (2026-12-17), six of the eight steps
+        // still passed, because 16px is a place every arriving heading
+        // crosses.
         await expect
           .poll(async () => {
-            const top = (await region.boundingBox())!.y;
-            return Math.round(top - (await homePage.topBar.bottom()));
+            const first = await homePage.scrollY();
+            // eslint-disable-next-line playwright/no-wait-for-timeout -- measures scrollY over a window, to prove the scroll has stopped
+            await page.waitForTimeout(200);
+            return (await homePage.scrollY()) - first;
           })
-          .toBeLessThanOrEqual(18);
+          .toBe(0);
+
+        const stopped = await landing();
+        expect(stopped, `${link} lands`).toBeGreaterThanOrEqual(15);
+        expect(stopped, `${link} lands`).toBeLessThanOrEqual(17);
       });
     }
   });
@@ -111,171 +145,167 @@ test.describe("Navigation", () => {
     );
   });
 
-  test("the top bar shows nothing of itself at the top of the page, takes its fill and goes with scrolling down, and returns raised on scroll up", async ({
-    page,
+  // The user, 2026-12-16: the navigation is always at the very top of the
+  // page, whatever the screen, and moving the scroll is not to make it
+  // appear. So the strip is part of the page and the page scrolls past it:
+  // nothing of it follows the window, nothing fills it on the way down and
+  // nothing brings it back on the way up. Until that day it slid out of
+  // sight from the first step, took its fill as it went, and came back
+  // raised after 16px of scrolling up.
+  test("the top bar stands at the very top of the page, and the page scrolls past it", async ({
     homePage,
+    page,
   }) => {
     const bar = homePage.topBar.strip;
-    // From 992px the strip is 144px tall and has no fill at the top of the
-    // page; raised, it is white (#FFFFFF), a little see-through.
-    const wide = {
-      height: 144,
-      atTop: TRANSPARENT,
-      raised: "rgba(255, 255, 255, 0.94)",
-    };
-    // Up to 991px it is one row of 80px, with no fill at the top either, so
-    // the hero's grid runs on behind it (the user, 2026-12-02; it was
-    // filled from the start until then), and solid white once filled.
-    const narrow = {
-      height: 80,
-      atTop: TRANSPARENT,
-      raised: WHITE,
-    };
-    // eslint-disable-next-line playwright/no-conditional-in-test -- the strip differs by project: one row of 80px, solid once filled, up to tabletVerticalMax (991px), 144px and a little see-through once filled above it
-    const strip = page.viewportSize()!.width <= 991 ? narrow : wide;
+    // eslint-disable-next-line playwright/no-conditional-in-test -- the strip differs by project: one row of 80px up to tabletVerticalMax (991px), 144px above it
+    const height = page.viewportSize()!.width <= 991 ? 80 : 144;
+    // Where the strip's top edge stands in the window, measured against how
+    // far the page itself has been scrolled: a strip in the flow moves with
+    // the page step for step, so the two always cancel out. One stuck to
+    // the window would hold the edge at 0 however far the page went, and
+    // one that slid away would take it further up than the page did.
+    const travel = async () =>
+      Math.round((await bar.boundingBox())!.y + (await homePage.scrollY()));
 
-    await test.step("at the top: across the window, over the hero, with no shadow", async () => {
+    await test.step("at the top: across the window, over the hero, bare", async () => {
       const content = await homePage.contentWidth();
       await expect
         .poll(async () => {
-          const { x, y, width, height } = (await bar.boundingBox())!;
-          return [x, y, width, height].map(Math.round);
+          const box = (await bar.boundingBox())!;
+          return [box.x, box.y, box.width, box.height].map(Math.round);
         })
-        .toEqual([0, 0, content, strip.height]);
+        .toEqual([0, 0, content, height]);
       expect((await homePage.hero.root.boundingBox())?.y).toBe(0);
-      await expect(bar).toHaveCSS("background-color", strip.atTop);
+      await expect(bar).toHaveCSS("background-color", TRANSPARENT);
+      await expect(bar).toHaveCSS("box-shadow", "none");
+      // In the flow, never stuck to the window.
+      await expect(bar).toHaveCSS("position", "relative");
+    });
+
+    await test.step("scrolling down, still over the hero: it goes up with the page, and stays bare", async () => {
+      await homePage.scrollInSteps(200);
+      await expect.poll(travel).toBe(0);
+      await expect(bar).not.toBeInViewport();
+      await expect(bar).toHaveCSS("background-color", TRANSPARENT);
       await expect(bar).toHaveCSS("box-shadow", "none");
     });
 
-    await test.step("scrolling down, still over the hero: all of it out of sight, filled as it goes", async () => {
-      await homePage.scrollInSteps(200);
-      await expect(bar).not.toBeInViewport();
-      // Nothing of the strip is left in the window.
-      await expect.poll(() => homePage.topBar.bottom()).toBeLessThanOrEqual(0);
-      // It has no fill only where it started: it took its fill with the
-      // first step down, so it never crossed the hero's text bare.
-      await expect(bar).toHaveCSS("background-color", strip.raised);
-    });
-
-    await test.step("further down: still out of sight", async () => {
+    await test.step("further down: still only as far up as the page has gone", async () => {
       await homePage.scrollInSteps(1500);
+      await expect.poll(travel).toBe(0);
       await expect(bar).not.toBeInViewport();
-      await expect.poll(() => homePage.topBar.bottom()).toBeLessThanOrEqual(0);
+      await expect(bar).toHaveCSS("background-color", TRANSPARENT);
     });
 
-    await test.step("a slight move up: still out of sight", async () => {
-      await homePage.scrollInSteps(-10);
-      // Longer than the bar's slide, so it would have come back by now.
-      // eslint-disable-next-line playwright/no-wait-for-timeout -- a dwell longer than the bar's 0.3s slide: the assertion is that it has not come back
-      await page.waitForTimeout(500);
-      await expect(bar).not.toBeInViewport();
-      expect(await homePage.topBar.bottom()).toBeLessThanOrEqual(0);
-    });
-
-    await test.step("scrolling up: back, raised", async () => {
+    await test.step("scrolling back up: nothing of it returns before the page does", async () => {
       await homePage.scrollInSteps(-300);
+      await expect.poll(travel).toBe(0);
+      await expect(bar).not.toBeInViewport();
+      await expect(bar).toHaveCSS("background-color", TRANSPARENT);
+    });
+
+    await test.step("a little short of the top: still bare, its foot just under the window's edge", async () => {
+      await homePage.jumpToY(30);
+
+      await expect.poll(travel).toBe(0);
       await expect(bar).toBeInViewport();
+      await expect(bar).toHaveCSS("background-color", TRANSPARENT);
+      await expect(bar).toHaveCSS("box-shadow", "none");
+    });
+
+    await test.step("back where it started: exactly where it was", async () => {
+      await homePage.jumpToY(0);
+
       await expect
         .poll(async () => Math.round((await bar.boundingBox())!.y))
         .toBe(0);
-      await expect(bar).toHaveCSS("background-color", strip.raised);
-      await expect(bar).not.toHaveCSS("box-shadow", "none");
-    });
-
-    await test.step("a little short of the top: still filled, over the hero's first lines", async () => {
-      await homePage.jumpToY(30);
-
-      await expect(bar).toBeInViewport();
-      await expect(bar).toHaveCSS("background-color", strip.raised);
-      await expect(bar).not.toHaveCSS("box-shadow", "none");
-    });
-
-    await test.step("back where it started: the shadow and the fill go", async () => {
-      await homePage.jumpToY(0);
-
-      await expect(bar).toHaveCSS("background-color", strip.atTop);
+      await expect(bar).toHaveCSS("background-color", TRANSPARENT);
       await expect(bar).toHaveCSS("box-shadow", "none");
     });
   });
 
-  test("the top bar stays in sight after each section link, for the next one @desktop", async ({
+  // The behaviour this replaced, until 2026-12-16: a link's smooth scroll
+  // reads as scrolling down, which used to hide the bar, so it was held in
+  // sight for the next link. Nothing holds it now – it simply stays where
+  // the page left it.
+  test("a link to a section leaves the top bar above the window, and scrolling up does not fetch it back @desktop", async ({
     page,
     homePage,
   }) => {
     const bar = homePage.topBar.strip;
 
-    // The links scroll smoothly, in steps that would otherwise read as
-    // scrolling down and hide the bar.
-    for (const [name, hash] of [
-      ["How I test", "how-i-test"],
-      ["Experience", "experience"],
-      ["Skills", "skills"],
-    ]) {
-      await homePage.topBar.link(name).click();
-      await expect(page).toHaveURL(new RegExp(`#${hash}$`));
-      // eslint-disable-next-line playwright/no-wait-for-timeout -- waits for the link's smooth scroll to settle; replace with a poll on scrollY (audit step 5)
-      await page.waitForTimeout(800);
-      await expect(bar).toBeInViewport();
-    }
-    // Once the link's scroll has settled, an ordinary scroll down still
-    // hides it.
-    await expect
-      .poll(async () => {
-        const before = await homePage.scrollY();
-        // eslint-disable-next-line playwright/no-wait-for-timeout -- measures scrollY over a window, to prove the scroll has stopped
-        await page.waitForTimeout(500);
-        return (await homePage.scrollY()) - before;
-      })
-      .toBe(0);
+    await homePage.topBar.link("Skills").click();
+    await expect(page).toHaveURL(/#skills$/);
+    await expect.poll(() => homePage.topBar.bottom()).toBeLessThanOrEqual(0);
+
+    // A deliberate move back up, further than the 16px that used to bring
+    // it back: the bar comes no closer than the page itself does.
     for (let step = 0; step < 6; step++) {
-      await page.mouse.wheel(0, 100);
+      await page.mouse.wheel(0, -100);
       // eslint-disable-next-line playwright/no-wait-for-timeout -- paces the wheel steps, as a real wheel sends them
       await page.waitForTimeout(40);
     }
     await expect(bar).not.toBeInViewport();
-    await expect.poll(() => homePage.topBar.bottom()).toBeLessThanOrEqual(0);
+    await expect
+      .poll(async () =>
+        Math.round((await bar.boundingBox())!.y + (await homePage.scrollY())),
+      )
+      .toBe(0);
   });
 
-  test("after a jump down the page the top bar is solid at once, never mid-fade @desktop", async ({
+  // Two tests stood here until 2026-12-16, both about the fill: that a jump
+  // down the page filled the strip at once rather than mid-fade, and that
+  // coming back over the hero it faded. The strip has no fill to arrive now,
+  // so what is checked is that nothing of it changes while the page moves.
+  test("the strip keeps one look while the page moves @desktop", async ({
     homePage,
   }) => {
-    // Watch every frame from the click, made at the top of the page where
-    // the bar is bare: the first colour after that must already be the final
-    // white (#FFFFFF at 94%). A fade would show the bar half filled first,
-    // over the sections the jump lands on.
-    const firstChange = homePage.topBar.strip.evaluate(
-      (el) =>
-        new Promise<string>((resolve) => {
-          const start = getComputedStyle(el).backgroundColor;
+    // Every frame for two fifths of a second from a jump down the page, the
+    // move that used to fill it at once: one colour, the bare strip's own.
+    const seen = homePage.topBar.strip.evaluate(
+      (element) =>
+        new Promise<string[]>((resolve) => {
+          const colours = new Set<string>();
+          let frames = 0;
           const frame = () => {
-            const now = getComputedStyle(el).backgroundColor;
-            if (now !== start) resolve(now);
-            else requestAnimationFrame(frame);
+            colours.add(getComputedStyle(element).backgroundColor);
+            if (++frames < 24) {
+              requestAnimationFrame(frame);
+            } else {
+              resolve([...colours]);
+            }
           };
           requestAnimationFrame(frame);
         }),
     );
+
     await homePage.topBar.link("Experience").click();
-    expect(await firstChange).toBe("rgba(255, 255, 255, 0.94)");
+
+    expect(await seen).toEqual([TRANSPARENT]);
   });
 
-  test("coming back over the hero, the top bar fills smoothly @desktop", async ({
+  // **A line along its foot since 2026-12-16** (the user, after
+  // terraquest.co.uk, whose navigation carries one). With no fill left in
+  // any state, that hairline is the whole of the bar's edge, and on the
+  // hero's photograph it is a see-through white, as the words over it are
+  // white.
+  test("draws a hairline along the bar's foot, and nothing else of itself", async ({
     homePage,
   }) => {
-    const bar = homePage.topBar.strip;
+    const strip = homePage.topBar.strip;
 
-    // Down a little, then back up, still over the hero. It took its fill
-    // with the first step down, while it slid away; over the hero that fill
-    // may fade (a jump fills it at once, see above).
-    await homePage.scrollInSteps(300);
-    await homePage.scrollInSteps(-100);
-    await expect(bar).toHaveCSS(
-      "background-color",
-      "rgba(255, 255, 255, 0.94)",
-    );
-    expect(
-      await bar.evaluate((el) => getComputedStyle(el).transitionProperty),
-    ).toContain("background-color");
+    await expect(strip).toHaveCSS("border-bottom-width", "1px");
+    await expect(strip).toHaveCSS("border-bottom-style", "solid");
+    await expect(strip).toHaveCSS("border-bottom-color", QUIET_WHITE);
+    // No fill, no shadow: the line is the edge.
+    await expect(strip).toHaveCSS("background-color", TRANSPARENT);
+    await expect(strip).toHaveCSS("box-shadow", "none");
+
+    // And it is the same line once the page has moved past it.
+    await homePage.scrollInSteps(700);
+
+    await expect(strip).toHaveCSS("border-bottom-color", QUIET_WHITE);
+    await expect(strip).toHaveCSS("box-shadow", "none");
   });
 
   test("on a phone the links sit behind a menu @mobile", async ({
@@ -340,7 +370,7 @@ test.describe("Navigation", () => {
     });
   });
 
-  test("on a desktop the six links sit in the bar under “Let’s talk”, bare or raised @desktop", async ({
+  test("on a desktop the six links sit in the bar under “Let’s talk” @desktop", async ({
     homePage,
   }) => {
     const bar = homePage.topBar.strip;
@@ -370,8 +400,8 @@ test.describe("Navigation", () => {
     // page's width (the Safari workflow, 2026-12-02).
     const edge = Math.round((await homePage.topBar.wordmark.boundingBox())!.x);
     expect(edge).toBe(Math.round((content - 1160) / 2));
-    // Measured against the strip's own edges, so it holds while the strip
-    // slides back into the window.
+    // Measured against the strip's own edges, so it reads the same
+    // wherever the page stands.
     const layout = async () => {
       const strip = (await bar.boundingBox())!;
       const button = (await contact.boundingBox())!;
@@ -405,11 +435,12 @@ test.describe("Navigation", () => {
 
     await expect.poll(layout).toEqual(expected);
     await expect(bar).toHaveCSS("box-shadow", "none");
-    // Down, then back up: the strip returns raised, with the same contents
-    // in the same places.
+    // Down the page and back to the top: it has no second look to take
+    // since 2026-12-16, so its contents stand exactly where they did and it
+    // keeps its bare strip and its hairline.
     await homePage.scrollInSteps(300);
-    await homePage.scrollInSteps(-100);
-    await expect(bar).not.toHaveCSS("box-shadow", "none");
+    await homePage.jumpToY(0);
+    await expect(bar).toHaveCSS("box-shadow", "none");
     await expect.poll(layout).toEqual(expected);
   });
 
@@ -443,24 +474,22 @@ test.describe("Navigation", () => {
         };
       });
 
-    // At the top of the page the bar stands bare on the hero's photograph,
-    // so its words are white and turn Wasabi under the pointer, as on every
-    // dark block (since 2026-12-15; they were the headings' Plum Noir in
-    // both states while the hero was a light band).
+    // The bar stands on the hero's photograph, so its words are white and
+    // turn Wasabi under the pointer, as on every dark block (since
+    // 2026-12-15; they were the headings' Plum Noir in both states while
+    // the hero was a light band). Scrolling no longer makes them anything
+    // else: the strip went with the page on 2026-12-16 and never fills, so
+    // the heading ink is read where a band and not a photograph stands
+    // under the bar, on a strategy page (e2e/this-site.spec.ts).
     expect(await look()).toMatchObject({ color: WHITE });
     await link.hover();
     await expect.poll(async () => (await look()).color).toBe(WASABI);
 
-    // Filled, a step down the page and a little back up, it is the light
-    // strip it is everywhere else: the headings' Plum Noir (#1E1218) at
-    // rest, with the pointer taken off it first.
+    // A step down the page and back up changes nothing about the words.
     await page.mouse.move(0, 400);
     await homePage.scrollInSteps(800);
     await homePage.scrollInSteps(-150);
-    await expect.poll(async () => (await look()).color).toBe(PLUM_NOIR);
-    await link.hover();
-    // The links' olive (#4D6B14) under the pointer, once the fade ends.
-    await expect.poll(async () => (await look()).color).toBe(OLIVE);
+    await expect.poll(async () => (await look()).color).toBe(WHITE);
     // No pill behind the link and no line under it: both were dropped.
     expect(await look()).toMatchObject({
       background: TRANSPARENT,
@@ -468,14 +497,17 @@ test.describe("Navigation", () => {
     });
   });
 
-  test("the menu button is a plum square with white lines, darker under the pointer @mobile", async ({
+  // **Wasabi since 2026-12-16**, at the user's word, with the dark page's
+  // ink for its three lines: the accent's own pair, 12.6:1, where the white
+  // lines it had until then would be 1.3:1 on it. It was the muted plum
+  // (#574850) with white lines, as on the reference page.
+  test("the menu button is a Wasabi square with ink lines, lighter under the pointer @mobile", async ({
     homePage,
   }) => {
     const menu = homePage.topBar.menuButton;
     const lineColour = async () => (await homePage.topBar.menuColours()).line;
 
-    // 48px, more than a finger's width, with the buttons' 8px corners, in
-    // the muted plum (#574850).
+    // 48px, more than a finger's width, with the buttons' 8px corners.
     await expect
       .poll(async () => {
         const { width, height } = (await menu.boundingBox())!;
@@ -483,13 +515,17 @@ test.describe("Navigation", () => {
       })
       .toEqual([48, 48]);
     await expect(menu).toHaveCSS("border-top-left-radius", "8px");
-    await expect(menu).toHaveCSS("background-color", INK_MUTED);
-    // Its three lines are drawn in its text colour, white.
-    await expect(menu).toHaveCSS("color", WHITE);
-    await expect.poll(lineColour).toBe(WHITE);
+    await expect(menu).toHaveCSS("background-color", WASABI);
+    // Its three lines are drawn in its text colour, the dark page's ink.
+    await expect(menu).toHaveCSS("color", NIGHT);
+    await expect.poll(lineColour).toBe(NIGHT);
+    expect(await homePage.topBar.menuColours()).not.toMatchObject({
+      line: WHITE,
+    });
     await menu.hover();
-    // Plum Noir (#1E1218) under the pointer, once the fade ends.
-    await expect(menu).toHaveCSS("background-color", PLUM_NOIR);
+    // A step lighter (#E6EE6A) under the pointer, as the accent's other
+    // controls are, once the fade ends.
+    await expect(menu).toHaveCSS("background-color", WASABI_LIGHT);
   });
 
   // On a strategy page, the longest of them: the place is saved and
@@ -545,7 +581,7 @@ test.describe("Navigation", () => {
     }
   });
 
-  test("a reload below the top never shows the top bar, until a scroll up (#25)", async ({
+  test("a reload below the top never shows the top of the page (#25)", async ({
     page,
     homePage,
   }) => {
@@ -555,7 +591,10 @@ test.describe("Navigation", () => {
     const place = Math.round(await homePage.scrollY());
 
     // Record, on every frame of the reload, whether the visitor can see the
-    // bar: the page is shown and any of the strip is in the window.
+    // top of the page: it is shown and any of the strip, which stands at
+    // the very top of it, is in the window. Until 2026-12-16 the bar held
+    // itself out of sight for this; now it is simply as far up as the page
+    // is, so a frame with it in the window is a frame drawn at the top.
     await page.addInitScript(() => {
       const frames: { y: number; seen: boolean }[] = [];
       Object.assign(window, { barFrames: frames });
@@ -594,7 +633,8 @@ test.describe("Navigation", () => {
       "frames with the top bar in sight",
     ).toEqual([]);
 
-    await homePage.scrollInSteps(-300);
+    // Back at the top of the page, and only there, the bar is in sight.
+    await homePage.jumpToY(0);
     await expect(bar).toBeInViewport();
   });
 
@@ -655,25 +695,29 @@ test.describe("Navigation", () => {
 test.describe("Navigation in the dark theme", () => {
   test.use({ colorScheme: "dark" });
 
-  test("the raised top bar is the card colour, which no band under it takes @desktop", async ({
+  // It was "the raised top bar is the card colour, which no band under it
+  // takes" until 2026-12-16: the bar floated over the sections and had to
+  // be told from the one it crossed. It floats over nothing now, so what is
+  // checked is that the dark theme leaves it bare as well.
+  test("the top bar stands bare on the hero's photograph, and scrolling never fills it @desktop", async ({
     homePage,
   }) => {
     await homePage.goto();
     const bar = homePage.topBar.strip;
-    // Down, then a little back up: the bar returns, raised.
+
+    // Nothing of itself at the top of the page: the theme's near-white
+    // words (#F7F4F6) on the photograph, no fill, no shadow.
+    await expect(bar).toHaveCSS("background-color", TRANSPARENT);
+    await expect(bar).toHaveCSS("color", NIGHT_TEXT);
+    await expect(bar).toHaveCSS("box-shadow", "none");
+
+    // Down the page and a little back up: the move that used to bring it
+    // back filled in the card colour (#3F2F39 at 94%).
     await homePage.scrollInSteps(800);
     await homePage.scrollInSteps(-150);
 
-    // The card colour (#3F2F39), a little see-through, with the theme's
-    // near-white words (#F7F4F6).
-    await expect(bar).toHaveCSS("background-color", "rgba(63, 47, 57, 0.94)");
-    await expect(bar).toHaveCSS("color", NIGHT_TEXT);
-    // The strongest band it floats over is How I use AI, #3A2933 in this
-    // theme: a different colour, so the bar stands out.
-    await expect(homePage.howIUseAI.root).toHaveCSS(
-      "background-color",
-      NIGHT_AI,
-    );
+    await expect(bar).toHaveCSS("background-color", TRANSPARENT);
+    await expect(bar).toHaveCSS("box-shadow", "none");
   });
 
   test("“Let’s talk” turns white with black words under the pointer, where Plum Noir would vanish @desktop", async ({
@@ -685,14 +729,15 @@ test.describe("Navigation in the dark theme", () => {
     // The accent at rest: Wasabi here, where the light theme has the olive.
     await expect(hire).toHaveCSS("background-color", WASABI);
     await hire.hover();
-    // White (#FFFFFF) with black words, the footer button's resting look,
-    // once the 0.3 s fade ends: the light theme's Plum Noir would vanish on
-    // this theme's dark header.
+    // White (#FFFFFF) with black words once the 0.3 s fade ends: the light
+    // theme's Plum Noir would vanish on this theme's dark header. It was the
+    // footer button's resting look until 2026-12-16, when that button took
+    // this one's fill instead.
     await expect(hire).toHaveCSS("background-color", WHITE);
     await expect(hire).toHaveCSS("color", "rgb(0, 0, 0)");
   });
 
-  test("up to tablets the top bar lets the hero's photograph show at the top, and is the card colour once filled, solid @mobile", async ({
+  test("up to tablets the top bar lets the hero's photograph show, and takes no colour of its own at all @mobile", async ({
     homePage,
   }) => {
     await homePage.goto();
@@ -719,13 +764,27 @@ test.describe("Navigation in the dark theme", () => {
         }),
       )
       .toEqual({ top: 0, picture: 0 });
-    // Down, then a little back up: it returns filled (#3F2F39), solid, with
-    // its shadow.
+    // Scrolling leaves it bare since 2026-12-16: the fill it took with the
+    // first step down, and the slide that went with it, are gone.
     await homePage.scrollInSteps(800);
     await homePage.scrollInSteps(-150);
+    await expect(bar).toHaveCSS("background-color", TRANSPARENT);
+    await expect(bar).toHaveCSS("box-shadow", "none");
+
+    // The phone menu was the last thing that filled it, until the user had
+    // the brown fill off too (2026-12-16): the strip stays bare with the
+    // menu open, where the photograph is behind it either way, and the
+    // panel hanging under it carries the card colour (#3F2F39) itself.
+    await homePage.jumpToY(0);
+    await homePage.topBar.menuButton.click();
+
     await expect(bar).toBeInViewport();
-    await expect(bar).not.toHaveCSS("box-shadow", "none");
-    await expect(bar).toHaveCSS("background-color", NIGHT_CARD);
+    await expect(bar).toHaveCSS("background-color", TRANSPARENT);
+    await expect(bar).toHaveCSS("box-shadow", "none");
+    await expect(homePage.topBar.sections).toHaveCSS(
+      "background-color",
+      NIGHT_CARD,
+    );
   });
 });
 

@@ -58,6 +58,11 @@ const colorNames = {
   wasabi: "#D9E436",
   wasabiHover: "#E6EE6A",
   wasabiMarkerNight: "rgba(217, 228, 54, 0.22)",
+  // The marker behind the key phrase of a recommendation, since the cards
+  // took the pale olive the circle in their corner used to have
+  // (2026-12-16): a wash of Wasabi, which still reads on it where the pale
+  // olive marker would have vanished into it.
+  wasabiMarkerSoft: "rgba(217, 228, 54, 0.35)",
   wasabiSoftNight: "rgba(217, 228, 54, 0.1)",
   wasabiBorderNight: "rgba(217, 228, 54, 0.35)",
   // The dark theme was lifted a step on 2026-12-07 (the user: its colours
@@ -75,8 +80,11 @@ const colorNames = {
   // Its cards, its raised top bar and the featured card: 1.40:1 against the
   // page, 1.20:1 against a band. Muted text on them 5.6:1.
   nightCard: "#3F2F39",
-  // The faint circle in a reference card's corner in the dark theme: 6% of
-  // Wasabi over the card (1.16:1 against it), the muted text on it 4.9:1.
+  // The reference cards themselves in the dark theme since 2026-12-16, and
+  // the faint circle in their corner until then: 6% of Wasabi over the card
+  // colour (1.16:1 against it, which is what the circle is drawn in now).
+  // Measured on the card: the text 9.9:1, Wasabi 7.8:1 and the muted text
+  // 4.9:1 — the closest to AA anything on these cards comes.
   nightCardMark: "#483A39",
   // The foot of How I test's raised stages in the dark theme, a step under
   // the card: its text 12.4:1, Wasabi 9.7:1, the muted text 6.1:1.
@@ -348,13 +356,26 @@ export const themeLight = {
     // The marked words of a big line: the olive, no marker behind them
     // (5.8:1 on the page, 5.0:1 on a band).
     quoteMark: { text: colorNames.olive, background: "transparent" },
-    // The recommendation cards: white on the band.
-    quoteCard: colorNames.white,
-    // The faint circle in each reference card's corner: the pale olive,
-    // 1.11:1 against the white card, the muted text on it 7.8:1.
-    quoteCardMark: colorNames.oliveSoft,
-    // The key phrase in each recommendation: a pale Wasabi marker.
-    quoteHighlight: colorNames.oliveMarker,
+    // **The recommendation cards took the pale olive on 2026-12-16** (the
+    // user: the colour the circle in their corner had), so the card and the
+    // circle changed places — the circle is white on it now (1.09:1, as
+    // faint as it was the other way about), and the card is 1.05:1 against
+    // the page, a shade more than the white it was. Measured on the page:
+    // the ink on it 16.5:1, the muted text 7.8:1, the olive button 5.8:1
+    // and 7.6:1 under the pointer.
+    quoteCard: colorNames.oliveSoft,
+    quoteCardMark: colorNames.white,
+    // The writer's name and the card's "Read more", one colour for both
+    // (the user, 2026-12-16): **the colour the "Let’s talk" button is
+    // filled with**, which is the olive the whole light theme uses for its
+    // links and buttons, and its hover tone under the pointer. Two others
+    // stood here first that day — Wasabi, 1.26:1 on a pale card and
+    // unreadable, and the dark theme's card colour at 9.8:1.
+    quoteCardLink: colorNames.olive,
+    quoteCardLinkHover: colorNames.oliveHover,
+    // The key phrase in each recommendation: a wash of Wasabi, since the
+    // pale olive marker is the card's own colour now.
+    quoteHighlight: colorNames.wasabiMarkerSoft,
     // The filled header and its menu panel: white, which is no band's
     // colour, carried by its shadow.
     topBar: colorNames.white,
@@ -471,9 +492,15 @@ export const themeDark: typeof themeLight = {
     // The marked words of a big line: Wasabi (12.6:1 on the page, 10.8:1 on
     // a band), no marker.
     quoteMark: { text: colorNames.wasabi, background: "transparent" },
-    // The recommendation cards on the dark References band: the card colour.
-    quoteCard: colorNames.nightCard,
-    quoteCardMark: colorNames.nightCardMark,
+    // The recommendation cards: the two changed places here as well, so the
+    // card is the tone its circle had and the circle the card's own colour
+    // (1.14:1 against it, as before).
+    quoteCard: colorNames.nightCardMark,
+    quoteCardMark: colorNames.nightCard,
+    // The name and "Read more" in Wasabi here, the colour of the circle in
+    // the footer (7.8:1 on the card), lifting to its hover tone (8.4:1).
+    quoteCardLink: colorNames.wasabi,
+    quoteCardLinkHover: colorNames.wasabiHover,
     quoteHighlight: colorNames.wasabiMarkerNight,
     // The card colour, with a thin even edge that parts it from the dark
     // page. No band takes it.

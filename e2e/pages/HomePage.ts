@@ -73,6 +73,12 @@ export class HomePage {
     return this.page.getByRole("region", { name, ...options });
   }
 
+  // The heading that names a section: an h2 clipped to a pixel, which is
+  // what a top bar link scrolls to and so what says where a section landed.
+  sectionHeading(name: string) {
+    return this.section(name).getByRole("heading", { level: 2, name });
+  }
+
   // Jumps to a share of the page's scrollable height, from 0 (the top) to 1
   // (the end), as the End key does: the page's smooth scrolling is for links.
   async jumpTo(share: number) {
@@ -90,8 +96,9 @@ export class HomePage {
     );
   }
 
-  // Scrolls in small steps, as a wheel or a finger does (one big step counts
-  // as a jump, after which the top bar stays in sight). Each step is instant,
+  // Scrolls in small steps, as a wheel or a finger does (until 2026-12-16
+  // the top bar told a step from a jump, and one big step kept it in
+  // sight). Each step is instant,
   // as a wheel's is: the page's smooth scrolling applies only to scrolls from
   // script, and in Safari the steps were still gliding when the test went on.
   async scrollInSteps(distance: number) {

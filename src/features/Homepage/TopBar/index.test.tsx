@@ -7,7 +7,7 @@ import themeReducer from "../../../common/themeSlice";
 import { themeLight } from "../../../core/App/theme";
 import { TopBar } from ".";
 
-const renderTopBar = (onHomepage?: boolean) =>
+const renderTopBar = (onHomepage?: boolean, onPhoto?: boolean) =>
   render(
     <Provider
       store={configureStore({
@@ -16,7 +16,7 @@ const renderTopBar = (onHomepage?: boolean) =>
       })}
     >
       <ThemeProvider theme={themeLight}>
-        <TopBar onHomepage={onHomepage} />
+        <TopBar onHomepage={onHomepage} onPhoto={onPhoto} />
       </ThemeProvider>
     </Provider>,
   );
@@ -165,6 +165,33 @@ describe("TopBar", () => {
 
     fireEvent.click(button);
     expect(button).toHaveAttribute("aria-expanded", "false");
+  });
+
+  // The strip has no fill in any state since 2026-12-16 (the user: it stands
+  // at the top of the page and answers the scroll in nothing), so where the
+  // band under it is a photograph its words are white throughout — the
+  // phone menu, the one thing that still filled it that morning, included.
+  // The mark is on the strip rather than a prop on each word, so the
+  // build's copy and the browser's first render agree.
+  it("keeps the photograph's colours whatever is open", () => {
+    renderTopBar(true, true);
+
+    const bar = screen.getByRole("banner");
+    expect(bar).toHaveAttribute("data-on-photo", "");
+
+    fireEvent.click(screen.getByLabelText("Menu"));
+    expect(bar).toHaveAttribute("data-on-photo", "");
+
+    fireEvent.click(screen.getByRole("button", { name: "Test strategy" }));
+    expect(bar).toHaveAttribute("data-on-photo", "");
+  });
+
+  // On the strategy pages a band stands under the bar, not a picture, and
+  // there the words are the heading ink.
+  it("takes no photograph's colours where a band stands under it", () => {
+    renderTopBar(false);
+
+    expect(screen.getByRole("banner")).not.toHaveAttribute("data-on-photo");
   });
 
   it("closes the menu when a link is chosen", () => {

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, pageErrors, test } from "./fixtures";
-import { WHITE, PAGE } from "./data/colours";
+import { WHITE, OLIVE, PAGE } from "./data/colours";
 import type { HomePage } from "./pages/HomePage";
 
 // The homepage's sections. "This site" left it on 2026-12-13 for the
@@ -120,12 +120,13 @@ test.describe("the app takes over the static copy", () => {
     await expectAppInCharge(homePage);
     expect(await removedImages(page)).toEqual([]);
     // Styled by the app's own CSS now, so its class names match the copy's:
-    // the footer's button is white.
+    // the footer's button carries the accent it is filled with. It was white
+    // until 2026-12-16, when the button took the "Let's talk" fill.
     await expect(
       homePage.footer.root.getByRole("button", {
         name: "Copy my email address, sz.rojek@proton.me",
       }),
-    ).toHaveCSS("background-color", WHITE);
+    ).toHaveCSS("background-color", OLIVE);
     expect(errors).toEqual([]);
   });
 

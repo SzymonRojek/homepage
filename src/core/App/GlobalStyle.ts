@@ -4,13 +4,12 @@ export const GlobalStyle = createGlobalStyle`
     html {
         box-sizing: border-box;
         overflow-y: scroll;
-        /* Anchored sections land below the sticky header, which is in sight
-           after a link to a section: its height and a little air. */
-        scroll-padding-top: ${({ theme }) => theme.layout.topBar.desktop + 16}px;
-
-        @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
-            scroll-padding-top: ${({ theme }) => theme.layout.topBar.mobile + 16}px;
-        }
+        /* Anchored sections land a little under the window's top edge.
+           Until 2026-12-16 it was the header's own height and that air, so
+           a linked section cleared the sticky bar; the bar is static at the
+           top of the page now and covers nothing, so the air is all that is
+           left to leave. */
+        scroll-padding-top: 16px;
 
         @media (prefers-reduced-motion: no-preference) {
             scroll-behavior: smooth;
@@ -158,5 +157,25 @@ export const GlobalStyle = createGlobalStyle`
         object-position: top left;
         animation: none;
         mix-blend-mode: normal;
+    }
+
+    /* The references' grid rearranging (Recommendations/reflow.ts, 2026-12-16):
+       one card opening takes a whole row and sends the others to new
+       places, and the browser carries each of them there. Only the cards
+       move, so the page's own picture must not: the rules above hold the
+       old one still on purpose, for the circle to be drawn over, and here
+       it would lie across the new layout for the whole change, so it is
+       dropped and the new page stands under the travelling cards. */
+    html[data-cards-moving]::view-transition-old(root) {
+        display: none;
+    }
+
+    /* As long as a card takes to open: the same step as the card's own
+       relief and the grid's other movements. */
+    html[data-cards-moving]::view-transition-group(*),
+    html[data-cards-moving]::view-transition-old(*),
+    html[data-cards-moving]::view-transition-new(*) {
+        animation-duration: 0.35s;
+        animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 `;

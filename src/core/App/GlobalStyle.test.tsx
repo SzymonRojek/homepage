@@ -53,23 +53,72 @@ describe("the page's type", () => {
   });
 });
 
-// A link to a section brings the sticky header back, so the section has to
-// land below it: the header's height, which differs by screen, and 16px.
+// A link to a section lands a little under the window's top edge, at every
+// width. Until 2026-12-16 it had to clear the header, which followed the
+// window and was in sight again after a link: the padding was the bar's own
+// height, which differs by screen, and that air. The bar stands at the top
+// of the page now and covers nothing, so the air is all that is left.
 describe("a link to a section", () => {
-  const { layout, breakpoints } = themeLight;
+  const { layout } = themeLight;
 
-  it("lands under the two-row header on wide screens", () => {
+  it("lands a little under the window's top edge", () => {
     expect(css(themeLight)).toMatch(
-      rule("html", `scroll-padding-top:\\s*${layout.topBar.desktop + 16}px`),
+      rule("html", "scroll-padding-top:\\s*16px"),
     );
   });
 
-  it("lands under the one-row header up to tablets", () => {
-    expect(layout.topBar.mobile).toBeLessThan(layout.topBar.desktop);
+  it("leaves no room for a header that no longer covers it", () => {
+    const styles = css(themeLight);
+
+    for (const height of [layout.topBar.desktop, layout.topBar.mobile]) {
+      expect(styles).not.toMatch(
+        rule("html", `scroll-padding-top:\\s*${height + 16}px`),
+      );
+    }
+    // One value, so no width gets a padding of its own back.
+    expect([...styles.matchAll(/scroll-padding-top/g)]).toHaveLength(1);
+  });
+});
+
+// The references' grid rearranging (Recommendations/reflow.ts, 2026-12-16):
+// the cards travel to their new places over a page that stands still, so
+// the theme's circle, which is the other thing these pseudo-elements draw,
+// is not what is painted while a card opens.
+describe("the references' cards moving", () => {
+  const marked = "html\\[data-cards-moving\\]";
+
+  it("drops the old page's picture, so the new layout stands under the cards", () => {
     expect(css(themeLight)).toMatch(
+      rule(`${marked}::view-transition-old\\(root\\)`, "display:\\s*none"),
+    );
+  });
+
+  it("carries them in the step a card's own relief takes", () => {
+    const styles = css(themeLight);
+
+    expect(styles).toMatch(
       new RegExp(
-        `@media\\s*\\(max-width:\\s*${breakpoints.tabletVerticalMax}px\\)\\s*\\{\\s*html\\s*\\{[^}]*scroll-padding-top:\\s*${layout.topBar.mobile + 16}px`,
+        `${marked}::view-transition-group\\(\\*\\)[^}]*animation-duration:\\s*0\\.35s`,
       ),
+    );
+    expect(styles).toMatch(
+      new RegExp(
+        `${marked}::view-transition-group\\(\\*\\)[^}]*cubic-bezier\\(0\\.2,\\s*0\\.8,\\s*0\\.2,\\s*1\\)`,
+      ),
+    );
+  });
+
+  // The theme's circle is drawn over the old page on purpose, so the page
+  // it leaves must still be painted there: these rules are the cards' alone.
+  it("leaves the theme's own circle the page it is drawn over", () => {
+    const others = css(themeLight).replaceAll(
+      /html\[data-cards-moving\][^{]*\{[^}]*\}/g,
+      "",
+    );
+
+    expect(others).toContain("::view-transition-old(root)");
+    expect(others).not.toMatch(
+      /::view-transition-old\(root\)[^}]*display:\s*none/,
     );
   });
 });

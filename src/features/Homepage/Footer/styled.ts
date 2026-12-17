@@ -228,12 +228,21 @@ export const Note = styled.p`
 // did nothing at all for a visitor whose machine has no mail app registered,
 // and failed silently. This says what it is and what it does: click it and
 // the address is on the clipboard. It keeps the old button's weight and
-// place, so the footer still closes on one bright block: white with black
-// words (21:1) and a white edge, turning the brand blue with white words
-// (4.53:1) under the pointer, all of it fading over 0.3 s ("all 0.3s
-// ease-in"), as the reference page's footer button does (the user,
-// 2026-11-30; it was mint for a day, and orange like the header's
-// "Contact" for an hour).
+// place, so the footer still closes on one bright block.
+//
+// **It is filled like "Let’s talk" since 2026-12-16** (the user): the same
+// `brand.pop` as the header's call to action — the olive with white words
+// in the light theme, Wasabi with the dark page's ink in the dark one — so
+// the page's two buttons are one button in two places. **And it answers to
+// a click, not to the pointer** (his word the same day): the hover change
+// is gone, and the fill turns on the press instead, to the pair the call
+// to action keeps for that (`ctaHover`: Plum Noir with white words in the
+// light theme, white with black in the dark), which the Wasabi "Copied"
+// bar then rises over in either theme. Until that day it was white with
+// black words (21:1) and a white edge, turning the muted plum with white
+// words under the pointer, all of it fading over 0.3 s, as the reference
+// page's footer button does (the user, 2026-11-30; it was mint for a day,
+// and orange like the header's "Contact" for an hour).
 export const CopyAction = styled.button`
   position: relative;
   /* Clips the "Copied" bar to the button while it comes and goes. */
@@ -249,9 +258,9 @@ export const CopyAction = styled.button`
   font-size: 17px;
   line-height: 20px;
   font-weight: 600;
-  color: ${({ theme }) => theme.colors.brand.onLight};
-  background: ${({ theme }) => theme.colors.brand.text};
-  border: 2px solid ${({ theme }) => theme.colors.brand.text};
+  color: ${({ theme }) => theme.colors.brand.onPop};
+  background: ${({ theme }) => theme.colors.brand.pop};
+  border: 2px solid ${({ theme }) => theme.colors.brand.pop};
   border-radius: ${({ theme }) => theme.borderRadiusSmall};
   cursor: pointer;
   transition:
@@ -272,17 +281,15 @@ export const CopyAction = styled.button`
       transform 0.08s ease-out;
   }
 
-  &:hover {
-    color: ${({ theme }) => theme.colors.brand.text};
-    background: ${({ theme }) => theme.colors.brand.photo};
-    border-color: ${({ theme }) => theme.colors.brand.photo};
-  }
-
-  /* While the "Copied" bar is over it, its edge is Wasabi too, so the bar
-     reads as the whole button rather than a block inside a frame. */
-  &[data-copied] {
-    border-color: ${({ theme }) => theme.colors.brand.accent};
-  }
+  /* The press is what changes it, and nothing else: it holds its fill
+     under the pointer (the user, 2026-12-16). **And copied, it changes no
+     colour at all: the words "✓ Copied" rise through it and that is the
+     whole answer** (his word the same day, after two fills had been tried
+     on the press and each read as a colour arriving — the call to action's
+     second pair, which is white in the dark theme, and then the muted
+     plum, which read as brown). The bar that carries those words takes the
+     button's own fill (Stamp below), so it covers the address underneath
+     without anything appearing to change but the words. */
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
@@ -359,8 +366,12 @@ export const Stamp = styled.span`
   align-items: center;
   justify-content: center;
   gap: 8px;
-  color: ${({ theme }) => theme.colors.brand.onAccent};
-  background: ${({ theme }) => theme.colors.brand.accent};
+  /* The button's own fill and words, not Wasabi on the dark ink as it was
+     until 2026-12-16: the bar is there to cover the address while the
+     words travel over it, and the user asked that nothing but the words
+     appear. */
+  color: ${({ theme }) => theme.colors.brand.onPop};
+  background: ${({ theme }) => theme.colors.brand.pop};
   transform: translateY(101%);
   pointer-events: none;
 

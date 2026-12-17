@@ -269,9 +269,35 @@ describe("the two themes", () => {
         colors.story.accent,
         colors.quoteMark.text,
         colors.qa.accent,
+        // A reference card's name and "Read more" since 2026-12-16 (the
+        // user: the colour the "Let’s talk" button is filled with).
+        colors.quoteCardLink,
       ]).size,
     ).toBe(1);
   });
+
+  // The reference cards, 2026-12-16: the card took the colour the circle in
+  // its corner had, and the circle the card's own, so the two swapped
+  // places. The card's words answer to the pointer with the page's accent
+  // pair, as every link on the page does.
+  it.each(themes)(
+    "colour a reference card and its circle, %s",
+    (_name, theme) => {
+      const { colors } = theme;
+
+      expect(colors.quoteCardLink).toBe(colors.primary);
+      expect(colors.quoteCardLinkHover).toBe(colors.primaryHover);
+      // The circle stays a whisper on the card it is drawn in: decoration,
+      // and the source line passes over it (the contrast table below).
+      expect(colors.quoteCardMark).not.toBe(colors.quoteCard);
+      expect(contrast(colors.quoteCard, colors.quoteCardMark)).toBeLessThan(
+        1.3,
+      );
+      // The card is not the page it stands on: in the light theme a shadow
+      // is what parts them, so the colours are close, but not the same.
+      expect(colors.quoteCard).not.toBe(colors.site.background);
+    },
+  );
 
   // The green light behind the photo went with the duotone portrait.
   it("have no glow left", () => {

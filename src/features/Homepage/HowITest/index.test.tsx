@@ -5,7 +5,7 @@ import { themeLight } from "../../../core/App/theme";
 import { howITest } from "../howITestData";
 import { HowITest } from ".";
 
-// The width the browser reports: the stages in a row (from 992px) or in a
+// The width the browser reports: the stages two by two (from 768px) or in a
 // column. Left out, the browser has said nothing, as in the build.
 const atWidth = (inARow: boolean) => {
   let listener: (() => void) | undefined;

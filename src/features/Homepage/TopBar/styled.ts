@@ -1,84 +1,73 @@
 import styled, { css, keyframes } from "styled-components";
-import a from "color-alpha";
 import { ButtonLink, popButton } from "../ButtonLink";
 import { contentColumn } from "../../../core/App/contentColumn";
-import type { BarState } from "./useBarState";
 import WordmarkSvg from "./wordmark.svg?react";
 import ChevronDown from "../Recommendations/chevron.svg?react";
 
-// The bar's fill once it is raised: the theme's bar colour (the lightest
-// tint in the light theme, the card colour in the dark one), a little
-// see-through, with the page blurred under it and a soft blue shadow, so it
-// reads as a layer over whatever passes beneath.
-const raised = css`
-  background: ${({ theme }) => a(theme.colors.topBar, 0.94)};
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: ${({ theme }) => theme.colors.brand.barShadow};
-`;
-
 // The header, after the reference page's (findfusion.org.uk): a strip
-// across the whole window, stuck to its top. At the top of the page it
-// shows nothing of itself over the hero, only its contents. Scrolling down
-// slides it out of sight, all of it; scrolling back up brings it back with
-// the same contents on a filled strip (useBarState), and so does a key that
-// moves focus into it. The hero starts under it: its negative margin is its
-// own height. Up to tablets it is one row, bare at the top of the page too
-// and solid once filled. Bare, only its contents take clicks on wide
-// screens; filled, the whole strip does.
+// across the whole window **at the very top of the page, where it stays
+// since 2026-12-16** (the user: the navigation is always at the very top,
+// whatever the screen, and moving the scroll is not to make it appear – he
+// had had enough of the effect). It stands in the flow, so the page scrolls
+// past it and nothing of it follows the window: scrolling does not move it,
+// fill it or bring it back, and it reads the scroll nowhere. `useBarState`,
+// which did on every frame, is gone with the four behaviours it drove – the
+// whole strip sliding out of sight from the first step down and returning
+// raised on the way up, the fill that arrived with that step and faded back
+// near the top, the hold that kept it in sight while a link's smooth scroll
+// ran, and the rule that kept it away while a reload went back to its place.
+// Anchored sections land at the top of the window now, with a little air
+// (`scroll-padding-top` in GlobalStyle), since nothing of the bar is there
+// to cover them.
+//
+// The hero starts under it: its negative margin is its own height, so the
+// photograph runs on behind the wordmark and the links, which stand white
+// on it (`data-on-photo`). Up to tablets it is one row. On wide screens only
+// its contents take clicks, so the hero takes the rest of the strip's area.
+//
+// **The strip has no background in any state** (the user, 2026-12-16: the
+// brown fill off too). The last one left was the dark theme's card colour
+// (`topBar`, `#3F2F39`) at 94% with the page blurred under it and a plum
+// shadow, which it wore while the phone menu stood open, the panel hanging
+// solid from its foot; on a phone the menu can only be opened at the top of
+// the page now, where the photograph is behind the strip either way, so the
+// row reads the same open as closed and the panel carries its own colour.
+//
+// **A line along its foot** (the user, 2026-12-16, after terraquest.co.uk,
+// whose navigation carries one): the bar's own hairline, `headerLine`, the
+// colour of the rule between its two groups of links, and a see-through
+// white where the strip stands on a photograph, so the edge of the
+// navigation reads there too. It is the bar's whole edge, and the only
+// thing it draws of itself.
 // The page's banner landmark: the wordmark, the section links and the call
 // to action, which a screen reader finds as the site's header.
-export const Bar = styled.header<{
-  $state: BarState;
-  $smooth: boolean;
-  $filled: boolean;
-}>`
-  position: sticky;
-  top: 0;
+export const Bar = styled.header`
+  position: relative;
   z-index: 10;
   height: ${({ theme }) => theme.layout.topBar.desktop}px;
   margin-bottom: -${({ theme }) => theme.layout.topBar.desktop}px;
   color: ${({ theme }) => theme.colors.textPrimary};
   background: transparent;
-  pointer-events: ${({ $filled }) => ($filled ? "auto" : "none")};
-  /* Its whole height and the reach of its shadow, so nothing of it is left
-     in the window. */
-  transform: ${({ $state }) =>
-    $state === "hidden" ? "translateY(calc(-100% - 32px))" : "none"};
-  /* It fills smoothly while it is over the hero ($smooth), and at once
-     after a jump, which lands further down the page. Back to bare it always
-     fades, over the hero. */
-  transition: ${({ $state, $smooth }) =>
-    $state === "top" || $smooth
-      ? "transform 0.3s ease, background-color 0.25s, box-shadow 0.25s"
-      : "transform 0.3s ease"};
+  border-bottom: 1px solid ${({ theme }) => theme.colors.headerLine};
+  box-shadow: none;
+  /* The strip itself lets clicks through to the hero behind it; its
+     contents take their own. */
+  pointer-events: none;
 
-  ${({ $filled }) => $filled && raised}
-
-  /* Hidden from the first paint while a reload goes back to its place
-     (useBarState), before React has drawn the hidden state. */
-  html[data-restoring-scroll] & {
-    transform: translateY(calc(-100% - 32px));
-    transition: none;
+  /* On a photograph: the line is a see-through white, as the words beside
+     it are white. */
+  &[data-on-photo] {
+    border-bottom-color: ${({ theme }) => theme.colors.brand.quietBorder};
   }
 
-  &:focus-within {
-    transform: none;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
-
-  /* One row. Like the wide strip it shows nothing of itself at the very
-     top of the page, so the hero's grid runs on behind the wordmark and the
-     menu button (the user, 2026-12-02; it was filled from the start until
-     then, as the reference's phone header is), and the hero's text starts
-     clear of it there. Filled, everywhere else, it is solid, as it was. */
+  /* One row, and like the wide strip it shows nothing of itself, so the
+     photograph runs on behind the wordmark and the menu button (the user,
+     2026-12-02; it was filled from the start until then, as the reference's
+     phone header is). The row takes clicks here, since the menu button
+     stands in it. */
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
     height: ${({ theme }) => theme.layout.topBar.mobile}px;
     margin-bottom: -${({ theme }) => theme.layout.topBar.mobile}px;
-    ${({ $filled, theme }) => $filled && `background: ${theme.colors.topBar};`}
     pointer-events: auto;
   }
 `;
@@ -173,7 +162,11 @@ export const Nav = styled.nav<{ $open: boolean }>`
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
     display: block;
     position: absolute;
-    top: 100%;
+    /* Under the strip's hairline, not over it: an absolutely placed child is
+       laid out from the padding box, which the 1px border along the bar's
+       foot (2026-12-16) leaves a pixel short, so a plain 100% hung the panel
+       on the line itself. */
+    top: calc(100% + 1px);
     right: 0;
     left: 0;
     max-height: calc(100vh - ${({ theme }) => theme.layout.topBar.mobile}px);
@@ -380,15 +373,21 @@ export const MenuButton = styled.button`
     height: 48px;
     padding: 0;
     pointer-events: auto;
-    color: ${({ theme }) => theme.colors.brand.text};
-    background: ${({ theme }) => theme.colors.brand.photo};
+    /* **Wasabi, with the dark page's ink for its three lines, since
+       2026-12-16** (the user), the one accent on a phone's bar; it was the
+       muted plum with white lines, as on the reference page, until then.
+       The pair is the accent's own (12.6:1), so the lines are legible on it
+       and white never touches it: white on Wasabi is 1.3:1. Under the
+       pointer it deepens by a step, as the other accent controls do. */
+    color: ${({ theme }) => theme.colors.brand.onAccent};
+    background: ${({ theme }) => theme.colors.brand.accent};
     border: 0;
     border-radius: ${({ theme }) => theme.borderRadiusSmall};
     cursor: pointer;
     transition: background-color 0.2s;
 
     &:hover {
-      background: ${({ theme }) => theme.colors.brand.background};
+      background: ${({ theme }) => theme.colors.brand.accentHover};
     }
 
     /* Forced colours: the button states both of its own colours, as a pair

@@ -71,26 +71,28 @@ for (const colorScheme of ["light", "dark"] as const) {
       // The homepage as it opens.
       const serious = await scan();
 
-      // Then the references, a page of their own since 2026-12-13, with
-      // every card open: the full texts, their marked words and the "Show
-      // less" buttons. All nine are closed as the page opens, which the
-      // same scan reads first.
+      // Then the references, a page of their own since 2026-12-13: all nine
+      // closed as the page opens, which the same scan reads first, and then
+      // one open, with its full text, its marked words and its "Show less".
+      // **One is as many as there can be since 2026-12-16**: a press on
+      // another card folds the first back, since the open card takes its
+      // whole row and two open rows would leave the grid part empty. The
+      // nine were opened one after another here until then.
       await referencesPage.goto();
       serious.push(...(await scan()));
       const readMore = referencesPage.references.root.getByRole("button", {
         name: "Read more",
       });
       await expect(readMore).toHaveCount(9);
-      // Each click turns its button into "Show less", so the first left is
-      // always the next one to open.
-      for (let opened = 0; opened < 9; opened++) {
-        await readMore.first().click();
-      }
+
+      await readMore.first().click();
+
       await expect(
         referencesPage.references.root.getByRole("button", {
           name: "Show less",
         }),
-      ).toHaveCount(9);
+      ).toHaveCount(1);
+      await expect(readMore).toHaveCount(8);
       serious.push(...(await scan()));
 
       // Then a strategy page with its tables, where the hub and its case

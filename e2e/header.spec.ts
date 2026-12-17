@@ -3,9 +3,9 @@ import { test, expect, inView, pauseClock } from "./fixtures";
 import {
   WHITE,
   TRANSPARENT,
-  PLUM_NOIR,
   INK_MUTED,
   NIGHT,
+  OLIVE,
   FOOTER,
   WASABI,
 } from "./data/colours";
@@ -324,28 +324,46 @@ test.describe("Header and footer", () => {
     await expect(kept).toHaveCSS("white-space", "nowrap");
   });
 
-  // The footer's button is the reference page's footer button: white with
-  // black words, the muted plum (#574850) with white words under the
-  // pointer. The squares beside the © line take the same plum as an edge,
-  // with a white icon. All of it fades over 0.3 s (2026-11-30).
-  test("the footer's button and squares take the muted plum under the pointer @desktop", async ({
+  // **The footer's button is filled like “Let’s talk” since 2026-12-16**
+  // (the user), so the page's two buttons are one button in two places: the
+  // olive with white words in the light theme, Wasabi with the dark page's
+  // ink in the dark one. **And it answers to a press, not to the pointer**
+  // (his word the same day), so the hover change is gone. Until then it was
+  // white with Plum Noir words, turning the muted plum (#574850) with white
+  // words under the pointer, as the reference page's footer button is. The
+  // squares beside the © line still take that plum as an edge, with a white
+  // icon, all of it fading over 0.3 s (2026-11-30).
+  test("the footer's button is filled like “Let’s talk”, and holds that fill under the pointer @desktop", async ({
     homePage,
   }) => {
     const copy = homePage.footer.copyButton;
+    const fillOf = (button: Locator) =>
+      button.evaluate((element) => getComputedStyle(element).backgroundColor);
+
+    // The header's call to action and the footer's button: one fill.
+    expect(await fillOf(copy)).toBe(await fillOf(homePage.topBar.contactLink));
+    await expect(copy).toHaveCSS("background-color", OLIVE);
+    await expect(copy).toHaveCSS("color", WHITE);
+    // Its 2px edge is the fill's own, so the button reads as one block.
+    await expect(copy).toHaveCSS("border-top-color", OLIVE);
+
+    await copy.hover();
+
+    // Nothing of it changes: it was the one button on the page that
+    // answered a hover with a colour.
+    await expect(copy).toHaveCSS("background-color", OLIVE);
+    await expect(copy).toHaveCSS("color", WHITE);
+    await expect(copy).toHaveCSS("border-top-color", OLIVE);
+  });
+
+  test("the footer's squares take the muted plum under the pointer @desktop", async ({
+    homePage,
+  }) => {
     const squares = [
       homePage.footer.socialLink("GitHub"),
       homePage.footer.socialLink("LinkedIn"),
       homePage.footer.themeSwitch,
     ];
-
-    await expect(copy).toHaveCSS("background-color", WHITE);
-    // Plum Noir words on white (brand.onLight): they were white on white
-    // for a moment on 2026-11-30, when the palette changed.
-    await expect(copy).toHaveCSS("color", PLUM_NOIR);
-    await copy.hover();
-    await expect(copy).toHaveCSS("background-color", INK_MUTED);
-    await expect(copy).toHaveCSS("border-top-color", INK_MUTED);
-    await expect(copy).toHaveCSS("color", WHITE);
 
     for (const square of squares) {
       await expect(square).not.toHaveCSS("border-top-color", INK_MUTED);
@@ -407,7 +425,13 @@ test.describe("Header and footer", () => {
     };
     // At rest its top is on the button's inner edge, inside the 2px border.
     await expect.poll(offset).toBe(2);
-    await expect(stamp).toHaveCSS("background-color", WASABI);
+    // **Nothing but the words appears** (the user, 2026-12-16): the bar
+    // carries the button's own fill, so it covers the address without a
+    // colour arriving over it. It was Wasabi on the dark ink until then,
+    // and before that the button itself turned Wasabi for a day.
+    await expect(stamp).toHaveCSS("background-color", OLIVE);
+    await expect(button).toHaveCSS("background-color", OLIVE);
+    await expect(button).toHaveCSS("border-top-color", OLIVE);
     await expect
       .poll(() =>
         stamp.evaluate((bar) => getComputedStyle(bar, "::after").content),

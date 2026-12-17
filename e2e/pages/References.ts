@@ -42,6 +42,20 @@ export class References {
     return this.card(name).getByRole("button", { name: "Show less" });
   }
 
+  // Who wrote it, the byline's own line: the name itself, which the card is
+  // told apart by. It is sized to the screen since 2026-12-16.
+  writer(name: string) {
+    return this.card(name).getByText(name, { exact: true });
+  }
+
+  // The sentence or two a closed card shows. Its words are a sentence of the
+  // full text as well, so it cannot be found by them: it is the one
+  // paragraph of the card's quote that is in the page while the card is
+  // closed, the full text's own being display: none until it opens.
+  pullQuote(name: string) {
+    return this.card(name).getByRole("blockquote").getByRole("paragraph");
+  }
+
   // The words a card marks in its full text.
   marked(name: string) {
     return this.card(name).locator("mark");
