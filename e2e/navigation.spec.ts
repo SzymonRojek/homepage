@@ -729,9 +729,10 @@ test.describe("Navigation in the dark theme", () => {
     // The accent at rest: Wasabi here, where the light theme has the olive.
     await expect(hire).toHaveCSS("background-color", WASABI);
     await hire.hover();
-    // White (#FFFFFF) with black words, the footer button's resting look,
-    // once the 0.3 s fade ends: the light theme's Plum Noir would vanish on
-    // this theme's dark header.
+    // White (#FFFFFF) with black words once the 0.3 s fade ends: the light
+    // theme's Plum Noir would vanish on this theme's dark header. It was the
+    // footer button's resting look until 2026-12-16, when that button took
+    // this one's fill instead.
     await expect(hire).toHaveCSS("background-color", WHITE);
     await expect(hire).toHaveCSS("color", "rgb(0, 0, 0)");
   });
