@@ -202,14 +202,67 @@ describe("TopBar", () => {
     expect(screen.getByRole("banner")).not.toHaveAttribute("data-on-dark");
   });
 
-  it("closes the menu when a link is chosen", () => {
+  // **A link that moves the page the visitor is already on closes the
+  // menu; a link that loads another page leaves it exactly as it is**
+  // (the user, 2026-12-17): the roll takes 0.35 s and the browser takes
+  // its own time over a new document, so the two ran one over the other
+  // and the navigation hung half way up until the page changed.
+  it("closes the menu when a link on this page is chosen", () => {
+    renderTopBar();
+    const button = screen.getByLabelText("Menu");
+    fireEvent.click(button);
+
+    fireEvent.click(screen.getByRole("link", { name: "Skills" }));
+
+    expect(button).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("leaves the menu standing while another page loads", () => {
     renderTopBar();
     const button = screen.getByLabelText("Menu");
     fireEvent.click(button);
 
     fireEvent.click(screen.getByRole("link", { name: "References" }));
 
+    expect(button).toHaveAttribute("aria-expanded", "true");
+  });
+
+  // A click that opens the link elsewhere - a new tab, a new window -
+  // leaves this page standing, so nothing is closed and nothing is held:
+  // the visitor may pick a second page, and the links that close the menu
+  // still close it.
+  it("holds nothing back when a page is opened in a new tab", () => {
+    renderTopBar();
+    const button = screen.getByLabelText("Menu");
+    fireEvent.click(button);
+
+    fireEvent.click(screen.getByRole("link", { name: "References" }), {
+      metaKey: true,
+    });
+    expect(button).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.click(screen.getByRole("link", { name: "Skills" }));
     expect(button).toHaveAttribute("aria-expanded", "false");
+  });
+
+  // The wordmark takes the visitor to the top of the homepage, so the menu
+  // goes with it there; off the homepage it loads a page, and the menu is
+  // left standing as every page link leaves it.
+  it("closes the menu from the wordmark on the homepage alone", () => {
+    const { unmount } = renderTopBar();
+    const onHome = screen.getByLabelText("Menu");
+    fireEvent.click(onHome);
+
+    fireEvent.click(screen.getByRole("link", { name: "Szymon Rojek" }));
+    expect(onHome).toHaveAttribute("aria-expanded", "false");
+
+    unmount();
+    renderTopBar(false);
+    const awayFromHome = screen.getByLabelText("Menu");
+    fireEvent.click(awayFromHome);
+
+    fireEvent.click(screen.getByRole("link", { name: "Szymon Rojek" }));
+    expect(awayFromHome).toHaveAttribute("aria-expanded", "true");
   });
 
   it("closes the menu on Escape and gives focus back to the button", () => {
@@ -302,10 +355,11 @@ describe("TopBar", () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
 
-    // A chosen link closes the panel behind it (jsdom cannot follow a link
-    // to another page, but the handler still runs).
+    // A chosen page leaves the panel standing, as every link that loads a
+    // document does: the copy the browser draws next has its menus shut
+    // from the start (jsdom cannot follow a link, but the handler runs).
     fireEvent.click(links[0]);
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
   });
 
   // The phone and tablet menu opens and closes the five itself since
@@ -378,6 +432,26 @@ describe("TopBar", () => {
     // A finger on the item opens nothing: its tap is the click above.
     fireEvent.pointerEnter(item, { pointerType: "touch" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  // The pointer sliding off the item while the page is on its way would
+  // otherwise start the panel's roll-up behind the wait, which is half the
+  // stall the user saw: the click holds both menus still until the new
+  // document arrives.
+  it("keeps the panel still when the pointer leaves after a page is chosen", () => {
+    renderTopBar();
+    const toggle = screen.getByRole("button", { name: "Test strategy" });
+    const item = toggle.closest("li") as HTMLElement;
+    fireEvent.pointerEnter(item, { pointerType: "mouse" });
+
+    fireEvent.click(
+      within(
+        screen.getByRole("list", { name: "This site pages" }),
+      ).getAllByRole("link")[0],
+    );
+    fireEvent.pointerLeave(item, { pointerType: "mouse" });
+
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
   });
 
   it("closes the pages panel on Escape, focus back on the item", () => {

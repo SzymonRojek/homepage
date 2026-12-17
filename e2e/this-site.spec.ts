@@ -4,11 +4,12 @@ import { test, expect, pageErrors, pauseClock } from "./fixtures";
 import {
   FOOTER,
   NIGHT,
-  OLIVE,
+  ON_DARK_ROW,
   PAGE,
-  PLUM_NOIR,
-  SURFACE,
+  QUIET_WHITE,
   TRANSPARENT,
+  WASABI,
+  WHITE,
 } from "./data/colours";
 
 // The test strategy's pages, each written into an HTML file of its own by
@@ -239,8 +240,10 @@ test.describe("the test strategy's pages @desktop", () => {
 
     // 4% since 2026-12-13: at the 7% it had, the accent line over the
     // heading read 4.34:1 where it crossed a line, under AA (grid.ts).
+    // White since 2026-12-17, when the band became dark in both themes:
+    // the heading ink it was drawn in has nothing to show against there.
     const grid =
-      "linear-gradient(rgba(30, 18, 24, 0.04) 1px, rgba(0, 0, 0, 0) 1px), linear-gradient(90deg, rgba(30, 18, 24, 0.04) 1px, rgba(0, 0, 0, 0) 1px)";
+      "linear-gradient(rgba(255, 255, 255, 0.04) 1px, rgba(0, 0, 0, 0) 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, rgba(0, 0, 0, 0) 1px)";
     // Two layers, the rows' lines and the columns', each laid the same way.
     // The page writes one position and one size, which CSS repeats for
     // every layer. Chromium reported the value once per layer until the
@@ -332,12 +335,14 @@ test.describe("the header on a strategy page", () => {
   });
 
   // The bar has carried no fill since 2026-12-16 and stands bare wherever
-  // the page stands, so what is under it decides its words: a photograph on
-  // the homepage and the references page, where they are white
-  // (data-on-photo), and here the hero's own band, where they are the
-  // heading ink. The references spec read both halves while the fill still
-  // existed; this is the half it used to show.
-  test("sets the header's words in the heading ink, where no photograph stands under it @desktop", async ({
+  // the page stands, so what is under it decides its words. **Since
+  // 2026-12-17 that is a dark block on every page of the site**: the user
+  // had these pages open dark whichever theme the visitor is in, as the
+  // homepage's hero and the references page already did, both photographs
+  // under a Plum Noir veil. So the words are white here too, under the
+  // same mark those two carry, data-on-dark. They were the heading ink
+  // while the band was the light plum.
+  test("sets the header's words in white on the dark opening band @desktop", async ({
     thisSitePage,
   }) => {
     await thisSitePage.goto(pages[1].path);
@@ -347,24 +352,27 @@ test.describe("the header on a strategy page", () => {
       "background-color",
       TRANSPARENT,
     );
-    await expect(skills).toHaveCSS("color", PLUM_NOIR);
+    await expect(thisSitePage.topBar.strip).toHaveAttribute("data-on-dark", "");
+    await expect(skills).toHaveCSS("color", WHITE);
 
-    // The hairline along its foot (2026-12-16) is the quiet rule between the
-    // bar's two groups of links here (headerLine, #DDD3D9); on a photograph
-    // it is a see-through white instead (e2e/navigation.spec.ts).
+    // The hairline along its foot (2026-12-16) is a see-through white on a
+    // dark block, as it is on the two photographs; it was the light bar's
+    // own quiet rule, #DDD3D9, while this band was light.
     await expect(thisSitePage.topBar.strip).toHaveCSS(
       "border-bottom-width",
       "1px",
     );
     await expect(thisSitePage.topBar.strip).toHaveCSS(
       "border-bottom-color",
-      "rgb(221, 211, 217)",
+      QUIET_WHITE,
     );
 
     await skills.hover();
 
-    // The links' olive (#4D6B14) under the pointer, once the fade ends.
-    await expect(skills).toHaveCSS("color", OLIVE);
+    // Wasabi under the pointer, once the fade ends: the accent a dark
+    // block takes in both themes, the light theme's olive being 2.97:1 on
+    // it.
+    await expect(skills).toHaveCSS("color", WASABI);
   });
 
   // The panel under "Test strategy" marks the page being read since
@@ -380,10 +388,12 @@ test.describe("the header on a strategy page", () => {
 
     const marked = panel.getByRole("link", { name: /^Automation framework/ });
     await expect(marked).toHaveAttribute("aria-current", "page");
-    // The fill every secondary control on the site takes (#EDE6EA), and
-    // the olive on it; the four rows beside it carry neither.
-    await expect(marked).toHaveCSS("background-color", SURFACE);
-    await expect(marked).toHaveCSS("color", OLIVE);
+    // A white at 22% on the dark panel (1.36:1), with Wasabi on it; the
+    // four rows beside it carry neither. The fill is the panel's own, not
+    // one of the page's: the navigation keeps one set of colours whatever
+    // the theme (2026-12-17).
+    await expect(marked).toHaveCSS("background-color", ON_DARK_ROW);
+    await expect(marked).toHaveCSS("color", WASABI);
     await expect(panel.getByRole("link", { name: /^Risk analysis/ })).toHaveCSS(
       "background-color",
       TRANSPARENT,
@@ -432,10 +442,12 @@ test.describe("the line over a strategy page's heading @desktop", () => {
     }).toPass();
     await expect(line).not.toHaveAttribute("data-shown", words);
     await expect(line).toHaveText(words);
-    // Then the words alone, for good, in the accent the band takes.
+    // Then the words alone, for good, in the accent the band takes:
+    // Wasabi in both themes since 2026-12-17, the band being a dark block
+    // whichever theme the page is in (the olive until then).
     await page.clock.runFor(1500);
     await expect(line).not.toHaveAttribute("data-shown");
-    await expect(line).toHaveCSS("color", OLIVE);
+    await expect(line).toHaveCSS("color", WASABI);
   });
 
   test("shows its words at once with reduced motion", async ({

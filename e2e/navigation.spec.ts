@@ -8,14 +8,15 @@ import {
   WASABI,
   NIGHT_CARD,
   NIGHT_TEXT,
+  QUIET_WHITE,
 } from "./data/colours";
 
 // The accent a step lighter, which the menu button takes under the pointer
-// (brand.accentHover, #E6EE6A), and the see-through white the bar's hairline
-// is where it stands on a photograph (brand.quietBorder): this spec is the
-// only one that reads either.
+// (brand.accentHover, #E6EE6A): this spec is the only one that reads it.
+// The bar's hairline is a see-through white wherever it stands on a dark
+// block, which is every page of the site now, so that colour moved to
+// data/colours.ts when this spec stopped being the only one to read it.
 const WASABI_LIGHT = "rgb(230, 238, 106)";
-const QUIET_WHITE = "rgba(255, 255, 255, 0.2)";
 
 test.describe("Navigation", () => {
   test.beforeEach(async ({ homePage }) => {
@@ -288,8 +289,12 @@ test.describe("Navigation", () => {
   // terraquest.co.uk, whose navigation carries one). With no fill left in
   // any state, that hairline is the whole of the bar's edge, and on the
   // hero's photograph it is a see-through white, as the words over it are
-  // white.
-  test("draws a hairline along the bar's foot, and nothing else of itself", async ({
+  // white. **Wide screens alone since 2026-12-17**, when the user had it
+  // off the phone row ("usun ten border!"): there the menu panel's own top
+  // line falls right under it, and the two read as one thick rule. The
+  // phone row's bare foot is asserted below, in "takes no colour of its
+  // own at all @mobile", where the bar's colours in every state are.
+  test("draws a hairline along the bar's foot, and nothing else of itself @desktop", async ({
     homePage,
   }) => {
     const strip = homePage.topBar.strip;
@@ -329,21 +334,35 @@ test.describe("Navigation", () => {
 
     await test.step("Let’s talk is hidden until it opens, in a panel across the window under the bar", async () => {
       const nav = homePage.topBar.sections;
+      const panel = homePage.topBar.menuPanel;
       await expect(homePage.topBar.contactLink).toBeHidden();
+      // **Shut, the panel stands a whole height above the window that
+      // clips it**, which is the bar's own bottom edge, so no part of it
+      // is on the page: it comes down from under the bar and goes back
+      // under it (the user, 2026-12-17), where a grid row growing from 0fr
+      // had revealed the links where they already stood and could not
+      // shrink past the panel's own padding.
+      // Shut, it is also out of the accessibility tree, so it is measured
+      // through the button that owns it rather than by its role.
+      await expect
+        .poll(() => homePage.topBar.menuPanelBottom())
+        .toBeLessThanOrEqual(80);
 
       await menu.click();
       await expect(homePage.topBar.contactLink).toBeVisible();
-      // The panel is the navigation itself: from one edge of the window to
-      // the other, right under the bar's 80px row, in the bar's own white
-      // (#FFFFFF), once it has slid into place.
+      // Open: from one edge of the window to the other, right under the
+      // bar's 80px row, in the navigation's own colour, which is the dark
+      // panel in both themes since 2026-12-17 (the bar's white until then).
       const content = await homePage.contentWidth();
       await expect
         .poll(async () => {
-          const { x, y, width } = (await nav.boundingBox())!;
+          const { x, y, width } = (await panel.boundingBox())!;
           return [x, y, width].map(Math.round);
         })
         .toEqual([0, 80, content]);
-      await expect(nav).toHaveCSS("background-color", WHITE);
+      await expect(panel).toHaveCSS("background-color", NIGHT_CARD);
+      // The window it slides through carries no colour of its own.
+      await expect(nav).toHaveCSS("background-color", TRANSPARENT);
       // The theme switch is in the footer, not the menu.
       await expect(nav.getByRole("button", { name: "Dark mode" })).toHaveCount(
         0,
@@ -747,10 +766,14 @@ test.describe("Navigation in the dark theme", () => {
     // which starts under it, runs on behind the wordmark and the menu
     // button (the user, 2026-12-02, when it was still filled there; since
     // 2026-12-15 what runs on behind it is the photograph, which fills the
-    // band from its very top). Near-white words, no shadow.
+    // band from its very top). Near-white words, no shadow, and since
+    // 2026-12-17 no line along its foot either: the hairline the wide bar
+    // carries went from the phone row, where the menu panel's own top line
+    // falls right under it ("usun ten border!").
     await expect(bar).toHaveCSS("background-color", TRANSPARENT);
     await expect(bar).toHaveCSS("color", NIGHT_TEXT);
     await expect(bar).toHaveCSS("box-shadow", "none");
+    await expect(bar).toHaveCSS("border-bottom-width", "0px");
     await expect
       .poll(() =>
         homePage.hero.root.evaluate((header) => {
@@ -770,6 +793,7 @@ test.describe("Navigation in the dark theme", () => {
     await homePage.scrollInSteps(-150);
     await expect(bar).toHaveCSS("background-color", TRANSPARENT);
     await expect(bar).toHaveCSS("box-shadow", "none");
+    await expect(bar).toHaveCSS("border-bottom-width", "0px");
 
     // The phone menu was the last thing that filled it, until the user had
     // the brown fill off too (2026-12-16): the strip stays bare with the
@@ -781,9 +805,15 @@ test.describe("Navigation in the dark theme", () => {
     await expect(bar).toBeInViewport();
     await expect(bar).toHaveCSS("background-color", TRANSPARENT);
     await expect(bar).toHaveCSS("box-shadow", "none");
-    await expect(homePage.topBar.sections).toHaveCSS(
+    await expect(homePage.topBar.menuPanel).toHaveCSS(
       "background-color",
       NIGHT_CARD,
+    );
+    // The nav itself is only the window the panel slides through since
+    // 2026-12-17, so it carries no colour at all.
+    await expect(homePage.topBar.sections).toHaveCSS(
+      "background-color",
+      TRANSPARENT,
     );
   });
 });

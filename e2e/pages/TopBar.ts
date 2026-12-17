@@ -13,6 +13,12 @@ export class TopBar {
   readonly strip: Locator;
   readonly menuButton: Locator;
   readonly sections: Locator;
+  // The panel the menu rides on, up to 991px. Since 2026-12-17 the <nav>
+  // is only the window that clips it - no colour of its own - and the
+  // colour, the shadow and the links are on the sheet inside it, which is
+  // its one element child, so that the whole block can slide down from
+  // under the bar and back under it.
+  readonly menuPanel: Locator;
   // "Let’s talk": the bar's button, in the navigation over the section links
   // on a desktop, the menu's last entry below that.
   readonly contactLink: Locator;
@@ -42,6 +48,7 @@ export class TopBar {
     this.strip = this.wordmark.locator("..").locator("..");
     this.menuButton = page.getByRole("button", { name: "Menu" });
     this.sections = page.getByRole("navigation", { name: "Sections" });
+    this.menuPanel = this.sections.locator("> div");
     this.contactLink = this.sections.getByRole("link", {
       name: "Let’s talk",
       exact: true,
@@ -83,6 +90,22 @@ export class TopBar {
   async bottom() {
     const strip = (await this.strip.boundingBox())!;
     return strip.y + strip.height;
+  }
+
+  // Where the panel the menu rides on ends, rounded, in the window. Shut,
+  // the <nav> is `visibility: hidden`, so it is out of the accessibility
+  // tree and getByRole cannot reach it at all - which is the point of it -
+  // and the panel is found from the menu button that owns it instead
+  // (aria-controls), so one measurement serves both states.
+  menuPanelBottom() {
+    return this.menuButton.evaluate((button) => {
+      const nav = document.getElementById(
+        button.getAttribute("aria-controls")!,
+      );
+      const panel = nav!.firstElementChild!;
+
+      return Math.round(panel.getBoundingClientRect().bottom);
+    });
   }
 
   // The menu button's colours: one of its three lines (each drawn as a span
