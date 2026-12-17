@@ -1,18 +1,18 @@
 import styled from "styled-components";
 
-// The two cuts of the photograph, in pixels (index.tsx picks between them).
-// The strip takes its height from the window's width and these proportions,
-// so each cut is shown whole: the photograph's right-hand third is me at the
-// desk, and any crop from the sides takes my head off the page.
-export const wideCut = { width: 1216, height: 520 } as const;
+// The frame, in pixels, and the same frame at a phone's size (index.tsx
+// picks between them for weight alone). Since 2026-12-17 the strip is the
+// whole photograph at every width – the user, of the frame he gave that
+// day: "na desktopie nie zwezaj wysokosci tego zdjecia". It takes its
+// height from the window's width and the frame's own proportions, so
+// nothing is cropped anywhere: not from the sides, where my head is, and
+// not from the bottom either, where a 520px letterbox used to cut the desk
+// away on wide windows.
+export const wideCut = { width: 1216, height: 830 } as const;
 export const phoneCut = { width: 860, height: 587 } as const;
 
-// Past this the strip would eat the screen, so a window wider than the
-// photograph crops it – from the bottom alone, where the desk is (see Shot).
-const maxHeight = 520;
-
 const strip = (cut: { width: number; height: number }) =>
-  `min(calc(100vw * ${cut.height} / ${cut.width}), ${maxHeight}px)`;
+  `calc(100vw * ${cut.height} / ${cut.width})`;
 
 // A full-bleed photograph between How I test and How I use AI (the user,
 // 2026-12-15). It takes the whole window as the bands do, and carries the
@@ -36,8 +36,8 @@ export const Strip = styled.div.attrs({ className: "section-band" })`
     height: 100%;
   }
 
-  /* The phone's cut is the whole frame, almost square: a letterbox on a
-     narrow screen would be a smear. */
+  /* A phone is served a smaller copy of the same frame, so the strip keeps
+     one shape at every width. */
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
     height: ${strip(phoneCut)};
   }
@@ -48,7 +48,8 @@ export const Shot = styled.img`
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* Aligned to the top, so the only crop a wide window makes is off the
-     bottom, where the desk is, and the screens and my head stay. */
+  /* Nothing is cropped at any width now that the strip keeps the frame's
+     own proportions; the top alignment stands for the rounding a browser
+     does, so what it could ever lose is a pixel of the desk. */
   object-position: center top;
 `;

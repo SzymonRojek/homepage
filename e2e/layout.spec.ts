@@ -390,26 +390,23 @@ test.describe("Layout", () => {
   });
 
   // The photograph of the two screens spans the page as a band does, and
-  // the strip's height follows the window's width, so the frame is only
-  // ever cropped from the bottom: its right-hand third is the man at the
-  // desk, and a crop from the sides would take his head off the page (the
-  // user, 2026-12-15). The whole width is on screen at every size, and the
-  // cap on the strip's height takes the bottom quarter, the desk, on the
-  // widest windows. The colours are the photograph's own: a duotone in the
-  // page's two colours was built and dropped the same day, so nothing
-  // filters it.
-  test("the desk photograph spans the page, keeps its whole width and its own colours @desktop", async ({
+  // since 2026-12-17 the whole frame is on screen at every width (the user:
+  // "na dekstopie nie zwezaj wysokosci tego zdjecia"), so nothing is
+  // cropped anywhere: the strip's height is the window's width by the
+  // frame's own proportions, which is what both shares being 1 says. The
+  // cap that took the bottom quarter on the widest windows went with that
+  // word. A crop from the sides stays forbidden whatever frame comes next:
+  // the right-hand third is the man at the desk, and it would take his head
+  // off the page (the user, 2026-12-15). The colours are the photograph's
+  // own: a duotone in the page's two colours was built and dropped that
+  // day, so nothing filters it.
+  test("the desk photograph spans the page, shows the whole frame and keeps its own colours @desktop", async ({
     page,
     homePage,
   }) => {
     await homePage.goto();
 
-    for (const { width, downShown } of [
-      { width: 1600, downShown: 0.76 },
-      { width: 1280, downShown: 0.95 },
-      { width: 1024, downShown: 1 },
-      { width: 768, downShown: 1 },
-    ]) {
+    for (const width of [1600, 1280, 1024, 768]) {
       await page.setViewportSize({ width, height: 900 });
 
       await expect
@@ -417,7 +414,7 @@ test.describe("Layout", () => {
         .toEqual({
           cut: expect.stringMatching(/desk-wide/),
           acrossShown: 1,
-          downShown,
+          downShown: 1,
           spansPage: true,
           filter: "none",
         });

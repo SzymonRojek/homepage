@@ -6,10 +6,11 @@ import { Shot, Strip, wideCut } from "./styled";
 
 // The photograph that parts How I test from How I use AI: my own two
 // screens, the dashboard and the query behind it, so the section above it
-// is shown as well as told. Two cuts of the one frame, not two sizes of it:
-// a phone's strip is far taller in proportion than a desktop's, and the
-// whole frame fits it, while a wide window takes a letterbox of the same
-// photograph. Both hold the two screens and me, which is the picture.
+// is shown as well as told. Since 2026-12-17 it is one frame shown whole at
+// every width (the user: "na desktopie nie zwezaj wysokosci tego zdjecia"),
+// so the two files are two sizes of it and nothing more – a phone is served
+// the smaller one for its weight. Until then they were two cuts, a
+// letterbox for a wide window and the whole frame for a phone.
 export const DeskPhoto = () => {
   const theme = useTheme();
 

@@ -89,8 +89,8 @@ describe("MainHeader", () => {
     expect(photo).toHaveAttribute("fetchpriority", "high");
     expect(photo).not.toHaveAttribute("loading");
     // Its own proportions, so the band keeps its room while it loads.
-    expect(photo).toHaveAttribute("width", "1280");
-    expect(photo).toHaveAttribute("height", "700");
+    expect(photo).toHaveAttribute("width", "1344");
+    expect(photo).toHaveAttribute("height", "756");
     expect(screen.queryByRole("img", { name: "Szymon Rojek" })).toBeNull();
     // The veil over it is decoration, and so is the wave at its foot.
     expect(screen.getAllByRole("img")).toHaveLength(1);

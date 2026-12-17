@@ -44,8 +44,8 @@ export const References = () => (
         <Shot
           src={photo}
           alt={referencesPhoto.alt}
-          width={1248}
-          height={831}
+          width={1344}
+          height={756}
           fetchPriority="high"
           draggable={false}
         />

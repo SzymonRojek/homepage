@@ -49,8 +49,8 @@ export const MainHeader = () => {
         <Shot
           src={photo}
           alt={mainHeroPhoto.alt}
-          width={1280}
-          height={700}
+          width={1344}
+          height={756}
           fetchPriority="high"
           draggable={false}
         />
