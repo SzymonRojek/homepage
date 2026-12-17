@@ -3,13 +3,17 @@ import { cursor } from "../../../common/useTypewriter";
 import { contentColumn } from "../../../core/App/contentColumn";
 import { Wave as WaveStrip, waveHeight } from "../Wave";
 
-// The background circle's radius at each width: a quarter of it shows.
-const circle = { desktop: 170, laptop: 160, tablet: 130, mobile: 100 };
+// The background circle's radius at each width: a quarter of it shows. The
+// phone's was 100px until 2026-12-17, when the © line came to stand centred
+// at the foot of the footer in one colour: at 100px the circle reached its
+// first letter or two on a 360px screen, and a muted word on Wasabi is
+// 2.3:1. 72px keeps the corner clear of the line's own box at 360px, with
+// the line centred in a 328px column.
+const circle = { desktop: 170, laptop: 160, tablet: 130, mobile: 72 };
 
-// How far the © line's box sits above the footer's bottom: the row's 28px
-// padding, and half of what the 32px icons beside it are taller than its
-// 22.4px line. Its letters' dark part is drawn from the footer's corner.
-const copyrightLift = 28 + (32 - 14 * 1.6) / 2;
+// The scroll-up button's size, the reference's own 48px: over the 44px a
+// finger needs, so it is the same at every width.
+const scrollUpSize = 48;
 
 // A full-width footer on the page's darkest navy, in both themes, as the
 // reference page closes on its own. A Wasabi circle in its background since
@@ -25,27 +29,13 @@ export const Wrapper = styled.footer`
   color: ${({ theme }) => theme.colors.brand.text};
   background-color: ${({ theme }) => theme.colors.brand.dark};
   /* The circle is part of the footer's background, not an element: it
-     moves nothing and nothing moves for it (the user, 2026-12-01). It may
-     lie behind "© 2026. All rights reserved.", whose letters turn dark
-     where it does (see Bottom). --margin is the content's left margin,
-     measured from the footer's own width (it is a container), so the © line
-     knows how far the corner is. Safari before 16 has no container units:
-     there it is measured from the window's width (100vw), which a Mac's
-     overlay scrollbar leaves the same; without the fallback the © line's
-     letters lost their colour there and vanished. */
-  container-type: inline-size;
-  --margin: max(
-    ${({ theme }) => theme.layout.gutter.desktop}px,
-    (100vw - ${({ theme }) => theme.layout.maxWidth}px) / 2
-  );
+     moves nothing and nothing moves for it (the user, 2026-12-01). Nothing
+     is written over it either since 2026-12-17: the © line, which used to
+     stand in that corner with its letters painted dark where the circle lay
+     behind them, now stands under the icons, in one colour, and the circle
+     is smaller than its own space on a phone (see below). */
   --circle: ${circle.desktop}px;
 
-  @supports (width: 1cqw) {
-    --margin: max(
-      ${({ theme }) => theme.layout.gutter.desktop}px,
-      (100cqw - ${({ theme }) => theme.layout.maxWidth}px) / 2
-    );
-  }
   background-image: radial-gradient(
     circle var(--circle) at 0 100%,
     ${({ theme }) => theme.colors.brand.accent} calc(var(--circle) - 0.5px),
@@ -54,7 +44,6 @@ export const Wrapper = styled.footer`
   background-repeat: no-repeat;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletHorizontalMax}px) {
-    --margin: ${({ theme }) => theme.layout.gutter.tablet}px;
     --circle: ${circle.laptop}px;
   }
 
@@ -63,7 +52,6 @@ export const Wrapper = styled.footer`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    --margin: ${({ theme }) => theme.layout.gutter.mobile}px;
     --circle: ${circle.mobile}px;
   }
 
@@ -80,8 +68,7 @@ export const Wrapper = styled.footer`
 // The wave the footer opens on (see Wave): the last band's colour dipping
 // into the footer. It lies over the footer's top, out of the flow, and the
 // letter starts its height lower, so the heading keeps the section's space
-// under it. The back-to-top button rests above the footer's top edge, and
-// so above the wave.
+// under it.
 export const Wave = styled(WaveStrip)`
   position: absolute;
   top: 0;
@@ -93,8 +80,17 @@ export const Inner = styled.div`
   position: relative;
 `;
 
-// The thanks on the left, the note on the right; one column on tablets and
-// phones.
+// The thanks on the left, the note on the right; one column on phones
+// alone. **It kept the two columns down to 768px on 2026-12-17**, at the
+// user's word after the heading was measured at every width: a portrait
+// tablet now reads the footer as a desktop does. Below 992px they are even
+// (1fr 1fr) with a 32px gap, and the heading is 28px there, which is what
+// the change took: in the 0.8fr column of the wide layout "Let’s ship
+// something" is 328px against 259px of room at 768px, and the heading's
+// ending cannot wrap (see Heading), so it would have run out of its column
+// rather than break. Even columns give it 336px, and 28px type brings the
+// line to 287px, clear of the 4% that CI's fallback font runs wider than
+// Poppins.
 export const Letter = styled.section`
   display: grid;
   grid-template-columns: 0.8fr 1.2fr;
@@ -105,11 +101,12 @@ export const Letter = styled.section`
   );
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
-    grid-template-columns: 1fr;
-    gap: 24px;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    grid-template-columns: 1fr;
     gap: 18px;
     padding-top: calc(
       ${({ theme }) => theme.layout.section.mobile}px + ${waveHeight}
@@ -138,9 +135,15 @@ export const Heading = styled.h2`
   color: ${({ theme }) => theme.colors.brand.text};
   text-wrap: balance;
 
-  /* "that users can trust" on one line, so the line breaks before "that"
-     and never inside the ending (the user, 2026-12-02). */
+  /* **The heading is two lines at every width since 2026-12-17** (the
+     user: always one under the other, as it was at the start): the ending
+     is a block of its own, so "Let’s ship something" keeps the first line
+     and "that users can trust" the second, where from about 1100px up the
+     whole line had fitted across. The ending is one line itself, never
+     broken inside (the user, 2026-12-02), which is what carries "that"
+     down with it. */
   span {
+    display: block;
     white-space: nowrap;
   }
 
@@ -194,13 +197,14 @@ export const Heading = styled.h2`
     }
   }
 
-  /* Narrower column on small laptops and landscape tablets, before the
-     footer goes to one column. */
+  /* Narrower column on small laptops and landscape tablets. */
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletHorizontalMax}px) {
     font-size: 32px;
   }
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+  /* From a portrait tablet down, where the two columns are even and half
+     as wide: 28px keeps both lines inside the left one (see Letter). */
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
     font-size: 28px;
   }
 `;
@@ -230,10 +234,15 @@ export const Note = styled.p`
 // the address is on the clipboard. It keeps the old button's weight and
 // place, so the footer still closes on one bright block.
 //
-// **It is filled like "Let’s talk" since 2026-12-16** (the user): the same
-// `brand.pop` as the header's call to action — the olive with white words
-// in the light theme, Wasabi with the dark page's ink in the dark one — so
-// the page's two buttons are one button in two places. **And it answers to
+// **It is Wasabi in both themes since 2026-12-17** (the user: "przy zmianie
+// mode color ma byc zawsze ten sam th wasabi"), the dark block's own accent
+// (`brand.accent`, with the dark page's ink on it, 13:1), as the footer,
+// the navigation and the pages' opening band already keep one colour
+// through a change of theme. It was filled like "Let’s talk" from
+// 2026-12-16 until then — the same `brand.pop` as the header's call to
+// action, the olive with white words in the light theme and Wasabi in the
+// dark one — so that the page's two buttons were one button in two places;
+// in the light theme they now differ. **And it answers to
 // a click, not to the pointer** (his word the same day): the hover change
 // is gone, and the fill turns on the press instead, to the pair the call
 // to action keeps for that (`ctaHover`: Plum Noir with white words in the
@@ -258,9 +267,9 @@ export const CopyAction = styled.button`
   font-size: 17px;
   line-height: 20px;
   font-weight: 600;
-  color: ${({ theme }) => theme.colors.brand.onPop};
-  background: ${({ theme }) => theme.colors.brand.pop};
-  border: 2px solid ${({ theme }) => theme.colors.brand.pop};
+  color: ${({ theme }) => theme.colors.brand.onAccent};
+  background: ${({ theme }) => theme.colors.brand.accent};
+  border: 2px solid ${({ theme }) => theme.colors.brand.accent};
   border-radius: ${({ theme }) => theme.borderRadiusSmall};
   cursor: pointer;
   transition:
@@ -306,10 +315,20 @@ export const CopyAction = styled.button`
     flex-shrink: 0;
   }
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.tabletHorizontalMax}px) {
+  /* **It follows the letter's own shape since 2026-12-17** (the user): in
+     two columns, the heading beside the note, it starts under the note,
+     where its words start; stacked in one column, with the heading and the
+     note both on the left, it is simply centred ("jak mamy heading i text
+     z lewej strony to email button niech bedzie wycentrowany"), so the
+     switch is the letter's own: a phone, since the letter kept its two
+     columns down to 768px later that day. It sat on the content's right
+     edge below desktops from 2026-11-30 until that day, which is what
+     keeping only the note to 36em was for. */
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
     display: flex;
     width: fit-content;
     margin-left: auto;
+    margin-right: auto;
   }
 `;
 
@@ -370,8 +389,8 @@ export const Stamp = styled.span`
      until 2026-12-16: the bar is there to cover the address while the
      words travel over it, and the user asked that nothing but the words
      appear. */
-  color: ${({ theme }) => theme.colors.brand.onPop};
-  background: ${({ theme }) => theme.colors.brand.pop};
+  color: ${({ theme }) => theme.colors.brand.onAccent};
+  background: ${({ theme }) => theme.colors.brand.accent};
   transform: translateY(101%);
   pointer-events: none;
 
@@ -440,10 +459,11 @@ export const ActionRow = styled.div`
   display: inline-flex;
   align-items: center;
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.tabletHorizontalMax}px) {
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
     display: flex;
     width: fit-content;
     margin-left: auto;
+    margin-right: auto;
   }
 `;
 
@@ -461,57 +481,13 @@ export const CopyStatus = styled.span`
   border: 0;
 `;
 
-// The last line: copyright on the left, GitHub, LinkedIn and the theme
-// switch on the right.
-export const Bottom = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  margin-top: 40px;
-  padding: 20px 0 28px;
-  font-size: 14px;
-  color: ${({ theme }) => theme.colors.brand.muted};
-
-  p {
-    margin: 0;
-  }
-
-  /* Where the background circle lies behind the © line, its letters are the
-     dark of the dark page on Wasabi (15:1); elsewhere the line's muted
-     colour. The letters are painted with the circle's shape, drawn from
-     the footer's corner: --margin to the left, the line's lift below. */
-  @supports (background-clip: text) or (-webkit-background-clip: text) {
-    p {
-      color: transparent;
-      background-image: radial-gradient(
-        circle var(--circle) at calc(-1 * var(--margin))
-          calc(100% + ${copyrightLift}px),
-        ${({ theme }) => theme.colors.brand.onAccent}
-          calc(var(--circle) - 0.5px),
-        ${({ theme }) => theme.colors.brand.muted} var(--circle)
-      );
-      -webkit-background-clip: text;
-      background-clip: text;
-    }
-  }
-
-  /* Forced colours drop backgrounds, which would leave the letters clear. */
-  @media (forced-colors: active) {
-    p {
-      color: CanvasText;
-      background: none;
-    }
-  }
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    margin-top: 28px;
-  }
-`;
-
-// GitHub and LinkedIn, then the theme switch, all small squares alike. A thin
-// line sets the switch apart, since it changes the page while the two links
-// leave it.
+// GitHub and LinkedIn, then the theme switch, all small squares alike. A
+// thin line sets the switch apart, since it changes the page while the two
+// links leave it. **They lead the last row since 2026-12-17** (the user,
+// after terraquest.co.uk), so they stand where the © line used to, in the
+// corner the Wasabi circle is drawn from, which is why their fill is opaque
+// (`brand.quiet` in `theme.ts`): a see-through one let the green through
+// and left the muted icons on it unreadable.
 export const Tools = styled.div`
   display: flex;
   align-items: center;
@@ -522,4 +498,146 @@ export const Divider = styled.span`
   width: 1px;
   height: 20px;
   background: ${({ theme }) => theme.colors.brand.line};
+`;
+
+// The last row: the icons on the left, the © line between them and the
+// scroll-up button, which keeps the bottom-right corner (the user,
+// 2026-12-17, after terraquest.co.uk's sub-footer, laid out exactly this
+// way: links, copyright, a round button at the right-hand end). The © line
+// and the icons had the other two corners until that day.
+//
+// On a phone the © line drops under the row and takes a line of its own,
+// centred on it, while the icons and the button keep the line above it, at
+// its two ends. The row wraps rather than being laid out again, so the only
+// thing that changes with the screen is which line the © line is on.
+export const Bottom = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: 40px;
+  padding: 20px 0 28px;
+  font-size: 14px;
+  color: ${({ theme }) => theme.colors.brand.muted};
+
+  /* **The © line is one colour throughout since 2026-12-17** (the user:
+     "text niech ma zawsze ten sam color"). From 2026-12-01 its letters were
+     painted with the Wasabi circle's own shape (background-clip: text over
+     a radial gradient drawn from the footer's corner, with a 100vw fallback
+     for Safari before 16, which has no container units), so that they read
+     dark where the circle lay behind them; the line has left that corner
+     for the middle of the row, and the circle is drawn clear of it on a
+     phone, so nothing is left for the gradient to do. */
+  p {
+    margin: 0;
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
+    margin-top: 28px;
+    row-gap: 20px;
+
+    /* The icons and the button keep the one line, at both its ends, and the
+       © line takes the next one whole and centred on it (the user,
+       2026-12-17: the links and the theme button level with the arrow at
+       every width, the © line underneath them and centred). It is last by
+       its order alone, so the row still reads icons, copyright, button in
+       the page itself. */
+    p {
+      order: 1;
+      flex-basis: 100%;
+      text-align: center;
+    }
+  }
+`;
+
+// The scroll-up button at the row's right-hand end, after the reference's
+// own (the user, 2026-12-17): a round disc a step over the footer with a
+// thin ring and a white chevron, no label and no shadow. **It is in the
+// flow, as the reference's is, not fixed to the window**, and it is the
+// page's only way back to the top since that day, when the user had the
+// fixed button that floated on the right taken off the page ("usun ten
+// gorny arrow button"), so it carries none of that button's progress
+// ring.
+// The arrow goes up and out of the disc, and comes back into it from
+// under its bottom edge: one pass, each time the pointer arrives. It is
+// clipped by the disc, so the step from the top to the bottom happens
+// where nothing can be seen, and the two legs have their own easing, out
+// of the disc gathering speed and back into it slowing down, so the pass
+// reads as one movement rather than two.
+const arrowUp = keyframes`
+  0% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  48% {
+    transform: translateY(-210%);
+  }
+  52% {
+    transform: translateY(210%);
+    animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  }
+  100% {
+    transform: translateY(0);
+  }
+`;
+
+export const ScrollUpLink = styled.a`
+  display: grid;
+  place-items: center;
+  flex: none;
+  /* The arrow is clipped to the disc while it leaves and returns. */
+  overflow: hidden;
+  width: ${scrollUpSize}px;
+  height: ${scrollUpSize}px;
+  color: ${({ theme }) => theme.colors.brand.text};
+  background: ${({ theme }) => theme.colors.brand.quiet};
+  border: 1px solid ${({ theme }) => theme.colors.brand.quietBorder};
+  border-radius: 50%;
+  /* **At rest it is the quiet disc beside the icons; the pointer is what
+     changes it** (the user, 2026-12-17, after the reference's own button
+     turned out to answer a pointer with nothing at all): the disc lifts a
+     step off the footer and its ring takes the squares' hover edge, over
+     the 0.3 s the footer's other controls take, and the arrow goes up out
+     of it and back in from below, once (arrowUp above), the way the page is
+     about to go. **No Wasabi here** (his word the same day, after a fill
+     in the accent was tried): the lift is the white at 22% that the
+     navigation's rows take on a flat dark block, so the disc only grows a
+     little lighter and the arrow stays white. The keyboard gets both, so
+     what a pointer shows is not kept from it. */
+  transition:
+    background-color 0.3s ease-in,
+    border-color 0.3s ease-in;
+
+  &:hover,
+  &:focus-visible {
+    background: ${({ theme }) => theme.colors.brand.row};
+    border-color: ${({ theme }) => theme.colors.brand.photo};
+  }
+
+  /* One pass an arrival, never a loop: the count is the default 1, and
+     nothing but the pointer leaving and coming back can start it again. */
+  &:hover svg,
+  &:focus-visible svg {
+    animation: ${arrowUp} 0.45s both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &:hover svg,
+    &:focus-visible svg {
+      animation: none;
+    }
+  }
+`;
+
+export const ScrollUpIcon = styled.svg`
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 `;

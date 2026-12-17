@@ -7,13 +7,10 @@ import {
   SURFACE,
   WHITE,
   WASABI_MIST,
-  PLUM_NOIR,
-  OLIVE,
   WASABI,
   NIGHT,
   NIGHT_BAND,
   NIGHT_AI,
-  NIGHT_TEXT,
 } from "./data/colours";
 
 test.describe("with a light OS theme", () => {
@@ -57,7 +54,16 @@ test.describe("with a light OS theme", () => {
     });
   });
 
-  test("the wordmark is two colours in both themes: the first name, then the y's long stroke with the surname", async ({
+  // **The wordmark's two colours do not change with the theme any more**
+  // (2026-12-17): every page of the site opens on a dark block - the
+  // homepage's hero and the references page are photographs under a Plum
+  // Noir veil, and the strategy pages' band is dark in both themes at the
+  // user's word - and the bar has carried no fill since 2026-12-16, so
+  // the drawing stands on a dark block wherever it is read. The theme's
+  // own pair (the olive with Plum Noir, Wasabi with the near-white) is
+  // still in the stylesheet and shows nowhere; this test is what would
+  // catch a page that opened light again with white words on it.
+  test("the wordmark is two colours on a dark block, the same in both themes", async ({
     homePage,
     thisSitePage,
   }) => {
@@ -70,16 +76,11 @@ test.describe("with a light OS theme", () => {
         const shapes = Array.from(link.querySelectorAll("path"));
         return shapes.map((shape) => getComputedStyle(shape).fill);
       });
-    // Light: the olive (#4D6B14), then the headings' Plum Noir (#1E1218).
-    const light = [OLIVE, PLUM_NOIR];
-    // Dark: Wasabi (#D9E436), then the theme's near-white (#F7F4F6).
-    const dark = [WASABI, NIGHT_TEXT];
+    // Wasabi (#D9E436), then white: the accent and the words a dark block
+    // takes, in both themes.
+    const onDark = [WASABI, WHITE];
 
-    // On the homepage the bar stands on the hero's photograph, where both
-    // shapes take the dark block's own colours whatever the theme (since
-    // 2026-12-15, as on the references page). Still two colours, and not
-    // the theme's two.
-    await expect.poll(() => colours(homePage.topBar)).toEqual([WASABI, WHITE]);
+    await expect.poll(() => colours(homePage.topBar)).toEqual(onDark);
 
     // Scrolling leaves them as they are: the bar used to fill a step down
     // the page and come back filled on the way up, and that is where the
@@ -87,15 +88,15 @@ test.describe("with a light OS theme", () => {
     // of the page and stopped answering the scroll.
     await homePage.scrollInSteps(700);
     await homePage.scrollInSteps(-120);
-    await expect.poll(() => colours(homePage.topBar)).toEqual([WASABI, WHITE]);
+    await expect.poll(() => colours(homePage.topBar)).toEqual(onDark);
 
-    // So they are read where the band under the bar is no photograph: a
-    // strategy page, which opens on the hero's own band.
+    // And a strategy page, where the band under the bar is no photograph
+    // but is dark all the same, reads the same pair in either theme.
     await thisSitePage.goto("/this-site/risks/");
 
-    await expect.poll(() => colours(thisSitePage.topBar)).toEqual(light);
+    await expect.poll(() => colours(thisSitePage.topBar)).toEqual(onDark);
     await thisSitePage.footer.themeSwitch.click();
-    await expect.poll(() => colours(thisSitePage.topBar)).toEqual(dark);
+    await expect.poll(() => colours(thisSitePage.topBar)).toEqual(onDark);
   });
 
   test("the hero and every section change their background with the theme, down to the footer", async ({

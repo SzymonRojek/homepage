@@ -284,6 +284,7 @@ test("the page's outline holds its landmarks, regions and headings @desktop", as
         - listitem:
           - link "LinkedIn (opens in a new tab)"
       - button "Dark mode" [pressed=false]
+      - link "Back to top"
   `);
 });
 

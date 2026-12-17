@@ -11,9 +11,18 @@ import { decoding } from "../../common/decoding";
 // page of their own and two features needed the same shell: a page that
 // looks like the others by construction, not by being kept in step.
 
+// The band is dark in both themes since 2026-12-17, at the user's word
+// ("w test strategy hero niech zawsze ma ciemny bgc"), so the page opens
+// the same way whichever theme the visitor is in - as the homepage's hero
+// and the references page already did, both being photographs under a Plum
+// Noir veil. Its words are a dark block's: white, with Wasabi for the
+// small line over the heading (Eyebrow) and for marked words, and the top
+// bar above it stands bare in the same white (TopBar onDark). `heroBand`
+// is that one colour in both themes now; it was the light plum band until
+// then.
 export const Intro = styled.section`
   padding-top: ${({ theme }) => 40 + theme.layout.topBar.desktop}px;
-  color: ${({ theme }) => theme.colors.textPrimary};
+  color: ${({ theme }) => theme.colors.brand.text};
   background-color: ${({ theme }) => theme.colors.heroBand};
   ${heroGrid("bottom")}
 
@@ -60,8 +69,10 @@ export const IntroInner = styled.div`
 // accent, by CSS, so screen readers read the words.
 export const Eyebrow = styled.p`
   /* It decodes into place as the page opens, as the hero's line does
-     (useDecode; the user, 2026-12-15). */
-  --ink: ${({ theme }) => theme.colors.qa.accent};
+     (useDecode; the user, 2026-12-15). Wasabi, the accent of every dark
+     block in both themes, since the band became one on 2026-12-17: the
+     light theme's olive is 2.97:1 on it. */
+  --ink: ${({ theme }) => theme.colors.brand.accent};
   ${decoding}
   margin: 0 0 16px;
   font-size: 14px;
@@ -76,9 +87,14 @@ export const Eyebrow = styled.p`
   }
 `;
 
+// The band is dark in both themes since 2026-12-17, so the heading takes
+// the dark block's white: bigLine, which every big line on the site wears,
+// sets the heading ink itself, and inheriting the band's colour is not
+// enough to undo it.
 export const Title = styled.h1`
   ${bigLine}
   text-wrap: balance;
+  color: ${({ theme }) => theme.colors.brand.text};
 `;
 
 export const Lead = styled.p`

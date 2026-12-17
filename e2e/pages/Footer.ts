@@ -25,6 +25,13 @@ export class Footer {
   readonly status: Locator;
   // The theme switch sits in the footer's last line.
   readonly themeSwitch: Locator;
+  // The copyright line, and the round link back to the top at the end of
+  // that same line.
+  readonly copyright: Locator;
+  readonly scrollUp: Locator;
+  // The line itself, reached through the copyright it holds, so that a
+  // test can measure the row's own edges rather than work out the gutter.
+  readonly lastRow: Locator;
 
   constructor(page: Page) {
     this.root = page.getByRole("contentinfo");
@@ -43,6 +50,12 @@ export class Footer {
     this.copiedStamp = this.copyButton.getByTestId("copied-stamp");
     this.status = this.root.getByRole("status");
     this.themeSwitch = this.root.getByRole("button", { name: "Dark mode" });
+    this.copyright = this.root.getByText(/^All Rights ©/);
+    this.scrollUp = this.root.getByRole("link", {
+      name: "Back to top",
+      exact: true,
+    });
+    this.lastRow = this.copyright.locator("..");
   }
 
   // "GitHub" or "LinkedIn": an icon link, named for a screen reader with the

@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { CopyEmail } from "./CopyEmail";
+import { ScrollUp } from "./ScrollUp";
 import { useTypewriter } from "../../../common/useTypewriter";
 import { profile } from "../profile";
 import { ThemeSwitch } from "../../../common/ThemeSwitch";
@@ -21,7 +22,8 @@ import {
 // The end of the page reads like a short note, not a contact form: the thanks
 // on the left, my words about teamwork and the address on the right, as a
 // button that copies it.
-// LinkedIn, GitHub and the theme switch sit in the line underneath.
+// LinkedIn, GitHub and the theme switch lead the line underneath, with the
+// copyright between them and the scroll-up button in the corner.
 // The heading, its last words in the accent, the word before them kept on
 // their line: "Let’s ship something " and "that users can trust".
 const [contactStart, contactEnd] = profile.contactHeading.split(
@@ -64,17 +66,18 @@ export const Footer = () => {
           </Message>
         </Letter>
         <Bottom id={footerLinksId}>
-          {/* The static copy of the page carries the build's year. Should a
-            visit fall in a new year before the next deploy, React keeps that
-            year instead of failing to take the copy over. */}
-          <p suppressHydrationWarning>
-            {`© ${new Date().getFullYear()}. All rights reserved.`}
-          </p>
           <Tools>
             <SocialIcons />
             <Divider aria-hidden="true" />
             <ThemeSwitch />
           </Tools>
+          {/* The static copy of the page carries the build's year. Should a
+            visit fall in a new year before the next deploy, React keeps that
+            year instead of failing to take the copy over. */}
+          <p suppressHydrationWarning>
+            {`All Rights © ${profile.name} ${new Date().getFullYear()}`}
+          </p>
+          <ScrollUp />
         </Bottom>
       </Inner>
     </Wrapper>

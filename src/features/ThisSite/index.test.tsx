@@ -4,8 +4,8 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 import { themeLight } from "../../core/App/theme";
 import { ThisSite } from ".";
 
-// The homepage's header, footer and back-to-top button have tests of their
-// own; here they only need to be there.
+// The homepage's header and footer have tests of their own; here they only
+// need to be there.
 vi.mock("../Homepage/TopBar", () => ({
   TopBar: ({ onHomepage }: { onHomepage: boolean }) => (
     <header>{`top bar, on the homepage: ${onHomepage}`}</header>
@@ -14,7 +14,6 @@ vi.mock("../Homepage/TopBar", () => ({
 vi.mock("../Homepage/Footer", () => ({
   Footer: () => <footer>the footer</footer>,
 }));
-vi.mock("../Homepage/BackToTop", () => ({ BackToTop: () => null }));
 
 // One jsdom and one module cache a worker (isolate: false): drop the mocks
 // before the next file.

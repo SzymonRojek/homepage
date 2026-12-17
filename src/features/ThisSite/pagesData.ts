@@ -35,6 +35,14 @@ export interface ProcessPage {
   title: string;
   // One sentence of what the page holds, in the lists that lead to it.
   summary: string;
+  // The line under the title in the top bar's "Test strategy" panel (the
+  // user, 2026-12-17, after terraquest.co.uk, whose menu names each page
+  // and says in a few words what it holds): three to five words, no full
+  // stop, each naming what its own page carries, so the five read as one
+  // shape at a glance. Shorter than `summary`, which was written for a
+  // list on a page and is too long for a menu row; pagesData.test.ts holds
+  // these to 40 characters, so a sentence cannot creep back in.
+  menuLine: string;
   // The search result's text: at most 160 characters (pagesData.test.ts).
   description: string;
   // The line under the title, as the hero's bio is: one short sentence that
@@ -77,6 +85,7 @@ export const processPages: ProcessPage[] = [
   {
     slug: "risks",
     title: "Risk analysis",
+    menuLine: "Fifteen risks, ranked and traced",
     summary:
       "The approach, what is in and out of scope, fifteen product risks ranked by likelihood and impact, and the test that covers each one.",
     description:
@@ -327,6 +336,7 @@ export const processPages: ProcessPage[] = [
   {
     slug: "levels",
     title: "Test levels",
+    menuLine: "Six levels, static to acceptance",
     summary:
       "Six levels from static analysis to acceptance, the techniques behind the cases, and the ISO/IEC 25010 quality model.",
     description:
@@ -451,6 +461,7 @@ export const processPages: ProcessPage[] = [
   {
     slug: "framework",
     title: "Automation framework",
+    menuLine: "Playwright, page objects, lint rules",
     summary:
       "Page objects, locators by role, a fixture that guards against API calls, the patterns lint forbids, the browsers and devices, flaky tests, and what the specs measure.",
     description:
@@ -465,8 +476,8 @@ export const processPages: ProcessPage[] = [
           {
             kind: "text",
             paragraphs: [
-              "Tests reach the homepage through one page object, `HomePage`, made of one object per part of it: the top bar, the hero, How I test, How I use AI, Experience, Skills, the footer, the back-to-top button and the document's head. The references and these pages have one each of their own, holding the same top bar, footer and head, so a check on the header is written once and run on every page.",
-              "A page object finds things and does things – open the menu, scroll in steps, read how full the back-to-top ring is – and never asserts: every `expect` stays in the spec.",
+              "Tests reach the homepage through one page object, `HomePage`, made of one object per part of it: the top bar, the hero, How I test, How I use AI, Experience, Skills, the footer and the document's head. The references and these pages have one each of their own, holding the same top bar, footer and head, so a check on the header is written once and run on every page.",
+              "A page object finds things and does things – open the menu, scroll in steps, read where the menu panel's bottom edge stands – and never asserts: every `expect` stays in the spec.",
             ],
           },
         ],
@@ -589,6 +600,7 @@ export const processPages: ProcessPage[] = [
   {
     slug: "pipeline",
     title: "Quality gates",
+    menuLine: "Eight gates before each deploy",
     summary:
       "The entry and exit criteria, the eight gates every push passes before a deploy, the checks that run on a schedule, the pipeline's own security, and the way back.",
     description:
@@ -733,6 +745,7 @@ export const processPages: ProcessPage[] = [
   {
     slug: "results",
     title: "Test effectiveness",
+    menuLine: "Mutation score and dated results",
     summary:
       "How I check that the tests can fail, the dated results so far, how a defect is handled, and how the AI agents that help are kept in check.",
     description:

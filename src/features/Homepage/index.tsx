@@ -8,7 +8,6 @@ import { DeskPhoto } from "./DeskPhoto";
 import { Skills } from "./Skills";
 import { Experience } from "./Experience";
 import { Footer } from "./Footer";
-import { BackToTop } from "./BackToTop";
 import { Wave } from "./Wave";
 
 export const Homepage = () => {
@@ -20,7 +19,7 @@ export const Homepage = () => {
       {/* The band under it is a dark photograph since 2026-12-15, so the
           bar's own words stand white on it while it is bare, at the top of
           the page, and take their usual colours the moment it fills. */}
-      <TopBar onPhoto />
+      <TopBar onDark />
       {/* The page's content, the hero first, so the skip link lands on the
           headline. It spans the window, as the hero's band does; the
           sections keep to the content column inside it. */}
@@ -63,7 +62,6 @@ export const Homepage = () => {
         </Container>
       </main>
       <Footer />
-      <BackToTop />
     </>
   );
 };

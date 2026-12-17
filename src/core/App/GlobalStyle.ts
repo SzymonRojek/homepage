@@ -95,10 +95,21 @@ export const GlobalStyle = createGlobalStyle`
        test, Skills, the room between the bands — the sections' edges stood
        out against it as a glimpse of the theme being left behind (the user,
        2026-12-13, twice). The buttons, the bar's fill and the cards' shadow
-       all fade on a hover too, and were caught the same way. */
+       all fade on a hover too, and were caught the same way.
+
+       **The same holds while the layout changes width** (the user,
+       2026-12-17): crossing 992px swaps the row of links for the phone
+       menu, and the browser starts the menu's own closing transition, whose
+       visibility waits for the block to roll up, on a media query's change
+       as readily as on a click - so a shut menu stood open across the page
+       for 0.30 s as the hamburger arrived (common/useLayoutChange.ts marks
+       the document for the two frames it takes to paint the new shape). */
     html[data-theme-changing] *,
     html[data-theme-changing] *::before,
-    html[data-theme-changing] *::after {
+    html[data-theme-changing] *::after,
+    html[data-layout-changing] *,
+    html[data-layout-changing] *::before,
+    html[data-layout-changing] *::after {
         transition: none !important;
     }
 

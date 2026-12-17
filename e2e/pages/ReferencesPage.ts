@@ -1,5 +1,4 @@
 import type { Locator, Page } from "@playwright/test";
-import { BackToTop } from "./BackToTop";
 import { Footer } from "./Footer";
 import { Head } from "./Head";
 import { References } from "./References";
@@ -30,7 +29,6 @@ export class ReferencesPage {
   // The section itself, the same one the homepage held until 2026-12-13.
   readonly references: References;
   readonly footer: Footer;
-  readonly backToTop: BackToTop;
 
   constructor(page: Page) {
     this.page = page;
@@ -48,7 +46,6 @@ export class ReferencesPage {
     });
     this.references = new References(page);
     this.footer = new Footer(page);
-    this.backToTop = new BackToTop(page);
   }
 
   async goto(path = "/references/") {

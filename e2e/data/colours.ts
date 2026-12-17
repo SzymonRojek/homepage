@@ -39,7 +39,17 @@ export const NIGHT_BAND = "rgb(48, 35, 43)";
 // then, which the dark page was 1.04:1 from).
 export const FOOTER = "rgb(48, 35, 43)";
 // The dark cards, the raised top bar and the featured card (#3F2F39).
+// The navigation's panels take it in both themes since 2026-12-17: the
+// menu across the window, and the panel of the strategy's five pages.
 export const NIGHT_CARD = "rgb(63, 47, 57)";
+// A see-through white on a dark block: the bar's hairline along its foot
+// and the rule between its two groups of links, where it stands on a
+// photograph or a dark band (#FFFFFF at 0.2).
+export const QUIET_WHITE = "rgba(255, 255, 255, 0.2)";
+// The fill a row of the pages panel takes under the pointer, from the
+// keyboard and on the page being read (#FFFFFF at 0.22, 1.36:1 on the
+// panel, since 2026-12-17: at 0.14 two neighbouring rows ran together).
+export const ON_DARK_ROW = "rgba(255, 255, 255, 0.22)";
 // How I use AI's band in the dark theme (#3A2933).
 export const NIGHT_AI = "rgb(58, 41, 51)";
 // The dark theme's near-white text (#F7F4F6).
