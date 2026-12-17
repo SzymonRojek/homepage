@@ -9,7 +9,7 @@ export const GlobalStyle = createGlobalStyle`
            a linked section cleared the sticky bar; the bar is static at the
            top of the page now and covers nothing, so the air is all that is
            left to leave. */
-        scroll-padding-top: 0;
+        scroll-padding-top: 16px;
 
         @media (prefers-reduced-motion: no-preference) {
             scroll-behavior: smooth;
