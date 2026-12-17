@@ -90,9 +90,14 @@ export const StoryText = styled.div`
 // The method under the story: a pipeline of four stages, "00" to "03",
 // joined in a column by the track, as an accordion (the user's brief,
 // 2026-12-01). Each stage holds its heading, with its button, and its
-// details. From 992px the buttons stand in a row and the details of all
-// four share one cell under it; below that each stage is one card in a
-// column, and its details open inside it.
+// details. **Two by two from 768px since 2026-12-16** (the user: two cards
+// side by side on anything larger than a phone, and two by two on larger
+// screens as well): the buttons stand two to a row, in two rows, and the
+// details of all four share one cell under both; on a phone each stage is
+// one card in a column and its details open inside it. It was a row of
+// four from 992px, one card under another below that, from 2026-12-01: at
+// 992px four cards left each about 224px, and the column ran up through
+// both tablet sizes, where there was room for two.
 const stageGap = 32;
 // A stage's face: lit at the top, a step darker at its foot. Drawn across
 // the whole border box: from the padding box (the default) the gradient
@@ -106,17 +111,22 @@ const stageFace = css`
   );
   background-origin: border-box;
 `;
+// "In a row" is the two-by-two grid with the shared cell of details under
+// it, and "in a column" one card under another: since 2026-12-16 the two
+// part at the phone's own edge, so `inAColumn` and `onAPhone` ask the same
+// question. Both are kept, since they say different things: one is the
+// layout, the other the sizes a phone takes.
 const inARow = (theme: DefaultTheme) =>
-  `(min-width: ${theme.breakpoints.tabletVerticalMax + 1}px)`;
+  `(min-width: ${theme.breakpoints.mobileMax + 1}px)`;
 const inAColumn = (theme: DefaultTheme) =>
-  `(max-width: ${theme.breakpoints.tabletVerticalMax}px)`;
+  `(max-width: ${theme.breakpoints.mobileMax}px)`;
 const onAPhone = (theme: DefaultTheme) =>
   `(max-width: ${theme.breakpoints.mobileMax}px)`;
 
 export const Pipeline = styled.div`
   position: relative;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: ${stageGap}px;
   margin-top: 56px;
 
@@ -172,16 +182,14 @@ export const Stage = styled.div`
 // the column alone, and the row of four has neither: the numbers 00 to 03
 // give the order.
 export const StageHeading = styled.h3`
-  grid-row: 1;
+  /* The headings fill the grid themselves, two to a row: the cell under
+     them both is taken by the details, which are placed in row 3, so
+     nothing flows into it. */
   display: flex;
   margin: 0;
   font-size: inherit;
   font-weight: inherit;
   line-height: inherit;
-
-  @media ${({ theme }) => inAColumn(theme)} {
-    grid-row: auto;
-  }
 `;
 
 // What an open stage's button shows: "Viewing details", its chevron
@@ -537,13 +545,14 @@ export const StageChevron = styled(ChevronDown)`
 
 // A stage's details: its checks on the left (two thirds), what it catches
 // and its tools on the right. In a row, all four share the cell under the
-// buttons, a card of their own, the closed ones hidden but still taking
-// their room, so the cell is as tall as the longest and nothing below
-// moves. In a column, they open inside their stage's card, on a band's tone
+// buttons, a card of their own under both of their rows, the closed ones
+// hidden but still taking their room, so the cell is as tall as the
+// longest and nothing below moves. In a column, they open inside their stage's card, on a band's tone
 // below the button (the user, 2026-12-01: no second box), and the closed
 // ones take no room.
 export const Panel = styled.div`
-  grid-row: 2;
+  /* Under both rows of buttons, across both columns. */
+  grid-row: 3;
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);

@@ -49,22 +49,24 @@ const stageNumber = (index: number) => String(index).padStart(2, "0");
 const buttonId = (index: number) => `how-i-test-stage-${stageNumber(index)}`;
 const panelId = (index: number) => `how-i-test-panel-${stageNumber(index)}`;
 
-// Whether the stages stand in a row: undefined until the browser is asked,
-// which the build cannot do, so the build's copy and the first render agree.
+// Whether the stages stand in the grid, two by two: undefined until the
+// browser is asked, which the build cannot do, so the build's copy and the
+// first render agree. The question parts a phone from everything above it
+// since 2026-12-16; it was 992px, where the row of four began.
 const useStagesInARow = () => {
   const theme = useTheme();
   const [inARow, setInARow] = useState<boolean>();
 
   useEffect(() => {
     const media = window.matchMedia?.(
-      `(min-width: ${theme.breakpoints.tabletVerticalMax + 1}px)`,
+      `(min-width: ${theme.breakpoints.mobileMax + 1}px)`,
     );
     if (!media) return;
     const update = () => setInARow(media.matches);
     update();
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
-  }, [theme.breakpoints.tabletVerticalMax]);
+  }, [theme.breakpoints.mobileMax]);
 
   return inARow;
 };
@@ -72,17 +74,21 @@ const useStagesInARow = () => {
 // Professional evidence, first on the page, on the page's own colour: my
 // story first, as what only I can say (the section's heading is for screen
 // readers only), then the method as a pipeline of four stages, an accordion.
-// Each stage's details follow its button in the page. In a row (from
-// 992px), CSS lays the four buttons side by side and the details under the
-// row, all four in one cell, so nothing below moves when another opens; one
-// stage is always open, the first on load. In a column, every stage starts
-// closed, and a tap opens its details right under it or closes them again.
+// Each stage's details follow its button in the page. From 768px (the user,
+// 2026-12-16: two cards side by side above a phone, and two by two on
+// larger screens as well) CSS lays the four buttons two to a row, in two
+// rows, and the details under both rows, all four in one cell, so nothing
+// below moves when another opens; one stage is always open, the first on
+// load. On a phone, where the cards stand one under another, every stage
+// starts closed, and a tap opens its details right under it or closes them
+// again.
 // Every stage's details stay in the page, the closed ones hidden by CSS, so
 // search engines and the build's copy have all four.
 //
 // The build cannot know the width, so until the browser says (or the
 // visitor chooses), the pipeline is "unsettled" and CSS alone opens the
-// first stage in a row and none in a column; the browser then takes over
+// first stage in the grid and none in the phone's column; the browser then
+// takes over
 // with what CSS already shows, so nothing moves on load.
 export const HowITest = () => {
   const inARow = useStagesInARow();

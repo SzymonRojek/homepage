@@ -60,4 +60,4 @@ A periodic check that the tests catch real bugs — run after every redesign, si
 
 ## What the tests are actually for
 
-Worth knowing before you add one. On a page like this a bug is not a failed request; it is a colour that stops being readable, a sticky bar that flashes, a heading that breaks onto two lines on a phone, a claim in the text that is no longer true, a case study that stops opening from its address, or a prerendered page that search engines read differently from visitors. That is why the specs measure colours, contrast, positions and the built HTML, and why they assert on content and state rather than on things being visible.
+Worth knowing before you add one. On a page like this a bug is not a failed request; it is a colour that stops being readable, a header that flashes, a heading that breaks onto two lines on a phone, a claim in the text that is no longer true, a case study that stops opening from its address, or a prerendered page that search engines read differently from visitors. That is why the specs measure colours, contrast, positions and the built HTML, and why they assert on content and state rather than on things being visible.

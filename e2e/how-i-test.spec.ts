@@ -122,7 +122,9 @@ test.describe("How I test", () => {
   }
 });
 
-test.describe("How I test in a row", () => {
+// Two by two from 768px, with the details of all four in one cell under
+// both rows: one stage is always open, the first on load.
+test.describe("How I test two by two", () => {
   test("opens the first stage, and another on a click, in both themes @desktop", async ({
     homePage,
   }) => {
@@ -190,7 +192,10 @@ test.describe("How I test in a row", () => {
     );
   });
 
-  test("stands the four stages in one row and moves nothing below when another opens @desktop", async ({
+  // Two to a row, in two rows, since 2026-12-16 (the user: two cards side
+  // by side above a phone, two by two on larger screens as well); it was
+  // one row of four from 992px until then.
+  test("stands the four stages two by two and moves nothing below when another opens @desktop", async ({
     homePage,
   }) => {
     await homePage.goto();
@@ -199,16 +204,26 @@ test.describe("How I test in a row", () => {
     // 2px on purpose, which is paint, not layout.
     await expect
       .poll(() =>
-        homePage.howITest.stages.evaluateAll(
-          (buttons) =>
-            new Set(
-              buttons.map((button) =>
-                Math.round(button.parentElement!.getBoundingClientRect().top),
-              ),
-            ).size,
-        ),
+        homePage.howITest.stages.evaluateAll((buttons) => {
+          const tops = buttons.map((button) =>
+            Math.round(button.parentElement!.getBoundingClientRect().top),
+          );
+          const rows = [...new Set(tops)];
+          return {
+            rows: rows.length,
+            perRow: rows.map((top) => tops.filter((at) => at === top).length),
+            // 00 and 01 on the first row, 02 and 03 under them.
+            inPageOrder: tops[0] === tops[1] && tops[2] === tops[3],
+            secondRowLower: rows[1] > rows[0],
+          };
+        }),
       )
-      .toBe(1);
+      .toEqual({
+        rows: 2,
+        perRow: [2, 2],
+        inPageOrder: true,
+        secondRowLower: true,
+      });
 
     // The details share one cell, as tall as the longest, so the section
     // after it stays where it is whichever stage is open.
@@ -297,7 +312,7 @@ test.describe("How I test before the script runs", () => {
 
   // The build cannot know the width, so CSS alone opens the first stage in
   // a row and none in a column, and the script then agrees with it.
-  test("shows the first stage's details in a row @desktop", async ({
+  test("shows the first stage's details in the grid @desktop", async ({
     homePage,
   }) => {
     await homePage.goto();
@@ -312,7 +327,9 @@ test.describe("How I test before the script runs", () => {
     ).toBeVisible();
   });
 
-  test("shows no stage's details in a column @mobile", async ({ homePage }) => {
+  test("shows no stage's details in a phone's column @mobile", async ({
+    homePage,
+  }) => {
     await homePage.goto();
 
     for (const { title } of stages) {
@@ -363,9 +380,10 @@ for (const width of [360, 375, 390, 412, 430, 600, 767]) {
 // The track beside the stages (since 2026-12-02): a point per stage on a
 // line down the left margin, lit as a dot that follows the scroll reaches
 // it. Beside the column alone since 2026-12-07 (the user): the line over
-// the row of four went, so only the visible points count.
+// the cards standing side by side went, so only the visible points count.
+// Since 2026-12-16 that column is a phone's alone.
 test.describe("The track beside the stages", () => {
-  test("draws no track over the row of four, and one beside a tablet's column @desktop", async ({
+  test("draws no track where the cards stand two by two @desktop", async ({
     page,
     homePage,
   }) => {
@@ -374,17 +392,16 @@ test.describe("The track beside the stages", () => {
     await homePage.howITest.firstStageAt(400);
     await expect(homePage.howITest.stage("Static SQL audit")).toBeInViewport();
     await expect(homePage.howITest.points).toHaveCount(0);
-    // A tablet's column, the widest one: the cards stack, and the line
-    // comes back, in the 32px margin.
-    await page.setViewportSize({ width: 991, height: 900 });
-    await homePage.howITest.firstStageAt(400);
-    await expect(homePage.howITest.points).toHaveCount(4);
-    const card = await homePage.howITest
-      .stage("Static SQL audit")
-      .boundingBox();
-    const point = await homePage.howITest.points.first().boundingBox();
-    expect(point!.x + point!.width).toBeLessThanOrEqual(card!.x);
-    expect(point!.x).toBeGreaterThanOrEqual(0);
+    // Down to the narrowest width that still holds two cards a row: the
+    // cards stand two by two there too since 2026-12-16, so the line stays
+    // away. It used to come back at 991px, where they stacked. Beside a
+    // phone's column it still runs, in the test below.
+    for (const width of [991, 768]) {
+      await page.setViewportSize({ width, height: 900 });
+      await homePage.howITest.firstStageAt(400);
+
+      await expect(homePage.howITest.points, `at ${width}px`).toHaveCount(0);
+    }
   });
 
   test("runs down the margin beside the cards, following the reading line @mobile", async ({
