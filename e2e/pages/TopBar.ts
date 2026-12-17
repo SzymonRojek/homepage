@@ -16,12 +16,17 @@ export class TopBar {
   // "Let’s talk": the bar's button, in the navigation over the section links
   // on a desktop, the menu's last entry below that.
   readonly contactLink: Locator;
-  // "Test strategy" (wide screens), the one item in the bar that opens
-  // instead of leading somewhere since 2026-12-13, and the panel of the
-  // strategy's five pages it opens. In the phone menu the same pages are
-  // listed under a plain label instead. The panel's list keeps the name it
-  // had when the item did, "This site pages", since the strategy pages'
-  // own side nav is "Test strategy pages".
+  // "Test strategy": the one item in the bar that opens instead of leading
+  // somewhere since 2026-12-13, and the panel of the strategy's five pages
+  // it opens. The panel's list keeps the name it had when the item did,
+  // "This site pages", since the strategy pages' own side nav is "Test
+  // strategy pages".
+  //
+  // Two controls carry those words since 2026-12-17, when the five became
+  // a thing to open in the phone menu too: the bar's item, and the menu's
+  // own. CSS shows one of them per width and hides the other outright, so
+  // a role query, which skips what is hidden from the accessibility tree,
+  // always lands on the one the width shows.
   readonly siteToggle: Locator;
   readonly sitePages: Locator;
   // The quiet caption under the label, naming the site the strategy is

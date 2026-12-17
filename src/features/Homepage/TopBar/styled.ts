@@ -1,4 +1,4 @@
-import styled, { css, keyframes } from "styled-components";
+import styled, { css } from "styled-components";
 import { ButtonLink, popButton } from "../ButtonLink";
 import { contentColumn } from "../../../core/App/contentColumn";
 import WordmarkSvg from "./wordmark.svg?react";
@@ -22,7 +22,7 @@ import ChevronDown from "../Recommendations/chevron.svg?react";
 //
 // The hero starts under it: its negative margin is its own height, so the
 // photograph runs on behind the wordmark and the links, which stand white
-// on it (`data-on-photo`). Up to tablets it is one row. On wide screens only
+// on it (`data-on-dark`). Up to tablets it is one row. On wide screens only
 // its contents take clicks, so the hero takes the rest of the strip's area.
 //
 // **The strip has no background in any state** (the user, 2026-12-16: the
@@ -56,7 +56,7 @@ export const Bar = styled.header`
 
   /* On a photograph: the line is a see-through white, as the words beside
      it are white. */
-  &[data-on-photo] {
+  &[data-on-dark] {
     border-bottom-color: ${({ theme }) => theme.colors.brand.quietBorder};
   }
 
@@ -69,6 +69,21 @@ export const Bar = styled.header`
     height: ${({ theme }) => theme.layout.topBar.mobile}px;
     margin-bottom: -${({ theme }) => theme.layout.topBar.mobile}px;
     pointer-events: auto;
+    /* No line under the row here (the user, 2026-12-17: it read as a thick
+       one, the panel's own top line falling right under it). The strip
+       keeps its edge on wide screens, where it is all the bar draws. */
+    border-bottom: 0;
+
+    /* **The row keeps its own background with the menu open** (the user,
+       2026-12-17: "po kliknieciu hamburega niezmieniaj bgc"): it is bare,
+       so the photograph behind it stays in sight and the menu comes down
+       from under a strip that has not changed. It took the menu's colour
+       for an hour that day, on a first reading of "caly bgc ma byc taki
+       sam", which turned out to mean the menu's own background, not the
+       bar's.
+
+       It is also why the bar has no fill in any state since 2026-12-16:
+       the fill used to say the page had moved, and nothing else. */
   }
 `;
 
@@ -100,7 +115,7 @@ export const Brand = styled.a`
 
   /* Bare on the references page's photograph: the name is white, as every
      word on a dark block is. */
-  [data-on-photo] & {
+  [data-on-dark] & {
     color: ${({ theme }) => theme.colors.brand.text};
   }
 `;
@@ -127,7 +142,7 @@ export const Wordmark = styled(WordmarkSvg)`
 
   /* On the photograph the accent is Wasabi in both themes: the light
      theme's olive is 2.97:1 on Plum Noir. */
-  [data-on-photo] & .first-name {
+  [data-on-dark] & .first-name {
     fill: ${({ theme }) => theme.colors.brand.accent};
   }
 
@@ -155,38 +170,78 @@ export const Nav = styled.nav<{ $open: boolean }>`
   gap: 24px;
   pointer-events: auto;
 
-  /* It fades in and slides down a little; closed, it is hidden from the
-     keyboard and screen readers too (visibility flips after the fade).
-     Solid, so the page under it never shows through. As tall as the window
-     allows at the most, and it scrolls inside if the links don't fit. */
+  /* Up to tablets this is the window the menu slides through, and nothing
+     else: it has no colour of its own, and what it does is clip. The panel
+     itself (MenuSheet) hangs from the bar's bottom edge and is pulled up
+     behind it when it is shut, so the whole block - its colour and its
+     links together - comes down from under the bar and goes back under it
+     (the user, 2026-12-17: "linki maja wjezdzac wraz z otwieraniem sie
+     navigacji", "navigacja ma sie zwijac pod topbar").
+
+     It was a grid of one row growing from 0fr to 1fr for a few hours that
+     day, which revealed the links where they already stood rather than
+     bringing them in, and could not shrink past the panel's own padding,
+     so the last 32px of a closing menu went at once: the jump he saw.
+     Closed, visibility keeps the panel from the keyboard, from screen
+     readers and from the pointer, and it waits for the slide to end.
+     The foot of the window is 24px of room for the panel's shadow, which
+     the clip would otherwise cut off at its bottom edge. */
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
     display: block;
     position: absolute;
-    /* Under the strip's hairline, not over it: an absolutely placed child is
-       laid out from the padding box, which the 1px border along the bar's
-       foot (2026-12-16) leaves a pixel short, so a plain 100% hung the panel
-       on the line itself. */
-    top: calc(100% + 1px);
+    top: 100%;
     right: 0;
     left: 0;
+    overflow: hidden;
+    padding-bottom: 24px;
+    /* One colour in both themes at the user's word (2026-12-17): the
+       navigation is not to change with the page behind it. The dark
+       theme's own panel colour is the one both take, so what changed is
+       the light theme, where this panel was white; its links were already
+       white there, the bar carrying data-on-dark over the hero's
+       photograph, and they are white here by their own rule now, not by
+       the band's. */
+    color: ${({ theme }) => theme.colors.brand.text};
+    visibility: ${({ $open }) => ($open ? "visible" : "hidden")};
+    transition: ${({ $open }) =>
+      $open ? "none" : "visibility 0s linear 0.35s"};
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`;
+
+// What the panel holds, in one grid row so the panel can unroll it: the
+// links and "Let’s talk". On wide screens it is nothing at all (display:
+// contents), the two standing in the bar's own column as they always did.
+// **Its words are set further in from the left since 2026-12-17** (the
+// user: "wszystkie linki daj wiekszy odstep od lewej"), a gutter and 16px
+// more.
+export const MenuSheet = styled.div<{ $open: boolean }>`
+  display: contents;
+
+  /* The panel itself: solid, so the page under it never shows through, as
+     tall as the window allows at the most and scrolling inside if the
+     links don't fit. Shut, it stands a whole height above the window that
+     clips it (Nav), which is the bar's own bottom edge, so it is simply
+     not on the page; opening slides it down into place with everything on
+     it, and closing takes it back under the bar. */
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
+    display: block;
     max-height: calc(100vh - ${({ theme }) => theme.layout.topBar.mobile}px);
     overflow-y: auto;
     padding: 8px ${({ theme }) => theme.layout.gutter.tablet}px 24px;
-    color: ${({ theme }) => theme.colors.textPrimary};
-    background: ${({ theme }) => theme.colors.topBar};
-    border-top: 1px solid ${({ theme }) => theme.colors.headerLine};
+    padding-left: ${({ theme }) => theme.layout.gutter.tablet + 16}px;
+    background: ${({ theme }) => theme.colors.brand.panel};
     box-shadow: ${({ theme }) => theme.colors.brand.barShadow};
-    visibility: ${({ $open }) => ($open ? "visible" : "hidden")};
-    opacity: ${({ $open }) => ($open ? 1 : 0)};
-    transform: translateY(${({ $open }) => ($open ? "0" : "-8px")});
-    transition: ${({ $open }) =>
-      $open
-        ? "opacity 0.2s ease-out, transform 0.2s ease-out"
-        : "opacity 0.2s ease-out, transform 0.2s ease-out, visibility 0s linear 0.2s"};
+    transform: ${({ $open }) => ($open ? "none" : "translateY(-100%)")};
+    transition: transform 0.35s ease-out;
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
-    padding-inline: ${({ theme }) => theme.layout.gutter.mobile}px;
+    padding-right: ${({ theme }) => theme.layout.gutter.mobile}px;
+    padding-left: ${({ theme }) => theme.layout.gutter.mobile + 16}px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -240,7 +295,7 @@ export const NavItem = styled.li<{ $parted?: boolean }>`
         background-color: ${theme.colors.headerLine};
       }
 
-      [data-on-photo] &::before {
+      [data-on-dark] &::before {
         background-color: ${theme.colors.brand.quietBorder};
       }
 
@@ -282,7 +337,7 @@ export const NavLink = styled.a`
 
   /* Bare on the references page's photograph: white words, Wasabi under the
      pointer, as on every dark block. */
-  [data-on-photo] & {
+  [data-on-dark] & {
     color: ${({ theme }) => theme.colors.brand.text};
 
     &:hover {
@@ -294,10 +349,19 @@ export const NavLink = styled.a`
     transition: none;
   }
 
-  /* Large tap targets in the menu panel, a rule between them. */
+  /* Large tap targets in the menu panel. The panel is a dark block in both
+     themes since 2026-12-17, so the words are white there whatever the
+     theme and whatever stands behind the bar, and **nothing is ruled off**
+     (the user, the same day: "usun te linie poziome wszystkie"): a rule
+     under every link stood there until then, the menu's one piece of
+     drawing. */
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
     padding: 16px 0;
-    border-bottom: 1px solid ${({ theme }) => theme.colors.headerLine};
+    color: ${({ theme }) => theme.colors.brand.text};
+
+    &:hover {
+      color: ${({ theme }) => theme.colors.brand.accent};
+    }
   }
 `;
 
@@ -337,6 +401,23 @@ export const ContactLink = styled(ButtonLink)`
   &:hover::after,
   &:focus-visible::after {
     transform: translateX(4px);
+  }
+
+  /* In the menu panel, a dark block in both themes since 2026-12-17, it is
+     the dark block's own button, as the footer's is: Wasabi with the dark
+     page's ink on it (12.6:1), where the light theme's olive would be
+     2.97:1. In the bar on wide screens it keeps popButton. */
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
+    color: ${({ theme }) => theme.colors.brand.onAccent};
+    background: ${({ theme }) => theme.colors.brand.accent};
+    border-color: ${({ theme }) => theme.colors.brand.accent};
+
+    &:hover,
+    &:focus-visible {
+      color: ${({ theme }) => theme.colors.brand.onAccent};
+      background: ${({ theme }) => theme.colors.brand.accentHover};
+      border-color: ${({ theme }) => theme.colors.brand.accentHover};
+    }
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
@@ -511,7 +592,7 @@ export const SiteToggle = styled.button`
 
   /* Bare on the references page's photograph: white words, Wasabi under the
      pointer, as on every dark block. */
-  [data-on-photo] & {
+  [data-on-dark] & {
     color: ${({ theme }) => theme.colors.brand.text};
 
     &:hover {
@@ -528,19 +609,32 @@ export const SiteToggle = styled.button`
   }
 `;
 
-// The same words in the phone and tablet menu, where the five pages stand
-// open under them: a plain label, not a control, since there is nothing to
-// toggle and nowhere to go.
-export const SiteLabel = styled.span`
+// The same words in the phone and tablet menu, where they open and close
+// the five pages (the user, 2026-12-17): a control, with a chevron that
+// turns, as the item on wide screens is. It was a plain label from
+// 2026-12-13, when the hub page went and left it leading nowhere, until
+// then: the pages stood open under it and nothing there toggled. The words
+// are the button's own text node, not a span inside it, so a test can
+// still find the label by its words and step up to the row that holds the
+// caption.
+export const SiteMenuToggle = styled.button`
   display: none;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
   padding: 16px 0 2px;
+  font-family: inherit;
   font-size: 18px;
   font-weight: 600;
   line-height: 1.2;
-  color: ${({ theme }) => theme.colors.muted};
+  text-align: left;
+  color: ${({ theme }) => theme.colors.brand.text};
+  background: none;
+  border: 0;
+  cursor: pointer;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
-    display: block;
+    display: flex;
   }
 `;
 
@@ -548,18 +642,23 @@ export const SiteLabel = styled.span`
 // thing the label itself no longer says, that the strategy is about the
 // page the visitor is standing on. A quiet line of plain words, not a
 // spaced capital label: in a menu those read as a template. In the panel it
-// stands over the five links, lined up with their text (their own padding
-// is 10px 12px).
+// stands over the five rows, lined up with their left edge (their own
+// padding is 10px 12px): it lined up with their words until 2026-12-17,
+// when a drawing took the first 40px of every row and an indent that deep
+// would have left the caption hanging in the middle of the panel.
 export const SiteCaption = styled.span`
   display: block;
-  padding: 2px 12px 8px;
+  padding: 10px 12px 8px;
   font-size: 13px;
   line-height: 1.3;
-  color: ${({ theme }) => theme.colors.muted};
+  /* The muted words of a dark block (6.7:1 on it), since 2026-12-17: the
+     caption stands on the sub-navigation's own colour in both themes. */
+  color: ${({ theme }) => theme.colors.brand.muted};
 `;
 
-// The same caption in the phone and tablet menu, under the label, where the
-// rows carry no padding of their own.
+// The same caption in the phone and tablet menu, where it stands under the
+// label and over the block of pages: the panel around it is a dark block
+// in both themes too, so it keeps the dark block's muted words.
 export const SiteMenuCaption = styled(SiteCaption)`
   display: none;
   padding: 0 0 10px;
@@ -580,15 +679,6 @@ export const SiteChevronIcon = styled(ChevronDown)<{ $open: boolean }>`
   }
 `;
 
-// The panel's arrival: it fades in and slides down a little each time it
-// opens, as the menu panel does.
-const panelArrive = keyframes`
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-`;
-
 // The caption and the five pages, floating under the item on a solid
 // panel. It fades in and slides down a little, as the menu panel does;
 // closed, display: none keeps it from the keyboard and screen readers, and
@@ -601,14 +691,37 @@ export const SitePanel = styled.div<{ $open: boolean }>`
   top: calc(100% + 16px);
   right: -8px;
   z-index: 1;
-  display: ${({ $open }) => ($open ? "block" : "none")};
-  min-width: 280px;
-  padding: 8px;
-  background: ${({ theme }) => theme.colors.topBar};
-  border: 1px solid ${({ theme }) => theme.colors.headerLine};
+  /* **It comes in from the bar's bottom edge** (the user, 2026-12-17:
+     "niech subnavigacja wjezdza od top nav bar od dolnej krawedzi"), as
+     the phone menu does: one grid row growing from 0fr to 1fr, the block
+     unrolling downward over the page with its words clipped until there is
+     room for them. It appeared whole, fading and nudging 8px down
+     (panelArrive), until then. Closed it is hidden rather than display:
+     none now - visibility keeps it from the keyboard and screen readers
+     just the same, and a box that is not laid out cannot be animated into
+     place. */
+  display: grid;
+  grid-template-rows: ${({ $open }) => ($open ? "1fr" : "0fr")};
+  visibility: ${({ $open }) => ($open ? "visible" : "hidden")};
+  transition: ${({ $open }) =>
+    $open
+      ? "grid-template-rows 0.3s ease-out"
+      : "grid-template-rows 0.3s ease-out, visibility 0s linear 0.3s"};
+  /* Wide enough for the longest of the five lines under a title
+     ("Playwright, page objects, lint rules") to stand on one line beside
+     the drawing: 380px leaves its column 300px. It was 280px while the
+     rows were titles alone. */
+  min-width: 380px;
+  /* One colour in both themes, at the user's word (2026-12-17): the
+     navigation is not to change with the page under it. It is a dark
+     block, as the footer is - brand.dark is one colour in both themes and
+     the brand set holds that block's words - which is also what the
+     reference page's menu is. It followed the theme (topBar, headerLine)
+     until that day. */
+  background: ${({ theme }) => theme.colors.brand.panel};
+  border: 1px solid ${({ theme }) => theme.colors.brand.quietBorder};
   border-radius: 12px;
   box-shadow: ${({ theme }) => theme.colors.brand.barShadow};
-  animation: ${panelArrive} 0.2s ease-out;
 
   &::before {
     content: "";
@@ -624,34 +737,146 @@ export const SitePanel = styled.div<{ $open: boolean }>`
   }
 
   @media (prefers-reduced-motion: reduce) {
-    animation: none;
+    transition: none;
   }
+`;
+
+// What the panel holds, in its one row: the caption and the five pages.
+// The padding is here and not on the panel, or a closed panel would show
+// as a 16px sliver of its own colour.
+export const SitePanelSheet = styled.div`
+  min-height: 0;
+  overflow: hidden;
+  /* Sideways only: the 8px at the top and the foot are the caption's and
+     the list's, or they would hold the sheet 18px tall however far the
+     panel had rolled up, and those last pixels would go at once at the
+     end of the roll (2026-12-17, with the same jump in the phone menu). */
+  padding: 0 8px;
 `;
 
 // The pages themselves, under the caption.
+// A little room between the rows, so each reads as an area of its own on
+// a flat dark panel (the user, 2026-12-17: "brakuje odstepow"); they stood
+// edge to edge until then, which ran the fills of two neighbours together.
 export const SitePanelList = styled.ul`
+  display: grid;
+  gap: 6px;
   margin: 0;
-  padding: 0;
+  padding: 0 0 8px;
   list-style: none;
 `;
 
-// A plain menu link. It was a flex row with a number beside the title, and
-// the first of them ("The case study") took a hairline under it ($parted),
-// until 2026-12-13: the user had both the case-study link and the numbers
-// taken out, so these read as ordinary links.
+// A row of the panel: the page's drawing, its title and one line of what
+// it holds (2026-12-17, the user, after terraquest.co.uk). The drawing
+// spans both lines down the left, so the two lines of words share one
+// column and a long line wraps under itself rather than under the drawing.
+// It was a title alone until then, and a flex row with a number beside the
+// title ($parted on the first, "The case study") until 2026-12-13, when
+// the user had both the case-study link and the numbers taken out.
+//
+// The whole row answers, as the reference page's menu does: a soft fill
+// (`secondaryHover`, what every secondary control on the site takes) under
+// the pointer and from the keyboard, and the same fill standing on the
+// page being read, whose title is the accent with it.
 export const SitePanelLink = styled.a`
-  display: block;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 14px;
+  align-items: center;
   padding: 10px 12px;
+  color: ${({ theme }) => theme.colors.brand.text};
+  text-decoration: none;
+  border-radius: ${({ theme }) => theme.borderRadiusSmall};
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+
+  &:hover,
+  &:focus-visible {
+    background: ${({ theme }) => theme.colors.brand.row};
+  }
+
+  /* The page being read keeps that fill and its title in Wasabi, and
+     nothing else: a 3px bar of the accent down its left edge, as the list
+     beside those pages marks the open one, stood there for minutes on
+     2026-12-17 and the user had it out. */
+  &[aria-current="page"] {
+    color: ${({ theme }) => theme.colors.brand.accent};
+    background: ${({ theme }) => theme.colors.brand.row};
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`;
+
+// The drawing, down the left of both lines: the muted colour with one
+// stroke in the accent, as How I test's stage drawings are.
+export const SitePanelIcon = styled.span`
+  grid-row: span 2;
+  width: 26px;
+  height: 26px;
+  color: ${({ theme }) => theme.colors.brand.muted};
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .accent {
+    stroke: ${({ theme }) => theme.colors.brand.accent};
+  }
+`;
+
+export const SitePanelTitle = styled.span`
+  grid-column: 2;
   font-size: 16px;
   font-weight: 600;
   line-height: 1.3;
-  color: ${({ theme }) => theme.colors.textPrimary};
-  text-decoration: none;
-  border-radius: ${({ theme }) => theme.borderRadiusSmall};
-  transition: color 0.2s;
+`;
 
-  &:hover {
-    color: ${({ theme }) => theme.colors.primary};
+// What the page holds, in three to five words (`menuLine` in pagesData):
+// the one thing the title cannot say.
+export const SitePanelLine = styled.span`
+  grid-column: 2;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: ${({ theme }) => theme.colors.brand.muted};
+`;
+
+// The same five pages in the phone and tablet menu, under the label and
+// its caption: the sub-navigation's own dark block, as the panel on wide
+// screens is, with the same rows in it (2026-12-17), so the five look the
+// same wherever they are met and keep one colour in both themes. It opens
+// and closes with the label above it; closed, `display: none` keeps it
+// from the keyboard and screen readers. It was an indented list of plain
+// links, each under a hairline, always open, until that day.
+// The five pages in the phone menu: no block of their own since
+// 2026-12-17, at the user's word that the menu is to be one background
+// ("caly bgc ma byc taki sam"). They stood on a step of Plum Noir under
+// the panel for an hour that day; what marks a row now is its own fill,
+// which is why that fill was lifted to 22% the same hour.
+export const SiteSubSheet = styled.div<{ $open: boolean }>`
+  display: none;
+
+  /* It unrolls under the label as the panel does under the bar, and closed
+     it is hidden rather than left out, so the slide has a box to animate. */
+  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
+    display: grid;
+    grid-template-rows: ${({ $open }) => ($open ? "1fr" : "0fr")};
+    /* **inherit, never visible** (2026-12-17): a child that says visible
+       shows itself even inside a hidden parent, which is how the five
+       stood painted across the page while the menu was shut - the menu
+       panel is hidden there, and this block undid it. Open, it follows
+       the panel; shut, it hides itself whatever the panel says. */
+    visibility: ${({ $open }) => ($open ? "inherit" : "hidden")};
+    margin: 4px 0 12px;
+    transition: ${({ $open }) =>
+      $open
+        ? "grid-template-rows 0.3s ease-out"
+        : "grid-template-rows 0.3s ease-out, visibility 0s linear 0.3s"};
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -659,36 +884,24 @@ export const SitePanelLink = styled.a`
   }
 `;
 
-// The same pages in the phone and tablet menu, always in sight under the
-// "Test strategy" label and its caption, indented, so nothing there
-// toggles.
 export const SiteSubList = styled.ul`
-  display: none;
+  display: grid;
+  gap: 6px;
+  min-height: 0;
+  overflow: hidden;
   margin: 0;
-  padding: 0 0 0 20px;
+  /* The 8px over the first row and under the last are the rows' own, not
+     the list's: padding here would hold the list 16px tall however far
+     the block had rolled up, and those last 16px would go at once at the
+     end of the roll, which is the jump the menu itself had. */
+  padding: 0 8px;
   list-style: none;
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
-    display: block;
-  }
-`;
-
-export const SiteSubLink = styled.a`
-  display: block;
-  padding: 13px 0;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.2;
-  color: ${({ theme }) => theme.colors.textPrimary};
-  text-decoration: none;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.headerLine};
-  transition: color 0.2s;
-
-  &:hover {
-    color: ${({ theme }) => theme.colors.primary};
+  > li:first-child {
+    padding-top: 8px;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
+  > li:last-child {
+    padding-bottom: 8px;
   }
 `;

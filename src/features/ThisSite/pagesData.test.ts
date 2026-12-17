@@ -48,6 +48,22 @@ describe("the test strategy's pages", () => {
     }
   });
 
+  // The line under each title in the top bar's panel (2026-12-17): three to
+  // five words, no full stop, and never the page's own title said again,
+  // which would leave the row saying one thing twice. The cap keeps it to
+  // one line of the panel beside the drawing, and keeps `summary`, written
+  // for a list on a page, from being pasted in here.
+  it("name in a few words what each page holds, for the menu", () => {
+    for (const { title, menuLine } of pages) {
+      expect(menuLine.length).toBeLessThanOrEqual(40);
+      expect(menuLine).not.toMatch(/[.;]/);
+      const words = menuLine.split(" ");
+      expect(words.length).toBeGreaterThanOrEqual(3);
+      expect(words.length).toBeLessThanOrEqual(5);
+      expect(menuLine.toLowerCase()).not.toContain(title.toLowerCase());
+    }
+  });
+
   it("each have a slug fit for an address, and no two the same", () => {
     const slugs = processPages.map(({ slug }) => slug);
     expect(new Set(slugs).size).toBe(slugs.length);

@@ -7,6 +7,7 @@ import {
   OLIVE,
   PAGE,
   PLUM_NOIR,
+  SURFACE,
   TRANSPARENT,
 } from "./data/colours";
 
@@ -364,6 +365,32 @@ test.describe("the header on a strategy page", () => {
 
     // The links' olive (#4D6B14) under the pointer, once the fade ends.
     await expect(skills).toHaveCSS("color", OLIVE);
+  });
+
+  // The panel under "Test strategy" marks the page being read since
+  // 2026-12-17, as the list beside the parts does: it opens with one row
+  // already filled, which is where the eye lands first.
+  test("marks the page being read in the Test strategy panel @desktop", async ({
+    thisSitePage,
+  }) => {
+    await thisSitePage.goto(pages[2].path);
+    const panel = thisSitePage.topBar.sitePages;
+
+    await thisSitePage.topBar.siteToggle.hover();
+
+    const marked = panel.getByRole("link", { name: /^Automation framework/ });
+    await expect(marked).toHaveAttribute("aria-current", "page");
+    // The fill every secondary control on the site takes (#EDE6EA), and
+    // the olive on it; the four rows beside it carry neither.
+    await expect(marked).toHaveCSS("background-color", SURFACE);
+    await expect(marked).toHaveCSS("color", OLIVE);
+    await expect(panel.getByRole("link", { name: /^Risk analysis/ })).toHaveCSS(
+      "background-color",
+      TRANSPARENT,
+    );
+    await expect(
+      panel.getByRole("link", { name: /^Risk analysis/ }),
+    ).not.toHaveAttribute("aria-current");
   });
 
   test("keeps “Let’s talk” on the page, at its footer", async ({

@@ -141,6 +141,38 @@ describe("the page's bands", () => {
   });
 });
 
+// The opening band of the pages that have one, and the navigation's
+// panels: one colour each in both themes, at the user's word on
+// 2026-12-17 ("tutaj nie ma znaczenia czy mamy light or dark mode"). The
+// homepage and the references page open on a photograph under a Plum Noir
+// veil, so after this every page of the site opens dark, and the top bar
+// stands bare in white words on all three (TopBar onDark).
+describe("the opening band and the navigation's panels", () => {
+  it("are the same colour in both themes", () => {
+    expect(themeDark.colors.heroBand).toBe(themeLight.colors.heroBand);
+    expect(themeDark.colors.brand.panel).toBe(themeLight.colors.brand.panel);
+  });
+
+  it.each(themes)("are dark blocks in the %s theme", (_name, { colors }) => {
+    for (const block of [colors.heroBand, colors.brand.panel]) {
+      expect(contrast(colors.brand.text, block)).toBeGreaterThan(7);
+      expect(contrast(colors.brand.accent, block)).toBeGreaterThan(7);
+      expect(contrast(colors.brand.muted, block)).toBeGreaterThan(4.5);
+    }
+  });
+
+  // The panels stand on the dark band, and the block of pages inside the
+  // menu panel stands on that: each has to show against the last.
+  it("part the panels from the band, and the block of pages from them", () => {
+    const { colors } = themeLight;
+
+    expect(contrast(colors.brand.panel, colors.heroBand)).toBeGreaterThan(1.15);
+    expect(contrast(colors.brand.dark, colors.brand.panel)).toBeGreaterThan(
+      1.15,
+    );
+  });
+});
+
 describe("the footer", () => {
   // One colour in both themes, at the user's word (2026-12-07, 2026-12-13).
   it("is the same colour in both themes", () => {
@@ -233,7 +265,6 @@ describe("the two themes", () => {
   it("keep every light section light, the footer the one dark block", () => {
     const { colors } = themeLight;
     const blocks = [
-      colors.heroBand,
       colors.storyBand,
       colors.aiBand,
       colors.cardBand,
@@ -247,10 +278,10 @@ describe("the two themes", () => {
     expect(contrast(colors.brand.text, colors.brand.dark)).toBeGreaterThan(12);
     // Three tones: the page, the plum bands and How I use AI's own.
     expect(
-      new Set([colors.site.background, colors.heroBand, colors.aiBand]).size,
+      new Set([colors.site.background, colors.cardBand, colors.aiBand]).size,
     ).toBe(3);
     expect(
-      contrast(colors.heroBand, colors.site.background),
+      contrast(colors.cardBand, colors.site.background),
     ).toBeGreaterThanOrEqual(1.15);
     expect(
       contrast(colors.aiBand, colors.site.background),
@@ -370,14 +401,15 @@ const luminance = (hex: string) => {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 };
 
-// A line of the hero's grid: the heading ink laid over the opening band at
-// the grid's own alpha, the way the browser composites it. Taken from
-// grid.ts, never copied, so lightening or darkening the grid is measured
-// here and not only in a comment.
+// A line of the hero's grid: white laid over the opening band at the
+// grid's own alpha, the way the browser composites it. Taken from grid.ts,
+// never copied, so lightening or darkening the grid is measured here and
+// not only in a comment. It was the heading ink until 2026-12-17, when the
+// band became dark in both themes and the ink would have vanished into it.
 const heroGridLine = ({ colors }: Theme) => {
   const channel = (start: number) =>
     Math.round(
-      lineAlpha * parseInt(colors.textPrimary.slice(start, start + 2), 16) +
+      lineAlpha * parseInt(colors.brand.text.slice(start, start + 2), 16) +
         (1 - lineAlpha) * parseInt(colors.heroBand.slice(start, start + 2), 16),
     )
       .toString(16)
@@ -415,14 +447,12 @@ const textPairs = (theme: Theme): Pair[] => {
       ? colors.featured.label
       : colors.featured.background,
   };
+  // The opening band and its grid left this list on 2026-12-17: the band
+  // is a dark block in both themes now, so its words are the dark block's
+  // (white, Wasabi, brand.muted) and they are measured with the footer's,
+  // on the band and on a line of its grid alike.
   const surfaces: [string, string][] = [
     ["the page", colors.site.background],
-    ["the hero", colors.heroBand],
-    // The grid's 1px lines lie over the hero's band and over the opening
-    // band of every other page, so each colour has to pass on a line as
-    // well as beside one. That is what took the lines from 7% to 4% on
-    // 2026-12-13: the accent read 4.34:1 on one in the light theme.
-    ["a line of the hero's grid", heroGridLine(theme)],
     ["the Experience band", colors.cardBand],
     ["a card", colors.boxBackground],
     ["a recommendation card", colors.quoteCard],
@@ -502,6 +532,23 @@ const textPairs = (theme: Theme): Pair[] => {
     ["text on the footer", brand.text, brand.dark],
     ["muted text on the footer", brand.muted, brand.dark],
     ["the accent as text on the footer", brand.accent, brand.dark],
+    // The strategy pages' opening band, dark in both themes since
+    // 2026-12-17, and a line of the grid over it: the heading, the lead
+    // and the small accent line stand on both, so each has to pass on a
+    // line as well as beside one. That is what took the grid from 7% to 4%
+    // on 2026-12-13, while the band was light and its lines were ink.
+    ["the heading on the opening band", brand.text, colors.heroBand],
+    ["the lead on the opening band", brand.muted, colors.heroBand],
+    ["the accent line on the opening band", brand.accent, colors.heroBand],
+    ["the heading over a grid line", brand.text, heroGridLine(theme)],
+    ["the accent line over a grid line", brand.accent, heroGridLine(theme)],
+    // The navigation's panels, one colour in both themes since the same
+    // day: the menu across the window and the five pages under "Test
+    // strategy", with a row's own fill under the pointer and on the page
+    // being read.
+    ["a page in the navigation's panel", brand.text, brand.panel],
+    ["its line of what the page holds", brand.muted, brand.panel],
+    ["the page being read", brand.accent, brand.panel],
     ["an accent button", brand.onAccent, brand.accent],
     ["words on a white button or label", brand.onLight, brand.text],
     ["an accent button under the pointer", brand.onAccent, brand.accentHover],
@@ -528,23 +575,33 @@ const largeTextPairs = (theme: Theme): Pair[] => {
     ["the test sentence of Projects", colors.qa.large, colors.site.background],
     ["a big line's marked words on the page", mark, colors.site.background],
     ["a big line's marked words in Experience", mark, colors.cardBand],
-    // The References page's heading, whose marked words stand on the
-    // hero's band, as the wordmark's first name does.
-    ["the wordmark's first name over the hero", mark, colors.heroBand],
-    // At the top of the page the bar has no fill, so both halves of the
-    // wordmark stand on the hero's grid.
-    ["the wordmark's first name over a grid line", mark, heroGridLine(theme)],
+    // The bar stands bare on a dark block on every page of the site since
+    // 2026-12-17 - the two photographs and the strategy pages' band - so
+    // both halves of the wordmark are the dark block's own colours there,
+    // Wasabi over white, and they are measured on the band and on a line
+    // of the grid over it. They were the theme's own, the accent over the
+    // heading ink, while that band was light.
     [
-      "the wordmark's surname over a grid line",
-      colors.textPrimary,
-      heroGridLine(theme),
-    ],
-    ["the wordmark's first name on the raised bar", mark, colors.topBar],
-    [
-      "the wordmark's surname over the hero",
-      colors.textPrimary,
+      "the wordmark's first name over the opening band",
+      colors.brand.accent,
       colors.heroBand,
     ],
+    [
+      "the wordmark's first name over a grid line",
+      colors.brand.accent,
+      heroGridLine(theme),
+    ],
+    [
+      "the wordmark's surname over a grid line",
+      colors.brand.text,
+      heroGridLine(theme),
+    ],
+    [
+      "the wordmark's surname over the opening band",
+      colors.brand.text,
+      colors.heroBand,
+    ],
+    ["the wordmark's first name on the raised bar", mark, colors.topBar],
     [
       "the wordmark's surname on the raised bar",
       colors.textPrimary,

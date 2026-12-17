@@ -7,7 +7,11 @@ import themeReducer from "../../../common/themeSlice";
 import { themeLight } from "../../../core/App/theme";
 import { TopBar } from ".";
 
-const renderTopBar = (onHomepage?: boolean, onPhoto?: boolean) =>
+const renderTopBar = (
+  onHomepage?: boolean,
+  onDark?: boolean,
+  currentPath?: string,
+) =>
   render(
     <Provider
       store={configureStore({
@@ -16,7 +20,11 @@ const renderTopBar = (onHomepage?: boolean, onPhoto?: boolean) =>
       })}
     >
       <ThemeProvider theme={themeLight}>
-        <TopBar onHomepage={onHomepage} onPhoto={onPhoto} />
+        <TopBar
+          onHomepage={onHomepage}
+          onDark={onDark}
+          currentPath={currentPath}
+        />
       </ThemeProvider>
     </Provider>,
   );
@@ -177,13 +185,13 @@ describe("TopBar", () => {
     renderTopBar(true, true);
 
     const bar = screen.getByRole("banner");
-    expect(bar).toHaveAttribute("data-on-photo", "");
+    expect(bar).toHaveAttribute("data-on-dark", "");
 
     fireEvent.click(screen.getByLabelText("Menu"));
-    expect(bar).toHaveAttribute("data-on-photo", "");
+    expect(bar).toHaveAttribute("data-on-dark", "");
 
     fireEvent.click(screen.getByRole("button", { name: "Test strategy" }));
-    expect(bar).toHaveAttribute("data-on-photo", "");
+    expect(bar).toHaveAttribute("data-on-dark", "");
   });
 
   // On the strategy pages a band stands under the bar, not a picture, and
@@ -191,7 +199,7 @@ describe("TopBar", () => {
   it("takes no photograph's colours where a band stands under it", () => {
     renderTopBar(false);
 
-    expect(screen.getByRole("banner")).not.toHaveAttribute("data-on-photo");
+    expect(screen.getByRole("banner")).not.toHaveAttribute("data-on-dark");
   });
 
   it("closes the menu when a link is chosen", () => {
@@ -248,16 +256,19 @@ describe("TopBar", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     const panel = screen.getByRole("list", { name: "This site pages" });
     const links = within(panel).getAllByRole("link");
-    // The five pages, as plain links. "The case study" stood first, above
-    // a hairline, and each title carried its number, until 2026-12-13: the
-    // user had both taken out, and then the hub page itself, so these are
-    // the whole of the menu.
+    // The five pages. "The case study" stood first, above a hairline, and
+    // each title carried its number, until 2026-12-13: the user had both
+    // taken out, and then the hub page itself, so these are the whole of
+    // the menu. **Since 2026-12-17 a row carries its title and a line of
+    // what the page holds**, so a visitor picks the page that answers the
+    // question he came with and not the one whose title he half
+    // remembers; the words of the line are the page's own `menuLine`.
     expect(links.map(({ textContent }) => textContent)).toEqual([
-      "Risk analysis",
-      "Test levels",
-      "Automation framework",
-      "Quality gates",
-      "Test effectiveness",
+      "Risk analysis Fifteen risks, ranked and traced",
+      "Test levels Six levels, static to acceptance",
+      "Automation framework Playwright, page objects, lint rules",
+      "Quality gates Eight gates before each deploy",
+      "Test effectiveness Mutation score and dated results",
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/this-site/risks/",
@@ -266,7 +277,19 @@ describe("TopBar", () => {
       "/this-site/pipeline/",
       "/this-site/results/",
     ]);
-    expect(links[0]).toHaveAccessibleName("Risk analysis");
+    // Both lines are the link's name, in the order they are read, so a
+    // screen reader hears what the eye sees (Label in Name).
+    expect(links[0]).toHaveAccessibleName(
+      "Risk analysis Fifteen risks, ranked and traced",
+    );
+    // Each row's drawing, hidden from screen readers: the title and the
+    // line say it in words. A page added without one would render nothing
+    // here.
+    links.forEach((link) => {
+      const drawing = link.querySelector("svg");
+      expect(drawing).not.toBeNull();
+      expect(drawing).toHaveAttribute("aria-hidden", "true");
+    });
 
     // The caption, the one thing the label no longer says: that the
     // strategy is this very site's. It stands over the links in the panel
@@ -283,6 +306,59 @@ describe("TopBar", () => {
     // to another page, but the handler still runs).
     fireEvent.click(links[0]);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  // The phone and tablet menu opens and closes the five itself since
+  // 2026-12-17 (the user), where they stood open under a plain label from
+  // 2026-12-13. jsdom reads no media query, so both controls are in the
+  // tree here and the menu's is the second; CSS shows one per width, which
+  // is why a role query finds one in a browser.
+  it("opens and closes the pages in the phone menu, open on one of them", () => {
+    const { unmount } = renderTopBar();
+    // By its words, not its role: a role query here would have to take
+    // hidden elements in, and jsdom computes no name for one.
+    const menuToggle = screen.getAllByText("Test strategy")[1];
+
+    // Shut on the homepage, so the menu is no longer than a screen.
+    expect(menuToggle).toHaveAttribute("aria-expanded", "false");
+    expect(menuToggle).toHaveAttribute("aria-controls", "this-site-pages-menu");
+
+    fireEvent.click(menuToggle);
+    expect(menuToggle).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(menuToggle);
+    expect(menuToggle).toHaveAttribute("aria-expanded", "false");
+
+    // On one of the five it starts open, so a visitor who opens the menu
+    // there sees at once which page he is reading.
+    unmount();
+    renderTopBar(false, false, "/this-site/results/");
+    expect(screen.getAllByText("Test strategy")[1]).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+  });
+
+  // On one of the five pages the panel marks the row being read, as the
+  // list beside that page's parts does (2026-12-17, with the lines under
+  // the titles): the panel opens with one row already filled.
+  it("marks the page being read, and marks none on the homepage", () => {
+    const { unmount } = renderTopBar(false, false, "/this-site/framework/");
+
+    fireEvent.click(screen.getByRole("button", { name: "Test strategy" }));
+    const marked = within(
+      screen.getByRole("list", { name: "This site pages" }),
+    ).getAllByRole("link", { current: "page" });
+    expect(marked).toHaveLength(1);
+    expect(marked[0]).toHaveAttribute("href", "/this-site/framework/");
+
+    unmount();
+    renderTopBar();
+    fireEvent.click(screen.getByRole("button", { name: "Test strategy" }));
+    expect(
+      within(
+        screen.getByRole("list", { name: "This site pages" }),
+      ).queryAllByRole("link", { current: "page" }),
+    ).toHaveLength(0);
   });
 
   // The user's ask on 2026-12-13: the pages open as the pointer reaches the
@@ -333,10 +409,11 @@ describe("TopBar", () => {
     renderTopBar(false);
     fireEvent.click(screen.getByRole("button", { name: "Test strategy" }));
 
-    expect(screen.getByRole("link", { name: "Risk analysis" })).toHaveAttribute(
-      "href",
-      "/this-site/risks/",
-    );
+    // The name is the title and the line under it since 2026-12-17, so the
+    // row is found by the title it starts with.
+    expect(
+      screen.getByRole("link", { name: /^Risk analysis/ }),
+    ).toHaveAttribute("href", "/this-site/risks/");
     expect(screen.queryByRole("link", { name: "The case study" })).toBeNull();
   });
 });

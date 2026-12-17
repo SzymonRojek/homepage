@@ -11,6 +11,7 @@ import { selectDarkTheme } from "../../common/themeSlice";
 import { useSystemTheme } from "../../common/useSystemTheme";
 import { useDocumentTheme } from "../../common/useDocumentTheme";
 import { usePrerenderCleanup } from "../../common/usePrerenderCleanup";
+import { useLayoutChange } from "../../common/useLayoutChange";
 import { ErrorBoundary } from "../ErrorBoundary";
 
 interface AppProps {
@@ -25,6 +26,7 @@ export const App = ({ path = "/" }: AppProps) => {
   useSystemTheme();
   useDocumentTheme(isDarkTheme);
   usePrerenderCleanup();
+  useLayoutChange();
 
   return (
     <ThemeProvider theme={isDarkTheme ? themeDark : themeLight}>

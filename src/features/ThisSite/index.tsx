@@ -57,7 +57,9 @@ export const ThisSite = ({ index }: ThisSiteProps) => {
   return (
     <>
       <SkipLink href="#main">Skip to content</SkipLink>
-      <TopBar onHomepage={false} />
+      {/* The panel under "Test strategy" marks the page being read, as
+          the list beside the parts does (2026-12-17). */}
+      <TopBar onHomepage={false} onDark currentPath={pagePath(page.slug)} />
       <main id="main" tabIndex={-1}>
         <Intro id="top" aria-labelledby="page-heading">
           <IntroInner>

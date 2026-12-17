@@ -32,12 +32,16 @@ describe("render", () => {
     expect(page.css).toContain(
       `background:${themeLight.colors.site.background}`,
     );
-    // The hero's band, which the page's white alone would not prove: white
-    // is also the text on the dark blocks.
-    expect(page.css).toContain(`background:${themeLight.colors.heroBand}`);
-    // The dark theme's bands; its page colour is the footer's navy in both
-    // themes, so it can't tell the themes apart.
-    expect(page.css).not.toContain(`background:${themeDark.colors.cardBand}`);
+    // Experience's band, which the page's white alone would not prove:
+    // white is also the text on the dark blocks. It was the hero's band
+    // until 2026-12-17, when the opening band became one colour in both
+    // themes and so stopped telling them apart - as the dark theme's own
+    // bands did the same day, their colour being the footer's and the
+    // navigation's in both themes now. How I use AI's band is the dark
+    // theme's alone, so it is what proves no dark CSS went out with the
+    // light page.
+    expect(page.css).toContain(`background:${themeLight.colors.cardBand}`);
+    expect(page.css).not.toContain(`background:${themeDark.colors.aiBand}`);
     expect(page.html).toContain('aria-expanded="false"');
     expect(page.html).not.toContain('aria-expanded="true"');
   });

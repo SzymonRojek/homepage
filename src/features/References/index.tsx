@@ -35,7 +35,7 @@ export const References = () => (
     <SkipLink href="#main">Skip to content</SkipLink>
     {/* The band under the header is a dark photograph, so the bar's words
         take their dark-block colours while it stands bare on it. */}
-    <TopBar onHomepage={false} onPhoto />
+    <TopBar onHomepage={false} onDark />
     <main id="main" tabIndex={-1}>
       <PhotoBand id="top" aria-labelledby="page-heading">
         {/* The page's largest paint: fetched ahead of everything else, and

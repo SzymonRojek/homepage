@@ -102,6 +102,13 @@ const colorNames = {
   onDarkLine: "rgba(255, 255, 255, 0.2)",
   onDarkControl: "rgba(255, 255, 255, 0.14)",
   onDarkControlBorder: "rgba(255, 255, 255, 0.6)",
+  // A row of the navigation's panels under the pointer, and the page being
+  // read (2026-12-17): their background is one flat dark colour, so the
+  // area has to lift off it on its own (the user: "bgc bedzie jednolity
+  // wiec w momencie hover musimy wyroznic ten obszar"). Over the panel it
+  // composites to about #635A61, 1.36:1 against it, where the 0.14 of the
+  // outline buttons was 1.20:1 and read as the same colour.
+  onDarkRow: "rgba(255, 255, 255, 0.22)",
   onDarkQuiet: "rgba(255, 255, 255, 0.06)",
   onDarkQuietBorder: "rgba(255, 255, 255, 0.2)",
   terminal: "#0B1220",
@@ -169,6 +176,14 @@ const brandCommon = {
   // themes at his word, where against the near-white page it is still the
   // page's one dark block.
   dark: colorNames.nightBand,
+  // The navigation's own panels, one colour in both themes at the user's
+  // word (2026-12-17): the menu across the window on phones and tablets,
+  // and the panel of the strategy's five pages under "Test strategy". A
+  // step over the dark block they stand against (1.20:1), as the dark
+  // theme's cards are over its bands - which is what both panels already
+  // were in that theme, so what changed is the light one. White on it
+  // 11.6:1, the muted words 5.6:1, Wasabi 9.0:1.
+  panel: colorNames.nightCard,
   // Words on a white button or label (the footer's copy button, the
   // website card's tag and Code link): Plum Noir, 18.2:1 on white. Its own
   // token since 2026-11-30, when those used onPop (black until then) and
@@ -179,6 +194,8 @@ const brandCommon = {
   accent: colorNames.wasabi,
   accentHover: colorNames.wasabiHover,
   onAccent: colorNames.night,
+  // A row of the navigation's panels under the pointer or being read.
+  row: colorNames.onDarkRow,
   control: colorNames.onDarkControl,
   controlBorder: colorNames.onDarkControlBorder,
   quiet: colorNames.onDarkQuiet,
@@ -275,7 +292,14 @@ export const themeLight = {
     },
     boxBackground: colorNames.white,
     // The hero: the surface, the first of the light bands.
-    heroBand: colorNames.surface,
+    // The opening band of the pages that have one - the strategy's five -
+    // is dark in both themes since 2026-12-17, at the user's word: the
+    // navigation and the band it stands on are not to change with the
+    // theme. It was the light band (#EDE6EA) until then, which is what
+    // every other mention of "the hero's band" in the light theme means.
+    // The homepage and the references page open on a photograph under a
+    // Plum Noir veil, so all three opening bands are now dark.
+    heroBand: colorNames.nightBand,
     // The bands between the sections on the page's colour (Experience).
     cardBand: colorNames.surface,
     // A secondary button under the pointer: the surface behind its text.

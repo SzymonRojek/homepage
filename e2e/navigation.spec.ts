@@ -837,16 +837,28 @@ test.describe("The pages under Test strategy", () => {
       TRANSPARENT,
     );
     await expect(homePage.topBar.strip).toHaveCSS("box-shadow", "none");
-    // The five pages, in the order the work happens, as plain links. "The
-    // case study" stood first, above a hairline, and every title carried
-    // its number, until 2026-12-13, when the user had both taken out.
+    // The five pages, in the order the work happens. "The case study"
+    // stood first, above a hairline, and every title carried its number,
+    // until 2026-12-13, when the user had both taken out. **Since
+    // 2026-12-17 each row carries the title and a line of what the page
+    // holds** (the user, after terraquest.co.uk), so the panel answers
+    // which of the five to open, not only what they are called.
     await expect(panel.getByRole("link")).toHaveText([
-      "Risk analysis",
-      "Test levels",
-      "Automation framework",
-      "Quality gates",
-      "Test effectiveness",
+      "Risk analysis Fifteen risks, ranked and traced",
+      "Test levels Six levels, static to acceptance",
+      "Automation framework Playwright, page objects, lint rules",
+      "Quality gates Eight gates before each deploy",
+      "Test effectiveness Mutation score and dated results",
     ]);
+    // The line stands under the title, not beside it, so the row reads
+    // down: a drawing on the left, across from both lines.
+    const row = panel.getByRole("link").first();
+    const title = (await row.getByText("Risk analysis").boundingBox())!;
+    const line = (await row
+      .getByText("Fifteen risks, ranked and traced")
+      .boundingBox())!;
+    expect(line.y).toBeGreaterThan(title.y + title.height - 2);
+    expect(line.x).toBe(title.x);
 
     await panel.getByRole("link", { name: "Risk analysis" }).click();
 
@@ -918,21 +930,35 @@ test.describe("The pages under Test strategy", () => {
     await expect(homePage.topBar.sitePages).toBeHidden();
   });
 
-  test("sit in the phone menu under Test strategy, with nothing to toggle @mobile", async ({
+  // The menu has its own control over the five since 2026-12-17 (the
+  // user): they open and close there as they do on the item above them,
+  // and the menu stays one screen long with them shut. They stood open
+  // under a plain label, with nothing to toggle, from 2026-12-13 until
+  // then.
+  test("open and close under Test strategy in the phone menu @mobile", async ({
     page,
     homePage,
   }) => {
     await homePage.goto();
-    await expect(homePage.topBar.siteToggle).toBeHidden();
+    // The panel is for wide screens alone; the menu holds the five itself.
+    await expect(homePage.topBar.sitePages).toBeHidden();
 
     await homePage.topBar.menuButton.click();
-    // The label and its caption stand over the five, with no control on
-    // either: the pages are simply there.
+    const menuToggle = homePage.topBar.siteToggle;
+    const levels = homePage.topBar.sections.getByRole("link", {
+      name: /^Test levels/,
+    });
+    // The label and its caption, with the pages shut behind them: this is
+    // the homepage, not one of the five.
     await expect(homePage.topBar.siteMenuCaption).toBeVisible();
-    await expect(homePage.topBar.sitePages).toBeHidden();
-    await homePage.topBar.sections
-      .getByRole("link", { name: "Test levels" })
-      .click();
+    await expect(menuToggle).toHaveAttribute("aria-expanded", "false");
+    await expect(levels).toBeHidden();
+
+    await menuToggle.click();
+
+    await expect(menuToggle).toHaveAttribute("aria-expanded", "true");
+    await expect(levels).toBeVisible();
+    await levels.click();
 
     await expect(page).toHaveURL(/\/this-site\/levels\/$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(

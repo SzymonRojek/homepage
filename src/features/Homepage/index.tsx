@@ -20,7 +20,7 @@ export const Homepage = () => {
       {/* The band under it is a dark photograph since 2026-12-15, so the
           bar's own words stand white on it while it is bare, at the top of
           the page, and take their usual colours the moment it fills. */}
-      <TopBar onPhoto />
+      <TopBar onDark />
       {/* The page's content, the hero first, so the skip link lands on the
           headline. It spans the window, as the hero's band does; the
           sections keep to the content column inside it. */}
