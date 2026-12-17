@@ -476,8 +476,8 @@ export const processPages: ProcessPage[] = [
           {
             kind: "text",
             paragraphs: [
-              "Tests reach the homepage through one page object, `HomePage`, made of one object per part of it: the top bar, the hero, How I test, How I use AI, Experience, Skills, the footer, the back-to-top button and the document's head. The references and these pages have one each of their own, holding the same top bar, footer and head, so a check on the header is written once and run on every page.",
-              "A page object finds things and does things – open the menu, scroll in steps, read how full the back-to-top ring is – and never asserts: every `expect` stays in the spec.",
+              "Tests reach the homepage through one page object, `HomePage`, made of one object per part of it: the top bar, the hero, How I test, How I use AI, Experience, Skills, the footer and the document's head. The references and these pages have one each of their own, holding the same top bar, footer and head, so a check on the header is written once and run on every page.",
+              "A page object finds things and does things – open the menu, scroll in steps, read where the menu panel's bottom edge stands – and never asserts: every `expect` stays in the spec.",
             ],
           },
         ],

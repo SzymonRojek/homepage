@@ -1,5 +1,4 @@
 import type { Locator, Page } from "@playwright/test";
-import { BackToTop } from "./BackToTop";
 import { DeskPhoto } from "./DeskPhoto";
 import { Experience } from "./Experience";
 import { Footer } from "./Footer";
@@ -35,7 +34,6 @@ export class HomePage {
   // No references here either: the nine took a page of their own on
   // 2026-12-13, so ReferencesPage carries the References object.
   readonly footer: Footer;
-  readonly backToTop: BackToTop;
 
   constructor(page: Page) {
     this.page = page;
@@ -51,7 +49,6 @@ export class HomePage {
     this.experience = new Experience(page);
     this.skills = new Skills(page);
     this.footer = new Footer(page);
-    this.backToTop = new BackToTop(page);
   }
 
   // A path or a hash, relative to baseURL: "./", "#experience",

@@ -1,7 +1,6 @@
 import { SkipLink } from "../Homepage/styled";
 import { TopBar } from "../Homepage/TopBar";
 import { Footer } from "../Homepage/Footer";
-import { BackToTop } from "../Homepage/BackToTop";
 import { Wave } from "../Homepage/Wave";
 import { Recommendations } from "../Homepage/Recommendations";
 import {
@@ -72,6 +71,5 @@ export const References = () => (
       </Body>
     </main>
     <Footer />
-    <BackToTop />
   </>
 );

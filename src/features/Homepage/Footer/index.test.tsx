@@ -72,12 +72,13 @@ describe("Footer", () => {
     const { container } = renderFooter();
 
     expect(container.querySelector("img")).toBeNull();
-    // The notice is the year and the reservation, nothing else: the name
-    // is already on the page, in the top bar and the hero.
-    expect(screen.getByText(/All rights reserved/)).toHaveTextContent(
-      /^© \d{4}\. All rights reserved\.$/,
+    // The notice is his own wording, the reservation, his name and the
+    // year (2026-12-17; "© year. All rights reserved." from 2026-11-10,
+    // when the name was in the top bar and the hero alone). One template
+    // literal, so the copy holds one text node and needs no separator.
+    expect(screen.getByText(/All Rights/)).toHaveTextContent(
+      /^All Rights © Szymon Rojek \d{4}$/,
     );
-    expect(screen.queryAllByText(/Szymon Rojek/)).toHaveLength(0);
   });
 
   it("has a personal note about teamwork", () => {
@@ -111,6 +112,26 @@ describe("Footer", () => {
     expect(
       socials.compareDocumentPosition(themeSwitch) &
         Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  // The last line reads: the icons and the theme switch, the copyright,
+  // then the link back to the top, whatever CSS does with the order at a
+  // given width (on a phone the copyright is shown under the other two).
+  it("ends the last line on a link back to the top, the copyright before it", () => {
+    renderFooter();
+
+    const copyright = screen.getByText(/^All Rights ©/);
+    const themeSwitch = screen.getByRole("button", { name: "Dark mode" });
+    const up = screen.getByRole("link", { name: "Back to top" });
+
+    expect(up).toHaveAttribute("href", "#top");
+    expect(
+      themeSwitch.compareDocumentPosition(copyright) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      copyright.compareDocumentPosition(up) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 

@@ -109,7 +109,6 @@ const colorNames = {
   // composites to about #635A61, 1.36:1 against it, where the 0.14 of the
   // outline buttons was 1.20:1 and read as the same colour.
   onDarkRow: "rgba(255, 255, 255, 0.22)",
-  onDarkQuiet: "rgba(255, 255, 255, 0.06)",
   onDarkQuietBorder: "rgba(255, 255, 255, 0.2)",
   terminal: "#0B1220",
   terminalRule: "#1E293B",
@@ -198,7 +197,13 @@ const brandCommon = {
   row: colorNames.onDarkRow,
   control: colorNames.onDarkControl,
   controlBorder: colorNames.onDarkControlBorder,
-  quiet: colorNames.onDarkQuiet,
+  // The footer's small squares and its scroll-up button. Opaque since
+  // 2026-12-17, when the icons moved into the corner the Wasabi circle is
+  // drawn from: a see-through white (0.06, as it was) let the green through
+  // and left the muted icons on it unreadable. Over the footer this is the
+  // step that 0.06 made there, so nothing else about them changed, and it
+  // is the colour the panels already take over a dark block.
+  quiet: colorNames.nightCard,
   quietBorder: colorNames.onDarkQuietBorder,
   // Under the filled header and its menu panel: a soft plum shadow that
   // lifts them off whatever passes beneath.

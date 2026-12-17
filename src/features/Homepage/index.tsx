@@ -8,7 +8,6 @@ import { DeskPhoto } from "./DeskPhoto";
 import { Skills } from "./Skills";
 import { Experience } from "./Experience";
 import { Footer } from "./Footer";
-import { BackToTop } from "./BackToTop";
 import { Wave } from "./Wave";
 
 export const Homepage = () => {
@@ -63,7 +62,6 @@ export const Homepage = () => {
         </Container>
       </main>
       <Footer />
-      <BackToTop />
     </>
   );
 };

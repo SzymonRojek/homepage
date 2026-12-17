@@ -3,7 +3,6 @@ import { SkipLink } from "../Homepage/styled";
 import { TopBar } from "../Homepage/TopBar";
 import { Wave } from "../Homepage/Wave";
 import { Footer } from "../Homepage/Footer";
-import { BackToTop } from "../Homepage/BackToTop";
 import { useDecode } from "../../common/useDecode";
 import { hub, processPages } from "./pagesData";
 import { pageNumber, pagePath } from "./routes";
@@ -107,7 +106,6 @@ export const ThisSite = ({ index }: ThisSiteProps) => {
         </Body>
       </main>
       <Footer />
-      <BackToTop />
     </>
   );
 };

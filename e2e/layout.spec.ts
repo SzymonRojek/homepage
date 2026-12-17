@@ -222,38 +222,36 @@ test.describe("Layout", () => {
     }
   });
 
-  test("the copy-address button sits on the right below desktops, under the note on desktops @desktop", async ({
+  // The button follows the letter's own shape (the user, 2026-12-17): under
+  // the note's first word wherever the heading stands beside it, which is
+  // every width down to 768px, and centred where the two stack. It sat on
+  // the content's right edge below desktops until that day.
+  test("the copy-address button starts under the note while the letter has two columns @desktop", async ({
     page,
     homePage,
   }) => {
     await homePage.goto();
     const button = homePage.footer.copyButton;
 
-    for (const { width, gutter } of [
-      { width: 1024, gutter: 32 },
-      { width: 800, gutter: 32 },
-    ]) {
+    for (const width of [1280, 1024, 992, 800, 768]) {
       await page.setViewportSize({ width, height: 900 });
-      const content = await homePage.contentWidth();
-      const found = await box(button);
-      expect(Math.round(content - (found.x + found.width)), `${width}px`).toBe(
-        gutter,
+      const note = await box(homePage.footer.note);
+      expect(Math.round((await box(button)).x), `${width}px`).toBe(
+        Math.round(note.x),
       );
     }
-
-    // On a desktop it starts under the note, on its left edge.
-    await page.setViewportSize({ width: 1280, height: 900 });
-    const note = await box(homePage.footer.note);
-    expect(Math.round((await box(button)).x)).toBe(Math.round(note.x));
   });
 
-  test("on a phone the copy-address button sits on the right @mobile", async ({
+  test("on a phone the copy-address button is centred @mobile", async ({
     homePage,
   }) => {
     await homePage.goto();
     const content = await homePage.contentWidth();
     const found = await box(homePage.footer.copyButton);
-    expect(Math.round(content - (found.x + found.width))).toBe(16);
+    // The same room on each side of it, inside the phone's 16px gutters.
+    const left = Math.round(found.x - 16);
+    const right = Math.round(content - 16 - (found.x + found.width));
+    expect(left, `${left} left, ${right} right`).toBe(right);
   });
 
   // Where the three waves lie: the hero's between the hero and the first
