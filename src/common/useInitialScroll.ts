@@ -31,9 +31,11 @@ const afterFonts = (run: () => void) => {
     .then(run);
 };
 
-// The top bar stays out of sight while the page goes back to its place
-// (useBarState): a reload is not the visitor scrolling up. Two frames on, so
-// the scroll of the last jump has been handled first.
+// The mark goes once the page is back in its place. Two frames on, so the
+// scroll of the last jump has been handled first. It kept the top bar out
+// of sight while a reload went back (a reload is not the visitor scrolling
+// up) until 2026-12-16, when the bar stopped hiding at all; what it still
+// does is keep the page itself unseen until it has jumped (index.html).
 const endRestore = () =>
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {

@@ -195,7 +195,7 @@ describe("useInitialScroll", () => {
     expect(sessionStorage.getItem("scrollY")).toBe("0");
   });
 
-  it("after a reload, lets the top bar back once the page is in place", async () => {
+  it("after a reload, drops the mark once the page is in place", async () => {
     navigateAs("reload");
     sessionStorage.setItem("scrollY", "1234");
     // Set by index.html before the first paint.

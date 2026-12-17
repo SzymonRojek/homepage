@@ -8,7 +8,8 @@ export class TopBar {
   readonly wordmark: Locator;
   // The bar is a strip across the window with no role of its own, so it is
   // found from the wordmark in it: the content column around the wordmark,
-  // then the strip itself, which carries the fill, the shadow and the slide.
+  // then the strip itself, which carries the hairline along its foot: since
+  // 2026-12-16 that is all it draws of itself, in every state.
   readonly strip: Locator;
   readonly menuButton: Locator;
   readonly sections: Locator;
@@ -71,8 +72,9 @@ export class TopBar {
     return this.link(name);
   }
 
-  // Where the strip ends in the window. Hidden, nothing of it may be left in
-  // sight, so its bottom edge is at the window's top edge or above it.
+  // Where the strip ends in the window. It stands at the very top of the
+  // page since 2026-12-16, so once the page has moved past it this is at
+  // the window's top edge or above it, and never below.
   async bottom() {
     const strip = (await this.strip.boundingBox())!;
     return strip.y + strip.height;

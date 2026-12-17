@@ -260,23 +260,134 @@ describe("Recommendations", () => {
     selection.mockRestore();
   });
 
-  it("brings a card's button back into sight as its text closes", () => {
+  // One at a time, as How I test's stages are: a second row standing open
+  // elsewhere in the grid would leave the rows between them part empty,
+  // which is the one thing this layout may never do (layout.ts).
+  it("opens one card at a time, closing the one that was open", () => {
+    renderRecommendations();
+
+    fireEvent.click(toggleOf("Ann Smith"));
+    fireEvent.click(toggleOf("Bob Jones"));
+
+    expect(cardOf("Bob Jones")).toHaveAttribute("data-open");
+    expect(toggleOf("Bob Jones")).toHaveAttribute("aria-expanded", "true");
+    expect(cardOf("Ann Smith")).not.toHaveAttribute("data-open");
+    expect(toggleOf("Ann Smith")).toHaveAttribute("aria-expanded", "false");
+    expect(pullQuoteOf(cardOf("Ann Smith"))).toBeVisible();
+  });
+
+  // The card that opens may step to the head of its row and its text is
+  // longer than the pull-quote it replaces, so it is put where it can be
+  // read at once (the user, 2026-12-16); a card closing still brings its own
+  // button back, so the visitor is not left below the page he was reading.
+  it("puts the card that opens where it can be read, and the button back as it closes", () => {
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;
     renderRecommendations();
 
     const toggle = toggleOf("Ann Smith");
     fireEvent.click(toggle);
-    // Opening moves nothing above the button.
-    expect(scrollIntoView).not.toHaveBeenCalled();
 
-    fireEvent.click(toggle);
+    // The card itself, not its button: the whole text is what has to be in
+    // the window.
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
-    expect(scrollIntoView.mock.contexts[0]).toBe(toggle);
-    expect(scrollIntoView).toHaveBeenCalledWith({
+    expect(scrollIntoView.mock.contexts[0]).toBe(cardOf("Ann Smith"));
+    expect(scrollIntoView).toHaveBeenLastCalledWith({
       block: "nearest",
       behavior: "instant",
     });
+
+    fireEvent.click(toggle);
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    expect(scrollIntoView.mock.contexts[1]).toBe(toggle);
+  });
+
+  // The card being read wins over the card being folded away: the list's
+  // own effect runs after every card's.
+  it("ends on the card that opens when another closes for it", () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    renderRecommendations();
+
+    fireEvent.click(toggleOf("Ann Smith"));
+    fireEvent.click(toggleOf("Bob Jones"));
+
+    expect(scrollIntoView.mock.contexts.at(-1)).toBe(cardOf("Bob Jones"));
+  });
+
+  // The user, 2026-12-16: a click off the cards folds the open one back, so
+  // the grid returns to the nine it started as.
+  it("folds the open card back on a click off the cards", () => {
+    renderRecommendations();
+
+    fireEvent.click(toggleOf("Ann Smith"));
+    fireEvent.click(document.body);
+
+    expect(cardOf("Ann Smith")).not.toHaveAttribute("data-open");
+    expect(toggleOf("Ann Smith")).toHaveAttribute("aria-expanded", "false");
+    expect(pullQuoteOf(cardOf("Ann Smith"))).toBeVisible();
+  });
+
+  // A click inside the list is the cards' own: on another card it moves
+  // there, on the open card its own handler closes it. The listener must
+  // not close it a second time from underneath them.
+  it("leaves a click inside the list to the cards", () => {
+    renderRecommendations();
+
+    fireEvent.click(toggleOf("Ann Smith"));
+    fireEvent.click(pullQuoteOf(cardOf("Bob Jones")));
+
+    expect(cardOf("Bob Jones")).toHaveAttribute("data-open");
+    expect(cardOf("Ann Smith")).not.toHaveAttribute("data-open");
+  });
+
+  // Someone copying a sentence ends his drag with a click, on the page as
+  // on a card: it is not a press, and the card stays open to be read.
+  it("keeps the card open when a click off it ends a text selection", () => {
+    renderRecommendations();
+    fireEvent.click(toggleOf("Ann Smith"));
+    const selection = vi
+      .spyOn(window, "getSelection")
+      .mockReturnValue({ toString: () => "Every time." } as Selection);
+
+    fireEvent.click(document.body);
+
+    expect(cardOf("Ann Smith")).toHaveAttribute("data-open");
+    selection.mockRestore();
+  });
+
+  // Closed from off the cards, the page stays where the visitor clicked:
+  // bringing the button back into sight would haul him away from it.
+  it("does not pull the page back to a card closed from outside", () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    renderRecommendations();
+
+    fireEvent.click(toggleOf("Ann Smith"));
+    scrollIntoView.mockClear();
+    fireEvent.click(document.body);
+
+    expect(cardOf("Ann Smith")).not.toHaveAttribute("data-open");
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  // The listener lives only while a card is open, so the page carries none
+  // it has no use for.
+  it("listens off the cards only while one is open", () => {
+    const added = vi.spyOn(document, "addEventListener");
+    const removed = vi.spyOn(document, "removeEventListener");
+    renderRecommendations();
+
+    expect(added).not.toHaveBeenCalledWith("click", expect.any(Function));
+
+    fireEvent.click(toggleOf("Ann Smith"));
+    expect(added).toHaveBeenCalledWith("click", expect.any(Function));
+
+    fireEvent.click(toggleOf("Ann Smith"));
+    expect(removed).toHaveBeenCalledWith("click", expect.any(Function));
+    added.mockRestore();
+    removed.mockRestore();
   });
 
   it("says where each one came from, in words beside its button, for everyone", () => {

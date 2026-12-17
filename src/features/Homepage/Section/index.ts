@@ -53,15 +53,38 @@ export const BandSection = styled(Section).attrs({
     margin-top: 0;
   }
 
+  /* A band's opening is its own padding, the space between two sections
+     included, since bands meet edge to edge and carry no margin between
+     them. So its heading, which a link scrolls to, has to clear all of it,
+     not the 32px a section on the page colour opens with: with the
+     header's height out of html's scroll-padding-top on 2026-12-16 the
+     difference showed, and a linked band stood 40px above the window's top
+     edge. The h2 is the section's name, off screen (SectionLabel, defined
+     below, so it is reached by its element here). */
+  h2 {
+    scroll-margin-top: ${({ theme }) =>
+      theme.layout.section.desktop + sectionOpening.desktop}px;
+  }
+
   @media (max-width: ${({ theme }) => theme.breakpoints.tabletVerticalMax}px) {
     padding-top: ${({ theme }) =>
       theme.layout.section.desktop + sectionOpening.tablet}px;
+
+    h2 {
+      scroll-margin-top: ${({ theme }) =>
+        theme.layout.section.desktop + sectionOpening.tablet}px;
+    }
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobileMax}px) {
     padding-block: ${({ theme }) => theme.layout.section.mobile}px;
     padding-top: ${({ theme }) =>
       theme.layout.section.mobile + sectionOpening.mobile}px;
+
+    h2 {
+      scroll-margin-top: ${({ theme }) =>
+        theme.layout.section.mobile + sectionOpening.mobile}px;
+    }
   }
 `;
 

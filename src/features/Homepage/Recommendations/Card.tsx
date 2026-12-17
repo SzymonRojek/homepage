@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent } from "react";
+import { useRef, type MouseEvent } from "react";
 import {
   recommendationsButtons,
   recommendationsSources,
@@ -6,7 +6,7 @@ import {
 } from "../recommendationsData";
 import { Byline } from "./Byline";
 import { useKeepInView } from "./useKeepInView";
-import { useGrow } from "./useGrow";
+import type { Place } from "./layout";
 import {
   Item,
   Quote,
@@ -21,26 +21,32 @@ import { Marked } from "./Marked";
 
 interface CardProps {
   recommendation: Recommendation;
+  // Whether this is the one open card, and where it stands in the grid —
+  // how many of the six columns it takes and in what order: both are the
+  // list's, since one card opening changes the row it is in.
+  open: boolean;
+  place: Place;
+  // Whether a card closing may bring its own button back into sight: not
+  // when the page was clicked somewhere else (index.tsx).
+  keepInView: boolean;
+  onChange: (id: string) => void;
 }
 
 // One recommendation: who wrote it, one or two of their sentences, and a
 // button that opens the whole text in their place. A click anywhere on the
 // card does the same as that button (the user, 2026-12-13).
-export const Card = ({ recommendation }: CardProps) => {
+export const Card = ({
+  recommendation,
+  open,
+  place,
+  keepInView,
+  onChange,
+}: CardProps) => {
   const { id, pullQuote, fullText, highlight, source } = recommendation;
-  const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
-  useKeepInView(toggle, open);
-  // The card grows to its full text and back, rather than jumping (since
-  // 2026-12-02). After useKeepInView, so a closing card's button is
-  // brought into sight where it will end up.
-  const card = useRef<HTMLLIElement>(null);
-  const grow = useGrow(card, open);
+  useKeepInView(toggle, open, keepInView);
 
-  const change = () => {
-    grow();
-    setOpen(!open);
-  };
+  const change = () => onChange(id);
 
   // The whole card opens and closes, so the pointer's hand follows the card
   // and not its button alone (the user, 2026-12-13). The button is still
@@ -61,11 +67,19 @@ export const Card = ({ recommendation }: CardProps) => {
   const nameId = `recommendation-${id}-name`;
 
   return (
-    // data-open lets the cards beside an open one keep their own height.
-    <Item ref={card} data-open={open || undefined} onClick={pressed}>
+    // data-open marks the one card that is open: it takes a whole row and
+    // lays its words out across it.
+    <Item
+      data-open={open || undefined}
+      $order={place.order}
+      $pairOrder={place.pairOrder}
+      $span={place.span}
+      onClick={pressed}
+    >
       <Quote>
         {/* The byline first, so screen readers also hear who wrote it
-            before what they wrote: the figure's first child. */}
+            before what they wrote: the figure's first child. On an open
+            card it floats to the left and the words run round it. */}
         <Byline recommendation={recommendation} nameId={nameId} />
         <blockquote>
           {/* Both are always in the page, for tools that read the HTML;

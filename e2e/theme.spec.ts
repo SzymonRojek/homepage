@@ -1,4 +1,5 @@
 import { test, expect } from "./fixtures";
+import type { HomePage } from "./pages/HomePage";
 import {
   FOOTER,
   PAGE,
@@ -58,13 +59,14 @@ test.describe("with a light OS theme", () => {
 
   test("the wordmark is two colours in both themes: the first name, then the y's long stroke with the surname", async ({
     homePage,
+    thisSitePage,
   }) => {
     await homePage.goto();
     // The drawing's two shapes, in the order they are drawn: "Szymon", then
     // the long stroke of the y with "Rojek". Shapes have no role, so their
     // colours are read from inside the link.
-    const colours = () =>
-      homePage.topBar.wordmark.evaluate((link) => {
+    const colours = (bar: HomePage["topBar"]) =>
+      bar.wordmark.evaluate((link) => {
         const shapes = Array.from(link.querySelectorAll("path"));
         return shapes.map((shape) => getComputedStyle(shape).fill);
       });
@@ -73,19 +75,27 @@ test.describe("with a light OS theme", () => {
     // Dark: Wasabi (#D9E436), then the theme's near-white (#F7F4F6).
     const dark = [WASABI, NIGHT_TEXT];
 
-    // At the top of the page the bar stands bare on the hero's photograph,
-    // where both shapes take the dark block's own colours whatever the
-    // theme (since 2026-12-15, as on the references page). Still two
-    // colours, and not the theme's two.
-    await expect.poll(colours).toEqual([WASABI, WHITE]);
+    // On the homepage the bar stands on the hero's photograph, where both
+    // shapes take the dark block's own colours whatever the theme (since
+    // 2026-12-15, as on the references page). Still two colours, and not
+    // the theme's two.
+    await expect.poll(() => colours(homePage.topBar)).toEqual([WASABI, WHITE]);
 
-    // A step down fills the bar, and a step back up brings it into sight
-    // filled: that is where the themes' own two colours are read.
+    // Scrolling leaves them as they are: the bar used to fill a step down
+    // the page and come back filled on the way up, and that is where the
+    // themes' own colours were read, until 2026-12-16, when it became part
+    // of the page and stopped answering the scroll.
     await homePage.scrollInSteps(700);
     await homePage.scrollInSteps(-120);
-    await expect.poll(colours).toEqual(light);
-    await homePage.footer.themeSwitch.click();
-    await expect.poll(colours).toEqual(dark);
+    await expect.poll(() => colours(homePage.topBar)).toEqual([WASABI, WHITE]);
+
+    // So they are read where the band under the bar is no photograph: a
+    // strategy page, which opens on the hero's own band.
+    await thisSitePage.goto("/this-site/risks/");
+
+    await expect.poll(() => colours(thisSitePage.topBar)).toEqual(light);
+    await thisSitePage.footer.themeSwitch.click();
+    await expect.poll(() => colours(thisSitePage.topBar)).toEqual(dark);
   });
 
   test("the hero and every section change their background with the theme, down to the footer", async ({

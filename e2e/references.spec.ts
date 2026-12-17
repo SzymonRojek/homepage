@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { test, expect, pageErrors } from "./fixtures";
 import {
   WHITE,
@@ -7,13 +8,50 @@ import {
   OLIVE,
   WASABI,
   NIGHT,
-  NIGHT_CARD,
   NIGHT_TEXT,
 } from "./data/colours";
 
 // The accent a step darker, which the card's button takes under the
 // pointer (primaryHover, #3D5510): this spec is the only one that reads it.
 const OLIVE_DARK = "rgb(61, 85, 16)";
+
+// The cards' own colours since 2026-12-16, each the colour the circle in a
+// card's corner used to have: the pale olive (quoteCard, #F2F5E8) in the
+// light theme and #483A39 in the dark one. This spec is the only one that
+// reads them.
+const OLIVE_SOFT = "rgb(242, 245, 232)";
+const NIGHT_CARD_MARK = "rgb(72, 58, 57)";
+
+// The cards travel to their new places in a view transition (reflow.ts), and
+// a transition cannot be read from the page once it has ended: this counts
+// the ones the page starts, so a test can say one ran, or that none did.
+const countTransitions = (page: Page) =>
+  page.addInitScript(() => {
+    const counted = window as unknown as { transitions: number };
+    counted.transitions = 0;
+    const start = document.startViewTransition;
+    document.startViewTransition = function (update) {
+      counted.transitions += 1;
+      return start.call(this, update);
+    };
+  });
+
+const transitionsStarted = (page: Page) =>
+  page.evaluate(
+    () => (window as unknown as { transitions: number }).transitions,
+  );
+
+// Each card's name for the transition, written through the CSSOM and taken
+// off again once the cards have arrived. The cards alone: the bar's own
+// list items are not in the references' list.
+const transitionNames = (page: Page) =>
+  page.evaluate(() =>
+    Array.from(
+      document.querySelectorAll<HTMLElement>(
+        '[aria-label="Recommendations from colleagues"] > li',
+      ),
+    ).map((card) => card.style.viewTransitionName),
+  );
 
 const jimsClosingLine =
   "I'd gladly work with him in the future and you will be fortunate if you get to work with him.";
@@ -218,15 +256,15 @@ test.describe("References", () => {
     expect(above).toBeGreaterThan(80);
   });
 
-  // The bar has no fill at the top of the page, where it stands on the
-  // photograph, so its own words take the dark-block colours there; the
-  // moment it fills, at the first step down, they are the heading ink they
-  // are on every other page. Both halves matter: a white link on the
-  // filled strip would be unreadable. @desktop, since below 992px the
-  // links live in the closed menu panel and opening it fills the bar, so
-  // this state has no link on screen to read there; the wordmark over a
-  // photograph is covered on the homepage, in theme.spec.ts.
-  test("whitens the header's words on the photograph, and only there @desktop", async ({
+  // The bar stands bare on the photograph, so its own words take the
+  // dark-block colours here. It has no fill to take them off since
+  // 2026-12-16, when it stopped answering the scroll: the heading ink they
+  // wear where a band and not a picture stands under the bar is read on a
+  // strategy page instead (e2e/this-site.spec.ts). @desktop, since below
+  // 992px the links live in the closed menu panel, which leaves this state
+  // no link on screen to read; the wordmark over a photograph is covered
+  // on the homepage, in theme.spec.ts.
+  test("whitens the header's words on the photograph @desktop", async ({
     page,
     referencesPage,
   }) => {
@@ -239,15 +277,16 @@ test.describe("References", () => {
       TRANSPARENT,
     );
 
-    // Down the page and a little back up, which brings the bar back filled.
+    // Down the page and a little back up: the move that used to bring the
+    // bar back filled, with its words in the heading ink.
     await page.mouse.wheel(0, 700);
     await page.mouse.wheel(0, -120);
 
-    await expect(referencesPage.topBar.strip).not.toHaveCSS(
+    await expect(referencesPage.topBar.strip).toHaveCSS(
       "background-color",
       TRANSPARENT,
     );
-    await expect(skills).toHaveCSS("color", PLUM_NOIR);
+    await expect(skills).toHaveCSS("color", WHITE);
   });
 
   test("keeps all nine, in full, in the HTML from the server", async ({
@@ -483,17 +522,196 @@ test.describe("References", () => {
 
     await referencesPage.references.readMore("David Puttock").click();
 
-    // David's grows; the two beside it keep their own height rather than
-    // stretching into empty cards.
+    // David's card takes the whole row (where it goes and what follows it is
+    // measured in the two tests below), and Sushant's and John's are never
+    // stretched to its height: they keep their own in the row they drop
+    // into. **Height no longer says a card is open**: across the page the
+    // same words run to fewer lines than they did in a card a third as wide,
+    // so the card can even be shorter open than closed.
     await expect
-      .poll(async () => (await box("David Puttock")).height)
-      .toBeGreaterThan(david.height + 100);
+      .poll(async () => Math.round((await box("David Puttock")).width))
+      .toBeGreaterThan(Math.round(david.width * 2));
     expect((await box("Sushant Gupta")).height).toBeLessThanOrEqual(
       sushant.height + 1,
     );
     expect((await box("John Burrows")).height).toBeLessThanOrEqual(
       john.height + 1,
     );
+  });
+
+  // **The rule the user gave card by card on 2026-12-16**: the card pressed
+  // takes the whole row, the two that shared that row drop under it and
+  // share a row of their own, and every other row stands as it was — so no
+  // row is ever left part empty. The sums are held for all nine cards in
+  // Recommendations/layout.test.ts; this is the grid itself obeying them.
+  test("opens a card across its row and drops the two beside it below @desktop", async ({
+    referencesPage,
+  }) => {
+    await referencesPage.goto();
+
+    const box = async (name: string) =>
+      (await referencesPage.references.card(name).boundingBox())!;
+    const list = (await referencesPage.references.list.boundingBox())!;
+    const third = (await box("Sushant Gupta")).width;
+    const half = Math.round((list.width - 24) / 2);
+
+    await referencesPage.references.readMore("Sushant Gupta").click();
+
+    // Across the whole row: the three thirds and the two gaps between them.
+    await expect
+      .poll(async () => Math.round((await box("Sushant Gupta")).width))
+      .toBe(Math.round(list.width));
+    const open = await box("Sushant Gupta");
+    expect(Math.round(open.x)).toBe(Math.round(list.x));
+
+    // David and John share the row under it, half the page each, level, and
+    // between them they fill the row from edge to edge.
+    const david = await box("David Puttock");
+    const john = await box("John Burrows");
+    for (const other of [david, john]) {
+      expect(other.y).toBeGreaterThanOrEqual(open.y + open.height);
+      expect(Math.round(other.width)).toBe(half);
+    }
+    expect(Math.abs(david.y - john.y)).toBeLessThanOrEqual(1);
+    expect(Math.round(david.x)).toBe(Math.round(list.x));
+    expect(Math.round(john.x + john.width)).toBe(
+      Math.round(list.x + list.width),
+    );
+
+    // The rows below are untouched: three to a row, each a third wide.
+    for (const name of [
+      "Meena Yuvaraj",
+      "Venkat Nagadasari",
+      "Karthikeyan Palanivel",
+      "Oskar Wielanowski",
+      "Jim Grinsfelder",
+      "Dawid Kwasnik",
+    ]) {
+      expect(Math.round((await box(name)).width)).toBe(Math.round(third));
+    }
+  });
+
+  // The user's own words for the last row: the card opens at the foot and
+  // the two beside it travel up, so the long text is never followed by
+  // cards the visitor has already passed.
+  test("opens a card of the last row at its foot, the pair above it @desktop", async ({
+    referencesPage,
+  }) => {
+    await referencesPage.goto();
+
+    const box = async (name: string) =>
+      (await referencesPage.references.card(name).boundingBox())!;
+    const list = (await referencesPage.references.list.boundingBox())!;
+    const third = (await box("Sushant Gupta")).width;
+
+    await referencesPage.references.readMore("Oskar Wielanowski").click();
+
+    await expect
+      .poll(async () => Math.round((await box("Oskar Wielanowski")).width))
+      .toBe(Math.round(list.width));
+    const open = await box("Oskar Wielanowski");
+    const jim = await box("Jim Grinsfelder");
+    const dawid = await box("Dawid Kwasnik");
+
+    // Both above it, in the list's own order: Jim on the left edge, Dawid
+    // on the right, each half the page wide.
+    for (const other of [jim, dawid]) {
+      expect(other.y + other.height).toBeLessThanOrEqual(open.y + 1);
+      expect(Math.round(other.width)).toBe(Math.round((list.width - 24) / 2));
+    }
+    expect(Math.round(jim.x)).toBe(Math.round(list.x));
+    expect(Math.round(dawid.x + dawid.width)).toBe(
+      Math.round(list.x + list.width),
+    );
+    // And the two rows above stand as they were.
+    expect(Math.round((await box("Sushant Gupta")).width)).toBe(
+      Math.round(third),
+    );
+    expect(Math.round((await box("Meena Yuvaraj")).width)).toBe(
+      Math.round(third),
+    );
+  });
+
+  // The user, 2026-12-16: a click off the cards folds the open one back, and
+  // the grid is the nine it started as.
+  test("folds an open card back on a click off the cards @desktop", async ({
+    referencesPage,
+  }) => {
+    await referencesPage.goto();
+
+    const card = referencesPage.references.card("Sushant Gupta");
+    const width = async () => Math.round((await card.boundingBox())!.width);
+    const third = await width();
+
+    await referencesPage.references.readMore("Sushant Gupta").click();
+    await expect.poll(width).toBeGreaterThan(third * 2);
+
+    // The page's own heading, which is not a card and does nothing itself.
+    await referencesPage.heading.click();
+
+    await expect(
+      referencesPage.references.readMore("Sushant Gupta"),
+    ).toHaveAttribute("aria-expanded", "false");
+    await expect(card.getByText(sushantsOpening)).toBeHidden();
+    await expect.poll(width).toBe(third);
+  });
+
+  // **The open card's words are the size of the pull-quote they replace**
+  // (the user, 2026-12-16: they were smaller), they start under the name and
+  // the job, not beside them, and they run the whole width of the card.
+  test("reads an open card at the pull-quote's size, under the byline @desktop", async ({
+    referencesPage,
+  }) => {
+    await referencesPage.goto();
+
+    const card = referencesPage.references.card("Sushant Gupta");
+    await expect(
+      referencesPage.references.pullQuote("Sushant Gupta"),
+    ).toHaveCSS("font-size", "18px");
+
+    await referencesPage.references.readMore("Sushant Gupta").click();
+
+    const paragraph = card.getByText(sushantsOpening);
+    await expect(paragraph).toHaveCSS("font-size", "18px");
+    // Under the byline: the name floated beside the words for an hour that
+    // morning, and the user had it set back above them.
+    const name = (await referencesPage.references
+      .writer("Sushant Gupta")
+      .boundingBox())!;
+    const words = (await paragraph.boundingBox())!;
+    expect(words.y).toBeGreaterThanOrEqual(name.y + name.height);
+    expect(Math.round(words.x)).toBe(Math.round(name.x));
+    // The whole width of the card, inside its 32px padding.
+    const open = (await card.boundingBox())!;
+    expect(Math.round(words.width)).toBe(Math.round(open.width - 64));
+  });
+
+  // The card that opens may travel to the foot of its row and its text is
+  // longer than the quote it replaces, so it is put where it can be read at
+  // once (the user, 2026-12-16).
+  test("leaves the card it opens in the window @desktop", async ({
+    page,
+    referencesPage,
+  }) => {
+    await referencesPage.goto();
+    const height = page.viewportSize()!.height;
+
+    // The last row, where the open card ends up below the two it shared the
+    // row with: its words would otherwise start below the window's foot.
+    await referencesPage.references.readMore("Oskar Wielanowski").click();
+
+    const card = referencesPage.references.card("Oskar Wielanowski");
+    await expect
+      .poll(async () => {
+        const { y } = (await card.boundingBox())!;
+        return y >= 0 && y < height;
+      })
+      .toBe(true);
+    await expect(
+      card.getByText("I had the pleasure of working with Szymon for several", {
+        exact: false,
+      }),
+    ).toBeInViewport();
   });
 
   test("stacks the heading and the cards in one column @mobile", async ({
@@ -514,17 +732,65 @@ test.describe("References", () => {
     // One left edge for the heading and the cards: the hero's indent is for
     // screens from 992px, and a phone keeps the words where they were.
     expect(Math.abs(heading.x - sushant.x)).toBeLessThanOrEqual(1);
+
+    // Still one under the other with a card open (the user, 2026-12-16):
+    // the span of six columns that gives an open card the whole row above a
+    // phone made five implicit columns of this one-column grid, which stood
+    // the cards beside one another as soon as one was opened.
+    await referencesPage.references.readMore("Sushant Gupta").click();
+    await expect(
+      referencesPage.references.showLess("Sushant Gupta"),
+    ).toBeVisible();
+
+    await expect
+      .poll(async () => {
+        const open = (await referencesPage.references
+          .card("Sushant Gupta")
+          .boundingBox())!;
+        const next = (await referencesPage.references
+          .card("David Puttock")
+          .boundingBox())!;
+        return {
+          sameWidth: Math.round(next.width) === Math.round(open.width),
+          sameLeftEdge: Math.round(next.x) === Math.round(open.x),
+          under: next.y >= open.y + open.height,
+        };
+      })
+      .toEqual({ sameWidth: true, sameLeftEdge: true, under: true });
   });
 
-  test("keeps the full text to a readable line length", async ({
+  // 24px where three cards share a row, 22px where two do, 20px on a phone
+  // (the user, 2026-12-16: the letters were too small). It was the quote's
+  // own 18px at every width, which left the byline no weight of its own.
+  test("sizes the writer's name to the screen @desktop", async ({
+    page,
     referencesPage,
   }) => {
     await referencesPage.goto();
 
-    await referencesPage.references.readMore("Sushant Gupta").click();
-    const paragraph = referencesPage.references
-      .card("Sushant Gupta")
-      .getByText(sushantsOpening);
+    const name = referencesPage.references.writer("Sushant Gupta");
+    for (const [width, size] of [
+      [1280, "24px"],
+      [1199, "22px"],
+      [820, "22px"],
+      [390, "20px"],
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(name, `at ${width}px`).toHaveCSS("font-size", size);
+    }
+  });
+
+  // Seventy characters a line on a closed card, where the quote stands in a
+  // card a third of the page wide. **An open card takes the whole row and
+  // its text the whole card** (the user, 2026-12-16: the words are to fill
+  // the box), so the cap is lifted there — across the page it would have
+  // left the right of the card clear.
+  test("keeps a closed card's quote to a readable line length", async ({
+    referencesPage,
+  }) => {
+    await referencesPage.goto();
+
+    const paragraph = referencesPage.references.pullQuote("Sushant Gupta");
 
     await expect(paragraph).toHaveCSS("max-width", /px$/);
     const { maxWidth, chars } = await paragraph.evaluate((element) => {
@@ -544,6 +810,14 @@ test.describe("References", () => {
       };
     });
     expect(maxWidth).toBeCloseTo(chars, -1);
+
+    await referencesPage.references.readMore("Sushant Gupta").click();
+
+    await expect(
+      referencesPage.references
+        .card("Sushant Gupta")
+        .getByText(sushantsOpening),
+    ).toHaveCSS("max-width", "none");
   });
 
   // No band since 2026-12-13, at the user's word: the cards stand on the
@@ -556,7 +830,7 @@ test.describe("References", () => {
     await referencesPage.goto();
 
     const sushant = referencesPage.references.card("Sushant Gupta");
-    const name = sushant.getByText("Sushant Gupta", { exact: true });
+    const name = referencesPage.references.writer("Sushant Gupta");
     const phrase = referencesPage.references.marked("Sushant Gupta");
     const marked = referencesPage.headingMark;
     await referencesPage.references.readMore("Sushant Gupta").click();
@@ -564,15 +838,18 @@ test.describe("References", () => {
     // and what this measures is how a card rests on the page.
     await page.mouse.move(0, 0);
 
-    // Light: white cards on the off-white page, rounded, with no border and
-    // no band behind them; the heading's marked words in the olive, with no
-    // marker behind them.
+    // Light: the cards on the off-white page, rounded, with no border and no
+    // band behind them. **Each card wears the colour the circle in its
+    // corner had, and the circle the card's own, since 2026-12-16** (the
+    // user: "make the card's background the one the circle in it has"), so
+    // the two swapped places: the pale olive (#F2F5E8) with a white circle,
+    // where it was a white card with a pale olive circle.
     await expect(referencesPage.references.root).toHaveCSS(
       "background-color",
       TRANSPARENT,
     );
     await expect(referencesPage.body).toHaveCSS("background-color", PAGE);
-    await expect(sushant).toHaveCSS("background-color", WHITE);
+    await expect(sushant).toHaveCSS("background-color", OLIVE_SOFT);
     await expect(sushant).toHaveCSS("border-top-left-radius", "24px");
     await expect(sushant).toHaveCSS("border-top-width", "0px");
     // A shadow stands in for the band: a close one, a far one and a lit
@@ -587,21 +864,39 @@ test.describe("References", () => {
     // hero's light band.
     await expect(marked).toHaveCSS("color", WASABI);
     await expect(marked).toHaveCSS("background-color", TRANSPARENT);
-    // Who wrote it, in the headings' Plum Noir: it is not a link, and no
-    // longer wears a link's colour.
-    await expect(name).toHaveCSS("color", PLUM_NOIR);
-    // The key phrase on a pale Wasabi marker.
-    await expect(phrase).toHaveCSS("background-color", "rgb(238, 243, 201)");
+    // **Who wrote it, in the colour the “Let’s talk” button is filled with**
+    // (the user, 2026-12-16), as "Read more" at the card's foot is: the page's
+    // own accent, the olive here. It is still not a link — the card's button
+    // is the control — but the name is what a recruiter looks for first. It
+    // was the headings' Plum Noir until then.
+    await expect(name).toHaveCSS("color", OLIVE);
+    expect(await name.evaluate((word) => word.closest("a"))).toBeNull();
+    // The name and the button are all that take it: the words themselves
+    // stay in the headings' ink.
+    await expect(sushant.getByText(sushantsOpening)).toHaveCSS(
+      "color",
+      PLUM_NOIR,
+    );
+    // The key phrase on a Wasabi marker, see-through on the pale card.
+    await expect(phrase).toHaveCSS(
+      "background-color",
+      "rgba(217, 228, 54, 0.35)",
+    );
 
     await referencesPage.footer.themeSwitch.click();
-    // Dark: the card colour a step up from the page, which carries the
-    // cards here, a see-through Wasabi marker, and Wasabi for the heading's
-    // words.
+    // Dark: the card a step up from the dark cards' own colour (#483A39,
+    // the colour its circle had), which carries the cards here, a
+    // see-through Wasabi marker, and Wasabi for the heading's words and for
+    // the name, the accent on this theme's page.
     await expect(referencesPage.body).toHaveCSS("background-color", NIGHT);
-    await expect(sushant).toHaveCSS("background-color", NIGHT_CARD);
+    await expect(sushant).toHaveCSS("background-color", NIGHT_CARD_MARK);
     await expect(sushant).toHaveCSS("border-top-width", "0px");
     await expect(marked).toHaveCSS("color", WASABI);
-    await expect(name).toHaveCSS("color", NIGHT_TEXT);
+    await expect(name).toHaveCSS("color", WASABI);
+    await expect(sushant.getByText(sushantsOpening)).toHaveCSS(
+      "color",
+      NIGHT_TEXT,
+    );
     await expect(phrase).toHaveCSS(
       "background-color",
       "rgba(217, 228, 54, 0.22)",
@@ -694,76 +989,192 @@ test.describe("References", () => {
     );
   });
 
+  // Two cards to a row from 768px up to tabletHorizontalMax (the user,
+  // 2026-12-16), where there was one column until then: 820px is an iPad in
+  // portrait, and the row of three is read at the project's own 1280px, in
+  // the test above.
   test.describe("on a tablet", () => {
-    // Between a phone and the row of three: one column of cards with room
-    // beside it.
     test.use({ viewport: { width: 820, height: 1100 } });
 
-    test("centres the column of cards where there is room @desktop", async ({
+    test("sets the cards two to a row, level, across the content column @desktop", async ({
       referencesPage,
     }) => {
       await referencesPage.goto();
 
+      const box = async (name: string) =>
+        (await referencesPage.references.card(name).boundingBox())!;
       const heading = (await referencesPage.heading.boundingBox())!;
       const list = (await referencesPage.references.list.boundingBox())!;
-      // The content's edges: the heading starts on the left one, the
-      // gutters are equal.
-      const contentRight = (await referencesPage.contentWidth()) - heading.x;
+      const [sushant, david, john] = [
+        await box("Sushant Gupta"),
+        await box("David Puttock"),
+        await box("John Burrows"),
+      ];
 
-      // One column, no wider than 640px, centred in the content.
-      expect(list.width).toBeLessThanOrEqual(640);
-      expect(
-        Math.abs(list.x - heading.x - (contentRight - (list.x + list.width))),
-      ).toBeLessThanOrEqual(1);
-      const sushant = (await referencesPage.references
-        .card("Sushant Gupta")
-        .boundingBox())!;
-      const david = (await referencesPage.references
-        .card("David Puttock")
-        .boundingBox())!;
-      expect(Math.abs(david.x - sushant.x)).toBeLessThanOrEqual(1);
+      // The list fills the content column: the 640px cap and the centring
+      // it needed belonged to the single column it had until 2026-12-16.
+      // Below 992px the heading takes no indent, so it starts on the
+      // content's own left edge.
+      expect(Math.abs(list.x - heading.x)).toBeLessThanOrEqual(1);
+      expect(list.width).toBeGreaterThan(640);
+      // Two side by side, 24px apart, their tops level and as tall as each
+      // other however long each pull-quote is.
+      expect(Math.round(david.x - (sushant.x + sushant.width))).toBe(24);
+      expect(Math.abs(david.y - sushant.y)).toBeLessThanOrEqual(1);
+      expect(Math.abs(david.height - sushant.height)).toBeLessThanOrEqual(1);
+      // The third starts the next row, under the first.
+      expect(Math.abs(john.x - sushant.x)).toBeLessThanOrEqual(1);
+      expect(john.y).toBeGreaterThanOrEqual(sushant.y + sushant.height);
+    });
+
+    test("leads the pair with the card that was opened, the other under it @desktop", async ({
+      referencesPage,
+    }) => {
+      await referencesPage.goto();
+
+      const box = async (name: string) =>
+        (await referencesPage.references.card(name).boundingBox())!;
+
+      // The second of the first pair: David, beside Sushant.
+      await referencesPage.references.readMore("David Puttock").click();
+      await expect(
+        referencesPage.references.showLess("David Puttock"),
+      ).toBeVisible();
+
+      // David takes the row and Sushant drops under him, rather than being
+      // left in the half row above it (the user, 2026-12-16: "if I click
+      // Dave, Sushant appears higher up and it should go down"). Measured
+      // among the three, since opening a card may scroll the page.
+      await expect
+        .poll(async () => {
+          const [david, sushant, john] = [
+            await box("David Puttock"),
+            await box("Sushant Gupta"),
+            await box("John Burrows"),
+          ];
+          return {
+            davidLeads: david.y + 1 < sushant.y,
+            sushantIsUnderHim: sushant.y >= david.y + david.height,
+            // And shares his new row with the card that followed him.
+            johnBesideSushant: Math.abs(john.y - sushant.y) <= 1,
+            // Sushant keeps his half: David's row is the two halves and
+            // the 24px between them.
+            sushantKeepsHalf:
+              Math.round(sushant.width * 2 + 24) === Math.round(david.width),
+          };
+        })
+        .toEqual({
+          davidLeads: true,
+          sushantIsUnderHim: true,
+          johnBesideSushant: true,
+          sushantKeepsHalf: true,
+        });
+    });
+
+    test("gives an open card the whole row, with nothing beside it @desktop", async ({
+      referencesPage,
+    }) => {
+      await referencesPage.goto();
+
+      const box = async (name: string) =>
+        (await referencesPage.references.card(name).boundingBox())!;
+      const half = await box("Sushant Gupta");
+
+      await referencesPage.references.readMore("Sushant Gupta").click();
+
+      // Across the row: the two halves and the 24px between them.
+      await expect
+        .poll(async () => Math.round((await box("Sushant Gupta")).width))
+        .toBe(Math.round(half.width * 2 + 24));
+      // David drops under it rather than standing beside it, where the
+      // row's stretch would have pulled a short quote to its height.
+      expect((await box("David Puttock")).y).toBeGreaterThan(
+        half.y + half.height,
+      );
     });
   });
 
   // Since 2026-12-02 a card grows to its full text and shrinks back, rather
   // than jumping. The page's animations are frozen for a moment, through
   // Chrome's own tools, so the card can be caught at the start of each.
-  test("grows a card to its full text, and back, rather than jumping @chromium @desktop", async ({
+  // One card opening moves every card in its row, so the browser carries
+  // them from where they stood to where they land (reflow.ts, 2026-12-16).
+  // It replaced the card's own height transition, which could only grow one
+  // card in place and left the rest of the grid jumping around it.
+  // @chromium: view transitions are Chromium's alone among the three
+  // engines the suite runs, and the test below holds the other path.
+  test("carries the cards to their new places @chromium @desktop", async ({
     page,
     referencesPage,
   }) => {
+    await countTransitions(page);
     await referencesPage.goto();
-    const david = referencesPage.references.card("David Puttock");
-    const height = async () => (await david.boundingBox())!.height;
-    const changing = () =>
-      david.evaluate((item) =>
-        item
-          .getAnimations()
-          .some(
-            (animation) =>
-              animation instanceof CSSTransition &&
-              animation.transitionProperty === "height",
-          ),
-      );
-    const closed = await height();
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send("Animation.enable");
 
-    await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
+    // The mark goes on before the transition starts, so it is caught from a
+    // watcher set up before the press rather than polled for afterwards.
+    const moving = page.evaluate(
+      () =>
+        new Promise<{ transitions: number; named: string[] }>((resolve) => {
+          const observer = new MutationObserver(() => {
+            if (document.documentElement.dataset.cardsMoving === undefined) {
+              return;
+            }
+            observer.disconnect();
+            resolve({
+              transitions: (window as unknown as { transitions: number })
+                .transitions,
+              named: Array.from(
+                document.querySelectorAll<HTMLElement>(
+                  '[aria-label="Recommendations from colleagues"] > li',
+                ),
+              ).map((card) => card.style.viewTransitionName),
+            });
+          });
+          observer.observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ["data-cards-moving"],
+          });
+        }),
+    );
+
     await referencesPage.references.readMore("David Puttock").click();
-    // Caught at the start: growing, and still as tall as it was.
-    await expect.poll(changing).toBe(true);
-    expect(Math.abs((await height()) - closed)).toBeLessThanOrEqual(1);
-    await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
-    await expect.poll(height).toBeGreaterThan(closed + 100);
-    await expect.poll(changing).toBe(false);
-    const open = await height();
+    const { transitions, named } = await moving;
 
-    await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
-    await referencesPage.references.showLess("David Puttock").click();
-    await expect.poll(changing).toBe(true);
-    expect(Math.abs((await height()) - open)).toBeLessThanOrEqual(1);
-    await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
-    await expect.poll(height).toBeLessThanOrEqual(closed + 1);
+    // One transition, with every card named for it: a card left unnamed
+    // would vanish and reappear in its new place.
+    expect(transitions).toBe(1);
+    expect(named).toEqual([
+      "reference-0",
+      "reference-1",
+      "reference-2",
+      "reference-3",
+      "reference-4",
+      "reference-5",
+      "reference-6",
+      "reference-7",
+      "reference-8",
+    ]);
+    // Arrived: the names and the mark are taken off again, so the page is
+    // left as it was found and the next press starts clean.
+    await expect.poll(() => transitionNames(page)).toEqual(Array(9).fill(""));
+    await expect(page.locator("html")).not.toHaveAttribute("data-cards-moving");
+  });
+
+  test("puts the cards in their new places at once with reduced motion @chromium @desktop", async ({
+    page,
+    referencesPage,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await countTransitions(page);
+    await referencesPage.goto();
+
+    await referencesPage.references.readMore("David Puttock").click();
+
+    await expect(
+      referencesPage.references.showLess("David Puttock"),
+    ).toBeVisible();
+    // No transition at all, and so no card named for one.
+    expect(await transitionsStarted(page)).toBe(0);
+    expect(await transitionNames(page)).toEqual(Array(9).fill(""));
   });
 });

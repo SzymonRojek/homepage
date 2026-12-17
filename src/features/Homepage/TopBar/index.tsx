@@ -3,7 +3,6 @@ import { profile } from "../profile";
 import { processPages } from "../../ThisSite/pagesData";
 import { pagePath } from "../../ThisSite/routes";
 import { referencesPath } from "../../../core/routes";
-import { useBarState } from "./useBarState";
 import {
   Bar,
   Inner,
@@ -81,24 +80,24 @@ const pageLinks = processPages.map(({ slug, title }) => ({
 
 // The header, after the reference page's (findfusion.org.uk): a strip
 // across the window with the wordmark on the left and, on wide screens,
-// "Let’s talk" over the section links on the right. At the top of the page it
-// has no fill; scrolling down slides all of it away, and scrolling back up
-// brings it back on a filled strip. On phones and tablets it is one row, the
-// wordmark and a square menu button, and the links and "Let’s talk" move into
-// a panel across the window under it: the links, then "Let’s talk". It
-// scrolls to the contact card at the end of the page, like the section
-// links: it is a way to the contact, not the contact itself. The footer
-// shows the address and copies it on a click. The theme switch is in the
-// footer.
+// "Let’s talk" over the section links on the right. **It sits at the very
+// top of the page and stays there** (the user, 2026-12-16): it has no fill
+// of its own, it does not follow the window, and scrolling neither moves it
+// nor brings anything of it back – the page simply scrolls past it. On
+// phones and tablets it is one row, the wordmark and a square menu button,
+// and the links and "Let’s talk" move into a panel across the window under
+// it: the links, then "Let’s talk". It scrolls to the contact card at the
+// end of the page, like the section links: it is a way to the contact, not
+// the contact itself. The footer shows the address and copies it on a
+// click. The theme switch is in the footer.
 // On the test strategy's pages (onHomepage false) the same header leads
 // back: the wordmark to the homepage and each section link to its section
 // there. "Let’s talk" stays on the page, as every page ends on the footer.
-// On the references page (onPhoto) the band under it is a dark photograph,
-// so while the bar stands bare on it the wordmark, the links and the
-// "Test strategy" item take their dark-block colours: white words with
-// Wasabi under the pointer, as every dark block on the site has them. The
-// moment it fills, at the first step down the page, it is the light strip
-// it is everywhere else, so the change belongs to the bare state alone.
+// Where the band under it is a dark photograph (onPhoto: the homepage's
+// hero and the references page), the wordmark, the links and the "Test
+// strategy" item take their dark-block colours: white words with Wasabi
+// under the pointer, as every dark block on the site has them. Nothing
+// takes that off them, the strip having no fill of its own at all.
 interface TopBarProps {
   onHomepage?: boolean;
   onPhoto?: boolean;
@@ -108,22 +107,6 @@ export const TopBar = ({ onHomepage = true, onPhoto = false }: TopBarProps) => {
   const [menuOpen, setMenuOpen] = useState(false);
   // The pages under "Test strategy", open on the item (wide screens only).
   const [siteOpen, setSiteOpen] = useState(false);
-  const { state: scrollState, smooth, filled: scrollFilled } = useBarState();
-  // An open menu, either one, keeps the bar raised and in sight.
-  const state = menuOpen || siteOpen ? "raised" : scrollState;
-  // The fill says the page has moved, and nothing else: the phone menu
-  // takes it because a tap asked for it, and the pages panel does not,
-  // since the pointer opens that one. It did until 2026-12-13, when the
-  // user saw the header fill as his mouse crossed one of six links while
-  // the page stood at the top, where the bar is bare: the other five do
-  // nothing to it, and the fill is for the hero's text passing under the
-  // bar, not for a hover. The panel needs no help from the bar — it has
-  // the bar's own colour, a hairline and its shadow, and floats 16px clear
-  // of the strip — and the open panel still keeps the bar from sliding
-  // away, through `state` above. The strip's own clicks go with the fill
-  // (pointer-events in styled.ts), so at the top they pass through to the
-  // hero as they did before the panel existed; the Nav takes its own.
-  const filled = menuOpen || scrollFilled;
   const barRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const siteButtonRef = useRef<HTMLButtonElement>(null);
@@ -174,14 +157,14 @@ export const TopBar = ({ onHomepage = true, onPhoto = false }: TopBarProps) => {
   return (
     <Bar
       ref={barRef}
-      $state={state}
-      $smooth={smooth}
-      $filled={filled}
       // Read by the bar's own words, which turn white on the photograph
       // (TopBar/styled.ts). It is on the element rather than a prop on each
       // of them, so one mark carries the state the build's copy renders and
-      // the browser's first render agrees with.
-      data-on-photo={onPhoto && !filled ? "" : undefined}
+      // the browser's first render agrees with. Nothing takes it off any
+      // more: the bar has no fill in any state since 2026-12-16, the phone
+      // menu's included, so where the band under it is a photograph its
+      // words are white throughout.
+      data-on-photo={onPhoto ? "" : undefined}
     >
       <Inner>
         {/* The wordmark is a drawing, so the link carries my name itself and

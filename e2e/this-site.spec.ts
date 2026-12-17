@@ -1,7 +1,14 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 import { test, expect, pageErrors, pauseClock } from "./fixtures";
-import { FOOTER, NIGHT, OLIVE, PAGE } from "./data/colours";
+import {
+  FOOTER,
+  NIGHT,
+  OLIVE,
+  PAGE,
+  PLUM_NOIR,
+  TRANSPARENT,
+} from "./data/colours";
 
 // The test strategy's pages, each written into an HTML file of its own by
 // the build (scripts/prerender.ts): the five, in order. The titles are test
@@ -321,6 +328,42 @@ test.describe("the header on a strategy page", () => {
     // right - what is above the section settles before the jump, not after -
     // so this wants patience, not a weaker assertion.
     await expect(homePage.experience.root).toBeInViewport({ timeout: 15_000 });
+  });
+
+  // The bar has carried no fill since 2026-12-16 and stands bare wherever
+  // the page stands, so what is under it decides its words: a photograph on
+  // the homepage and the references page, where they are white
+  // (data-on-photo), and here the hero's own band, where they are the
+  // heading ink. The references spec read both halves while the fill still
+  // existed; this is the half it used to show.
+  test("sets the header's words in the heading ink, where no photograph stands under it @desktop", async ({
+    thisSitePage,
+  }) => {
+    await thisSitePage.goto(pages[1].path);
+    const skills = thisSitePage.topBar.link("Skills");
+
+    await expect(thisSitePage.topBar.strip).toHaveCSS(
+      "background-color",
+      TRANSPARENT,
+    );
+    await expect(skills).toHaveCSS("color", PLUM_NOIR);
+
+    // The hairline along its foot (2026-12-16) is the quiet rule between the
+    // bar's two groups of links here (headerLine, #DDD3D9); on a photograph
+    // it is a see-through white instead (e2e/navigation.spec.ts).
+    await expect(thisSitePage.topBar.strip).toHaveCSS(
+      "border-bottom-width",
+      "1px",
+    );
+    await expect(thisSitePage.topBar.strip).toHaveCSS(
+      "border-bottom-color",
+      "rgb(221, 211, 217)",
+    );
+
+    await skills.hover();
+
+    // The links' olive (#4D6B14) under the pointer, once the fade ends.
+    await expect(skills).toHaveCSS("color", OLIVE);
   });
 
   test("keeps “Let’s talk” on the page, at its footer", async ({
