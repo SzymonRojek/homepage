@@ -40,6 +40,16 @@ This is enforced in four places:
 - **CI:** `.github/workflows/ci.yml` deploys only from `main`.
 - **GitHub Pages:** the site is published only by that deploy job (Pages' source is GitHub Actions, and the `github-pages` environment is limited to `main`), so there is no branch to push to and no manual deploy.
 
+## Writing tests (mandatory)
+
+Tests are written **after** the code is built, and **only when the user has said yes to writing them**. This is his rule (2026-12-17) and it does not bend:
+
+1. While building a feature or a fix, change the code alone. Don't write or update a unit test, a spec or a page object as you go.
+2. When the code is done, **list the tests the change needs** — the specs whose assertions the change has made stale, and the new behaviour that has none — in a few lines, and wait for his go-ahead before writing any of them.
+3. Whether the change is covered is settled in **one run before the PR**, not during the work.
+
+Leaving the suite stale for a while is the cost he has chosen: waiting for tests to be written and run after every step is slower than fixing them in one pass at the end. A change that leaves assertions stale is therefore not "broken" — it is unfinished in a way he has approved, so say which tests are waiting rather than quietly writing them.
+
 ## Commands
 
 ```bash
