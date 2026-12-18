@@ -8,8 +8,22 @@ const box = async (locator: Locator) => {
   return found;
 };
 
+// The middle of a box, and how far two of them are from being level. The
+// row's parts are of three heights - 32px squares, a 48px disc and a line
+// of text 22.39px tall - and the page above them can stand on a fraction of
+// a pixel, so two centres that are level to a hundredth of a pixel can
+// still round opposite ways: on 2026-12-18 the photograph that opens How I
+// use AI took a height of 34vw, 435.2px at 1280, and the copyright's centre
+// came out at 4913.4921875 against the disc's 4913.5, which rounded to 4913
+// and 4914. Levelness is read within a pixel for that reason, which a real
+// misalignment - tens of pixels - never passes.
 const centreY = (found: { y: number; height: number }) =>
-  Math.round(found.y + found.height / 2);
+  found.y + found.height / 2;
+
+const apart = (
+  one: { y: number; height: number },
+  other: { y: number; height: number },
+) => Math.abs(centreY(one) - centreY(other));
 
 // The footer's last row and the letter above it. The row runs: GitHub,
 // LinkedIn and the theme switch at one end, the copyright, and a round link
@@ -65,7 +79,7 @@ test.describe("Footer", () => {
           ["the theme switch", theme],
           ["the link back to the top", up],
         ] as const) {
-          expect(centreY(part), name).toBe(centreY(github));
+          expect(apart(part, github), name).toBeLessThanOrEqual(1);
         }
       });
     }
@@ -84,7 +98,10 @@ test.describe("Footer", () => {
     };
     // On its own line, between the theme switch and the link, and level
     // with both.
-    expect(centreY(wide.copyright)).toBe(centreY(wide.up));
+    expect(
+      apart(wide.copyright, wide.up),
+      "the copyright and the link back to the top",
+    ).toBeLessThanOrEqual(1);
     expect(wide.copyright.x).toBeGreaterThan(wide.theme.x + wide.theme.width);
     expect(wide.copyright.x + wide.copyright.width).toBeLessThan(wide.up.x);
 
