@@ -55,20 +55,35 @@ describe("structuredData", () => {
   it("lists the skills shown on the page, testing first", () => {
     const { knowsAbout } = page.mainEntity;
 
-    // Every skill in the three lists on the page, then the test types,
-    // and none more.
+    // Every skill in the three lists on the page, then the testing the
+    // "Test scope & types" row names, and none more.
+    const terms = [
+      "Functional testing",
+      "Accessibility testing",
+      "Integration testing",
+      "System testing",
+      "End-to-end testing",
+      "Regression testing",
+      "Confirmation testing",
+      "API testing",
+    ];
     expect(knowsAbout).toHaveLength(
       testingSkills.length +
         automationSkills.length +
         programmingSkills.length +
-        testTypes.length,
+        terms.length,
     );
     expect(knowsAbout[0]).toBe("ETL & data migration testing");
     expect(knowsAbout).toContain("Playwright & TypeScript");
-    // A test type reads as one word on the page, a tag under the "Test
-    // types" heading; here each has to carry the noun to stand on its own.
-    expect(knowsAbout).toContain("Integration testing");
-    expect(knowsAbout).toContain("End-to-end (E2E) testing");
+    // On the page a tag says in brackets what kind of thing it is, and one
+    // of them names two: "System / End-to-end (test level)". Here every
+    // term has to stand on its own, so the bracket goes, the tag that names
+    // two is split into both, and each carries the noun.
+    expect(knowsAbout.slice(-terms.length)).toEqual(terms);
+    expect(terms.length).toBeGreaterThan(testTypes.length);
+    expect(knowsAbout.filter((term: string) => term.includes("("))).toEqual([
+      "Database testing & SQL reconciliation (T-SQL, SQL Server)",
+    ]);
     expect(knowsAbout).not.toContain("Integration");
     // Only the types of testing done: the data ones left the list on
     // 2026-11-30 and are named in the Testing skills instead.

@@ -31,7 +31,7 @@ const groups = [
 
 // Under the lists, each as a name and a row of tags.
 const facts = [
-  { id: "skills-test-types", name: "Test types", items: testTypes },
+  { id: "skills-test-types", name: "Test scope & types", items: testTypes },
   { id: "skills-tools", name: "Tools", items: tools },
   {
     id: "skills-languages",

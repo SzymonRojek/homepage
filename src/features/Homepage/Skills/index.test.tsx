@@ -20,7 +20,7 @@ vi.mock("../skillsData", () => ({
   testingSkills: ["SQL"],
   automationSkills: ["Playwright"],
   programmingSkills: ["React"],
-  testTypes: ["Functional", "Regression"],
+  testTypes: ["Functional (test type)", "Integration (test level)"],
   tools: ["Git", "VS Code"],
   languages: [
     { name: "Polish", level: "Native" },
@@ -54,7 +54,7 @@ describe("Skills", () => {
       "Automation",
       "Programming",
       "Learning",
-      "Test types",
+      "Test scope & types",
       "Tools",
       "Languages",
     ]);
@@ -63,12 +63,18 @@ describe("Skills", () => {
   // Tags since 2026-11-29: each row is a list named by its heading, one item
   // an entry, so a screen reader hears "Tools, list, 2 items" and the words a
   // recruiter searches for stand apart.
-  it("lists the test types, the tools and the languages, one tag an entry", () => {
+  it("lists the test scope, the tools and the languages, one tag an entry", () => {
     renderSkills();
 
     const section = screen.getByRole("region", { name: "Skills & learning" });
     const list = (name: string) => within(section).getByRole("list", { name });
-    expect(itemsOf(list("Test types"))).toEqual(["Functional", "Regression"]);
+    // Each tag says in brackets what kind of thing it is since 2026-12-18,
+    // as a test strategy does: the bracket is part of the tag's own words,
+    // not something the component adds.
+    expect(itemsOf(list("Test scope & types"))).toEqual([
+      "Functional (test type)",
+      "Integration (test level)",
+    ]);
     expect(itemsOf(list("Tools"))).toEqual(["Git", "VS Code"]);
     expect(itemsOf(list("Languages"))).toEqual([
       "Polish (native)",
@@ -80,7 +86,7 @@ describe("Skills", () => {
     renderSkills();
 
     const rows: [string, string][] = [
-      ["Test types", "skills-test-types"],
+      ["Test scope & types", "skills-test-types"],
       ["Tools", "skills-tools"],
       ["Languages", "skills-languages"],
     ];
@@ -101,10 +107,12 @@ describe("Skills", () => {
 
     const section = screen.getByRole("region", { name: "Skills & learning" });
     expect(
-      within(section).queryByText(/^(Test types|Tools|Languages):/),
+      within(section).queryByText(/^(Test scope & types|Tools|Languages):/),
     ).toBeNull();
     expect(section).not.toHaveTextContent(" · VS Code");
-    expect(section).not.toHaveTextContent("Functional · Regression");
+    expect(section).not.toHaveTextContent(
+      "Functional (test type) · Integration (test level)",
+    );
   });
 
   it("lists what I'm learning: the next course tagged, then the done ones", () => {
