@@ -3,6 +3,8 @@ import { ThemeProvider } from "styled-components";
 import { describe, expect, it } from "vitest";
 import { themeLight } from "../../../core/App/theme";
 import { HowIUseAI } from ".";
+import { howIUseAI } from "../howIUseAIData";
+import { deskPhoto } from "./deskPhoto";
 
 const renderHowIUseAI = () =>
   render(
@@ -45,6 +47,33 @@ describe("HowIUseAI", () => {
 
     expect(section()).toHaveTextContent("The judgement is mine");
     expect(within(section()).getByText("mine").tagName).toBe("EM");
+  });
+
+  it("opens on the photograph of my two screens, the line and its lead on it", () => {
+    renderHowIUseAI();
+
+    // Since 2026-12-18 the picture is this section's opening, not a strip
+    // of its own between the sections: the big line and the lead stand on
+    // it and a wave closes it. The photograph is content, so it is named
+    // for a screen reader; it is below the fold on every screen, so it
+    // waits its turn and carries its own proportions, or the band would
+    // change height as it arrives.
+    const shot = within(section()).getByRole("img", { name: deskPhoto.alt });
+    expect(shot).toHaveAttribute("loading", "lazy");
+    expect(shot).toHaveAttribute("decoding", "async");
+    expect(shot).toHaveAttribute("width", "1216");
+    expect(shot).toHaveAttribute("height", "830");
+    // A phone takes a smaller copy of the same frame, for weight alone.
+    expect(shot.closest("picture")?.querySelector("source")).toHaveAttribute(
+      "media",
+      expect.stringContaining("max-width"),
+    );
+
+    const band = within(section()).getByText(howIUseAI.lead).closest("div")
+      ?.parentElement as HTMLElement;
+    expect(band).toContainElement(shot);
+    expect(band).toHaveTextContent("The judgement is mine");
+    expect(band).toContainElement(screen.getByTestId("aiPhoto-wave"));
   });
 
   it("shows four rows, titled by their leads, strongest claim first", () => {

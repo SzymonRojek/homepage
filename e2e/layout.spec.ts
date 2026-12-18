@@ -66,19 +66,22 @@ const heroPhotoEdges = async (homePage: HomePage, content: number) => {
   };
 };
 
-// The photograph between How I test and How I use AI, as it is fitted into
-// its strip: how much of the frame is on screen across and down (1 is the
-// whole of it), whether the strip reaches both edges of the page as a band
-// does, and what, if anything, filters the picture. It is loaded only when
-// it is reached, so it is scrolled to first and the numbers are polled.
-const deskPhoto = async (homePage: HomePage) => {
-  await homePage.deskPhoto.shot.scrollIntoViewIfNeeded();
+// The photograph How I use AI opens on, as it is fitted into the band: how
+// much of the frame is on screen across and down (1 is the whole of it),
+// which part of it the band keeps, how tall the band is, whether it reaches
+// both edges of the page as a band does, and what, if anything, filters the
+// picture. It is loaded only when it is reached, so it is scrolled to first
+// and the numbers are polled.
+const aiPhoto = async (homePage: HomePage) => {
+  await homePage.howIUseAI.shot.scrollIntoViewIfNeeded();
   const content = await homePage.contentWidth();
-  const framing = await homePage.deskPhoto.framing();
+  const framing = await homePage.howIUseAI.framing();
   return {
     cut: framing.cut,
     acrossShown: Math.round(framing.acrossShown * 100) / 100,
     downShown: Math.round(framing.downShown * 100) / 100,
+    objectPosition: framing.objectPosition,
+    height: Math.round(framing.height),
     spansPage:
       Math.round(framing.left) <= 0 && Math.round(framing.right) >= content,
     filter: framing.filter,
@@ -254,16 +257,20 @@ test.describe("Layout", () => {
     expect(left, `${left} left, ${right} right`).toBe(right);
   });
 
-  // Where the three waves lie: the hero's between the hero and the first
-  // section; the one that ends "How I use AI" right under its band, with
-  // Experience edge to edge under it; and the footer's across the footer's
-  // top, with the heading under it. Experience's own, into Skills, went on
-  // 2026-12-13, so three are left and that band ends in a straight edge.
+  // Where the three waves lie: the hero's inside the hero's band, over the
+  // foot of its photograph; How I use AI's inside its own band, over the
+  // foot of the photograph that opens the section, so the picture runs on
+  // behind the swell and the band's colour rises into it; and the footer's
+  // across the footer's top, with the heading under it. Two bands end in a
+  // straight edge instead: Experience into Skills since 2026-12-13, and How
+  // I use AI into Experience since 2026-12-18, when the user had that one
+  // removed ("usun fale nad Financial data migration") the morning the
+  // section took a wave of its own.
   const waves = async (homePage: HomePage) => {
     const content = await homePage.contentWidth();
     const section = (name: string) =>
       box(homePage.section(name, { exact: true }));
-    const wave = async (place: "photo" | "ai" | "footer") => {
+    const wave = async (place: "photo" | "aiPhoto" | "footer") => {
       const found = await box(homePage.wave(place));
       return {
         top: found.y,
@@ -284,8 +291,9 @@ test.describe("Layout", () => {
     const footer = await box(homePage.footer.root);
     const heading = await box(homePage.footer.heading);
     const heroWave = await wave("photo");
-    const aiWave = await wave("ai");
+    const aiWave = await wave("aiPhoto");
     const footerWave = await wave("footer");
+    const aiShot = await box(homePage.howIUseAI.shot);
     return {
       hero: {
         spansPage: heroWave.spansPage,
@@ -297,15 +305,19 @@ test.describe("Layout", () => {
         atTheBandsFoot: Math.round(heroWave.bottom - (hero.y + hero.height)),
         sectionUnder: Math.round(first.y - heroWave.bottom),
       },
-      ai: {
+      aiPhoto: {
         spansPage: aiWave.spansPage,
         height: aiWave.height,
-        underItsBand: Math.round(aiWave.top - (ai.y + ai.height)),
-        // Experience, a band, meets the wave edge to edge; "This site", on
-        // the page's colour, lay a section's space under it until
-        // 2026-12-13, when it moved to /this-site/.
-        experienceUnder: Math.round(experience.y - aiWave.bottom),
+        // Inside the section's band, over the foot of the photograph it
+        // opens on: the swell's own bottom edge is the picture's, and the
+        // rows stand under it on the band's colour. Until 2026-12-18 the
+        // section's wave lay under the whole band instead, into Experience.
+        atThePhotosFoot: Math.round(aiWave.bottom - (aiShot.y + aiShot.height)),
       },
+      // How I use AI's band ends in a straight edge since 2026-12-18, when
+      // the user had the wave over Experience removed: the two bands meet
+      // edge to edge, as Experience and the band above it did before.
+      experienceUnderAi: Math.round(experience.y - (ai.y + ai.height)),
       // Experience's band ends in a straight edge since 2026-12-13, when
       // the user had its wave removed: Skills lies a section's space under
       // the band itself.
@@ -327,7 +339,7 @@ test.describe("Layout", () => {
     };
   };
 
-  test("the three waves lie between their blocks across the page, 64px tall, with a section's 40px where a block on the page's colour or the footer's heading meets one, two sections' room over the footer, and a straight edge where Experience ends @desktop", async ({
+  test("the three waves lie at their photographs' feet and over the footer across the page, 64px tall, with a section's 40px where a block on the page's colour or the footer's heading meets one, two sections' room over the footer, and a straight edge where How I use AI and Experience end @desktop", async ({
     homePage,
   }) => {
     await homePage.goto();
@@ -341,12 +353,12 @@ test.describe("Layout", () => {
           atTheBandsFoot: 0,
           sectionUnder: 0,
         },
-        ai: {
+        aiPhoto: {
           spansPage: true,
           height: 64,
-          underItsBand: 0,
-          experienceUnder: 0,
+          atThePhotosFoot: 0,
         },
+        experienceUnderAi: 0,
         skillsUnderExperience: 40,
         footer: {
           spansPage: true,
@@ -358,7 +370,7 @@ test.describe("Layout", () => {
       });
   });
 
-  test("on a phone the three waves are 24px tall, with a section's 24px where a block on the page's colour or the footer's heading meets one, two sections' room over the footer, and a straight edge where Experience ends @mobile", async ({
+  test("on a phone the three waves are 24px tall, with a section's 24px where a block on the page's colour or the footer's heading meets one, two sections' room over the footer, and a straight edge where How I use AI and Experience end @mobile", async ({
     homePage,
   }) => {
     await homePage.goto();
@@ -372,12 +384,12 @@ test.describe("Layout", () => {
           atTheBandsFoot: 0,
           sectionUnder: 0,
         },
-        ai: {
+        aiPhoto: {
           spansPage: true,
           height: 24,
-          underItsBand: 0,
-          experienceUnder: 0,
+          atThePhotosFoot: 0,
         },
+        experienceUnderAi: 0,
         skillsUnderExperience: 24,
         footer: {
           spansPage: true,
@@ -389,51 +401,85 @@ test.describe("Layout", () => {
       });
   });
 
-  // The photograph of the two screens spans the page as a band does, and
-  // since 2026-12-17 the whole frame is on screen at every width (the user:
-  // "na dekstopie nie zwezaj wysokosci tego zdjecia"), so nothing is
-  // cropped anywhere: the strip's height is the window's width by the
-  // frame's own proportions, which is what both shares being 1 says. The
-  // cap that took the bottom quarter on the widest windows went with that
-  // word. A crop from the sides stays forbidden whatever frame comes next:
-  // the right-hand third is the man at the desk, and it would take his head
-  // off the page (the user, 2026-12-15). The colours are the photograph's
-  // own: a duotone in the page's two colours was built and dropped that
-  // day, so nothing filters it.
-  test("the desk photograph spans the page, shows the whole frame and keeps its own colours @desktop", async ({
+  // The photograph spans the page as a band does, and since 2026-12-18 it
+  // is How I use AI's own opening band rather than a strip the frame's own
+  // shape: the band has a height of its own, clamp(420px, 34vw, 560px) and
+  // 400px up to a tablet, so a big screen is no longer given a picture a
+  // thousand pixels tall (the user that morning, after it had been left
+  // uncapped the evening before). The band is wider than the frame at every
+  // desktop width, so the whole width of it is on screen and the crop is
+  // vertical: object-position takes a quarter off the top, the wall over
+  // the screens, and the rest off the bottom, the keyboard, which is why
+  // the share on screen is a half between 1236 and 1647px, where 34vw
+  // rules, and more where the clamp holds the band at 420 or 400px. A crop
+  // from the sides stays forbidden whatever frame comes next: the
+  // right-hand third is the man at the desk, and it would take his head off
+  // the page (the user, 2026-12-15), so acrossShown is 1 at every width.
+  // The colours are the photograph's own: a duotone in the page's two
+  // colours was built and dropped that day, so nothing filters it.
+  test("the photograph opening How I use AI spans the page, keeps its whole width and takes the band's own height @desktop", async ({
     page,
     homePage,
   }) => {
     await homePage.goto();
 
-    for (const width of [1600, 1280, 1024, 768]) {
+    for (const [width, height, downShown] of [
+      [1600, 544, 0.5],
+      [1280, 435, 0.5],
+      [1024, 420, 0.6],
+      [768, 400, 0.76],
+    ]) {
       await page.setViewportSize({ width, height: 900 });
 
       await expect
-        .poll(() => deskPhoto(homePage), { message: `at ${width}px` })
+        .poll(() => aiPhoto(homePage), { message: `at ${width}px` })
         .toEqual({
           cut: expect.stringMatching(/desk-wide/),
           acrossShown: 1,
-          downShown: 1,
+          downShown,
+          objectPosition: "50% 25%",
+          height,
           spansPage: true,
           filter: "none",
         });
     }
   });
 
+  // A phone takes a smaller copy of the same frame, 860x587, for weight
+  // alone, and the band takes the frame's own shape there, so the whole
+  // picture is on screen and nothing is cut from either side: the rule from
+  // 2026-12-15 holds at every width, the man at the desk being in the
+  // right-hand third. A band of a fixed height was narrower than the frame
+  // on a phone and so cropped the sides instead of the top: 360px took 26%
+  // of the width at 390px, through his head. The height is the width by the
+  // frame's own proportions, which is what both shares being 1 says; the
+  // narrowest width is here because that is where the words come closest to
+  // filling the band, and a band the words force taller would crop the
+  // sides again.
   test("on a phone the whole frame is on screen, in a cut of its own @mobile", async ({
+    page,
     homePage,
   }) => {
     await homePage.goto();
 
-    await expect
-      .poll(() => deskPhoto(homePage))
-      .toEqual({
-        cut: expect.stringMatching(/desk-phone/),
-        acrossShown: 1,
-        downShown: 1,
-        spansPage: true,
-        filter: "none",
-      });
+    for (const [width, height] of [
+      [412, 281],
+      [390, 266],
+      [320, 218],
+    ]) {
+      await page.setViewportSize({ width, height: 800 });
+
+      await expect
+        .poll(() => aiPhoto(homePage), { message: `at ${width}px` })
+        .toEqual({
+          cut: expect.stringMatching(/desk-phone/),
+          acrossShown: 1,
+          downShown: 1,
+          objectPosition: "50% 25%",
+          height,
+          spansPage: true,
+          filter: "none",
+        });
+    }
   });
 });

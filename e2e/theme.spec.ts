@@ -187,17 +187,12 @@ test.describe("with a light OS theme", () => {
     // of the block the strip continues, "shape" the colour of the block on
     // the wave's other side.
     const waves = [
-      {
-        wave: homePage.wave("ai"),
-        band: () =>
-          background(homePage.section("How I use AI", { exact: true })),
-        // Experience's band since 2026-12-13: "This site", on the page's
-        // own colour, stood between the two until it moved to /this-site/.
-        shape: () =>
-          background(homePage.section("Experience", { exact: true })),
-      },
-      // Experience had a wave into Skills until 2026-12-13, when the user
-      // had it removed: its band ends in a straight edge now.
+      // How I use AI had one under its whole band, into Experience, until
+      // 2026-12-18, when the user had it removed and the section took one
+      // inside its band instead (below, with the hero's); Experience had
+      // one into Skills until 2026-12-13. Both bands end in a straight
+      // edge now, so the footer's is the one wave left that parts two
+      // blocks of its own.
       {
         // The page's own colour dips into the footer since 2026-12-13,
         // References' band having left the homepage with the section.
@@ -214,24 +209,32 @@ test.describe("with a light OS theme", () => {
       await expect(wave).toHaveCSS("color", await shape());
     }
 
-    // The hero's own is the photograph's since 2026-12-15: it lies inside
-    // the band, so its strip carries no colour of its own and the picture
-    // runs on behind the swell, while How I test's colour rises into it as
-    // it always has. The strip is transparent in both themes, which is why
-    // it stands outside the loop above.
+    // A photograph's own wave lies inside its band, so its strip carries no
+    // colour of its own and the picture runs on behind the swell: the
+    // hero's since 2026-12-15, with How I test's colour rising into it as
+    // it always has, and How I use AI's since 2026-12-18, with that
+    // section's own band colour rising into it, which the rows below stand
+    // on. Both strips are transparent in both themes, which is why they
+    // stand outside the loop above.
     const heroWave = homePage.wave("photo");
+    const aiWave = homePage.wave("aiPhoto");
     const howITest = () =>
       background(homePage.section("How I test", { exact: true }));
+    const aiBand = () =>
+      background(homePage.section("How I use AI", { exact: true }));
     await expect(heroWave).toHaveCSS("background-color", TRANSPARENT);
+    await expect(aiWave).toHaveCSS("background-color", TRANSPARENT);
     const lightStory = await howITest();
+    const lightAi = await aiBand();
     await expect(heroWave).toHaveCSS("color", lightStory);
+    await expect(aiWave).toHaveCSS("color", lightAi);
 
     // No wave on the homepage carries a grid since 2026-12-15: the hero's
     // faint table grid went with the light band it was laid on, and the
     // strategy's pages, whose opening band still wears it, are where it
     // runs on through a wave now (e2e/this-site.spec.ts).
     await expect(heroWave).toHaveCSS("background-image", "none");
-    await expect(homePage.wave("ai")).toHaveCSS("background-image", "none");
+    await expect(aiWave).toHaveCSS("background-image", "none");
 
     await homePage.footer.themeSwitch.click();
     await expect(homePage.footer.themeSwitch).toHaveAttribute(
@@ -245,11 +248,14 @@ test.describe("with a light OS theme", () => {
       await expect(wave).toHaveCSS("background-color", await band());
       await expect(wave).toHaveCSS("color", await shape());
     }
-    // The hero's strip stays colourless, and the colour rising into it
-    // follows the theme as every other wave's does.
+    // The two photographs' strips stay colourless, and the colours rising
+    // into them follow the theme as every other wave's does.
     await expect(heroWave).toHaveCSS("background-color", TRANSPARENT);
+    await expect(aiWave).toHaveCSS("background-color", TRANSPARENT);
     await expect.poll(howITest).not.toBe(lightStory);
+    await expect.poll(aiBand).not.toBe(lightAi);
     await expect(heroWave).toHaveCSS("color", await howITest());
+    await expect(aiWave).toHaveCSS("color", await aiBand());
   });
 });
 

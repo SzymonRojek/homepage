@@ -18,24 +18,25 @@ interface Place {
   inColumn: boolean;
 }
 
-// Where a wave lies and what it joins, in page order: the hero to "How I
-// test", "How I use AI" to Experience (band to band since 2026-12-13),
-// Experience to Skills (on the page's colour), References to the footer; on
-// the test strategy's pages, which end on their content, the page's colour
-// to the footer. Change the colours here if the sections change places.
+// Where a wave lies and what it joins, in page order: the hero's
+// photograph to "How I test", How I use AI's photograph to that section's
+// own band, and the page's colour to the footer, on every page of the
+// site; on the references page, its photograph to the page's colour.
+// Change the colours here if the sections change places.
 const places = {
   hero: {
     upper: (colors) => colors.heroBand,
     lower: (colors) => colors.storyBand,
     inColumn: false,
   },
-  ai: {
-    upper: (colors) => colors.aiBand,
-    // Experience's band since 2026-12-13: "This site", on the page's own
-    // colour, stood between the two until the user moved it to /this-site/.
-    lower: (colors) => colors.cardBand,
-    inColumn: true,
-  },
+  // How I use AI had one too, into Projects from 2026-11-29 and into
+  // Experience from 2026-12-13, until 2026-12-18 ("usun fale nad Financial
+  // data migration"): the section took a wave of its own that morning,
+  // under the photograph it now opens on, so the two stood a section apart
+  // and its band meets Experience's in a straight edge instead. It was the
+  // only place laid out in the column (`inColumn`), between two sections
+  // rather than inside a band, so that rule now has no place to serve and
+  // stays for the next one.
   // Experience had one too, into Skills, from 2026-11-29 (the user moved
   // it there from under Skills the same day) until 2026-12-13, when he had
   // it removed: its band ends in a straight edge now, as Skills did.
@@ -61,6 +62,16 @@ const places = {
   photo: {
     upper: () => "transparent",
     lower: (colors) => colors.site.background,
+    inColumn: false,
+  },
+  // How I use AI's own photograph (2026-12-18, the user: the desk picture
+  // becomes that section's opening, with its big line on it and a wave
+  // along its foot). It lies inside that band as the other two photographs'
+  // waves do, so the picture runs on behind the swell; what rises into it
+  // is the section's own band colour, which the rows below stand on.
+  aiPhoto: {
+    upper: () => "transparent",
+    lower: (colors) => colors.aiBand,
     inColumn: false,
   },
 } as const satisfies Record<string, Place>;
@@ -105,7 +116,7 @@ export const Strip = styled(WaveShape)<{ $at: WavePlace }>`
      swell is cut out of it. The shape is drawn 2px past the strip as
      everywhere else, over the page's colour below, which is its own. */
   ${({ $at }) =>
-    $at === "photo" &&
+    ($at === "photo" || $at === "aiPhoto") &&
     css`
       position: absolute;
       bottom: 0;

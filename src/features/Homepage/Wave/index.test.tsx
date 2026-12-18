@@ -3,8 +3,9 @@ import { ThemeProvider } from "styled-components";
 import { describe, expect, it } from "vitest";
 import { themeLight } from "../../../core/App/theme";
 import { Wave } from ".";
+import type { WavePlace } from "./styled";
 
-const renderWave = (at: "hero" | "ai" | "footer") =>
+const renderWave = (at: WavePlace) =>
   render(
     <ThemeProvider theme={themeLight}>
       <Wave at={at} />
@@ -12,7 +13,17 @@ const renderWave = (at: "hero" | "ai" | "footer") =>
   );
 
 describe("Wave", () => {
-  it.each(["hero", "ai", "footer"] as const)(
+  // The four places the page has since 2026-12-18, when the wave between
+  // How I use AI and Experience went ("usun fale nad Financial data
+  // migration") and the one under that section's own photograph came: the
+  // hero's foot, the foot of a photograph inside its band (the references
+  // page's and How I use AI's), and the footer's top.
+  it.each([
+    "hero",
+    "photo",
+    "aiPhoto",
+    "footer",
+  ] as const satisfies readonly WavePlace[])(
     "at %s is decoration alone, in the theme's colours",
     (at) => {
       renderWave(at);

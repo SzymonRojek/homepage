@@ -12,6 +12,10 @@ import {
   NIGHT_AI,
 } from "./data/colours";
 
+// The veil over the photograph How I use AI opens on: Plum Noir, the one
+// colour both themes share, at 0.55.
+const VEIL = "rgba(48, 35, 43, 0.55)";
+
 const leads = [
   "I built this one",
   "I test what it writes",
@@ -121,11 +125,13 @@ test.describe("How I use AI", () => {
     await expect(firstRow).toHaveCSS("border-top-style", "solid");
     await expect(firstRow).toHaveCSS("background-color", TRANSPARENT);
     await expect(firstRow).toHaveCSS("box-shadow", "none");
-    // "mine" in the big line stands on a block of the accent: the olive
-    // with white letters, as "green" in the hero.
+    // "mine" in the big line stands on a block of the accent, as "green"
+    // does in the hero. Since 2026-12-18 that line is on the photograph,
+    // which is a dark block, so the accent is Wasabi with the dark page's
+    // ink in both themes: the light theme's olive is 2.97:1 on Plum Noir.
     await expect(marked).toHaveCSS("display", "inline-block");
-    await expect(marked).toHaveCSS("background-color", OLIVE);
-    await expect(marked).toHaveCSS("color", WHITE);
+    await expect(marked).toHaveCSS("background-color", WASABI);
+    await expect(marked).toHaveCSS("color", NIGHT);
 
     await homePage.footer.themeSwitch.click();
     // Dark: the same two voices on the band a step up from the page, white
@@ -135,6 +141,42 @@ test.describe("How I use AI", () => {
     await expect(lead).toHaveCSS("color", WHITE);
     await expect(marked).toHaveCSS("background-color", WASABI);
     await expect(marked).toHaveCSS("color", NIGHT);
+  });
+
+  // The photograph of the two screens opens the section since 2026-12-18
+  // (the user: make the second picture this section's hero, with the big
+  // line on it and a wave along its bottom edge). It is a dark block, so
+  // its words are white in both themes and the veil is the whole of their
+  // contrast: axe reports text over a photograph as "needs review" and
+  // never as a failure, so the weight is asserted here and the lines
+  // themselves are measured glyph by glyph on the built page whenever the
+  // frame, the crop, the veil or the words change.
+  test("opens on the photograph, with the big line and its lead white on the veil in both themes", async ({
+    homePage,
+  }) => {
+    await homePage.goto();
+
+    const ai = homePage.howIUseAI;
+    await expect(ai.shot).toBeVisible();
+    await expect(ai.bandLine).toHaveText("The judgement is mine");
+    await expect(ai.bandLead).toHaveText(
+      "An agent drafts fast. Knowing what to keep is the part that took four years.",
+    );
+    await expect(ai.bandLine).toHaveCSS("color", WHITE);
+    await expect(ai.bandLead).toHaveCSS("color", WHITE);
+    // One flat Plum Noir veil, where the two photographs that open a page
+    // carry a fall across them as well: one line of large type stands here,
+    // against a headline, a bio and a header's links there.
+    await expect.poll(() => ai.veilWeight()).toBe(VEIL);
+    // The band ends in a swell inside itself, so the picture runs on behind
+    // it and the section's own colour rises into it.
+    await expect(homePage.wave("aiPhoto")).toBeVisible();
+
+    await homePage.footer.themeSwitch.click();
+    await expect(homePage.body).toHaveCSS("background-color", NIGHT);
+    await expect(ai.bandLine).toHaveCSS("color", WHITE);
+    await expect(ai.bandLead).toHaveCSS("color", WHITE);
+    await expect.poll(() => ai.veilWeight()).toBe(VEIL);
   });
 
   test("@desktop sets each row in three columns, under the column names once", async ({
