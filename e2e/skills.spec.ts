@@ -16,7 +16,7 @@ test.describe("Skills & learning", () => {
       "Automation",
       "Programming",
       "Learning",
-      "Test types",
+      "Test scope & types",
       "Tools",
       "Languages",
     ]);
@@ -122,21 +122,24 @@ test.describe("Skills & learning", () => {
     );
   });
 
-  test("lists the test types as tags, the six I have done", async ({
+  test("lists the test scope and types as tags, the six I have done", async ({
     homePage,
   }) => {
-    const types = homePage.skills.items("Test types", { exact: true });
+    const types = homePage.skills.items("Test scope & types", { exact: true });
 
     // The words a recruiter searches for, one tag each, in the user's own
-    // order: only the types of testing he has done, since 2026-11-30. ETL
-    // and data migration are in the Testing list instead.
+    // order: only the testing he has done, since 2026-11-30. ETL and data
+    // migration are in the Testing list instead. Since 2026-12-18 each tag
+    // says in brackets what kind of thing it is, as a test strategy does:
+    // "Functional" and "Integration" are not the same sort of word, and a
+    // QA reader knows it.
     await expect(types).toHaveText([
-      "Functional",
-      "Regression",
-      "Integration",
-      "Accessibility",
-      "End-to-end (E2E)",
-      "API",
+      "Functional (test type)",
+      "Accessibility (non-functional type)",
+      "Integration (test level)",
+      "System / End-to-end (test level)",
+      "Regression & confirmation (change-related)",
+      "API (interface layer)",
     ]);
   });
 

@@ -259,6 +259,7 @@ test("the page's outline holds its landmarks, regions and headings @desktop", as
           - button [expanded=false]
       - region "How I use AI":
         - heading "How I use AI" [level=2]
+        - img /two screens/
         - heading [level=3]
         - heading [level=3]
         - heading [level=3]

@@ -4,11 +4,9 @@ import { TopBar } from "./TopBar";
 import { MainHeader } from "./MainHeader";
 import { HowITest } from "./HowITest";
 import { HowIUseAI } from "./HowIUseAI";
-import { DeskPhoto } from "./DeskPhoto";
 import { Skills } from "./Skills";
 import { Experience } from "./Experience";
 import { Footer } from "./Footer";
-import { Wave } from "./Wave";
 
 export const Homepage = () => {
   useInitialScroll();
@@ -32,19 +30,20 @@ export const Homepage = () => {
         <Container>
           <HowITest />
 
-          {/* A photograph of the work itself parts the two sections (the
-              user, 2026-12-15): the section above says how I test, and the
-              screens in it are what that looks like. Full-bleed, straight
-              edges, no words of its own. */}
-          <DeskPhoto />
-
+          {/* The photograph of the work itself opens How I use AI (the
+              user, 2026-12-18): it stood between the two sections as a
+              strip of its own from 2026-12-15, and it is in the same place
+              on the page still, with that section's big line on it and a
+              wave along its foot instead of a straight edge. */}
           <HowIUseAI />
-          {/* It ends in a wave as the hero does, into Experience: the "This
-              site" section stood between them until 2026-12-13, when the
-              user moved it to /this-site/, so the homepage is about the
-              work and the site's own story lives on its own pages. */}
-          <Wave at="ai" />
 
+          {/* Its band ends in a straight edge, with Experience's right
+              under it (the user, 2026-12-18: "usun fale nad Financial data
+              migration"). It had ended in a wave since 2026-11-29 – into
+              Projects until 2026-12-13, into Experience after it – and the
+              section took a wave of its own that morning, under the
+              photograph it now opens on, so the two stood a section apart
+              and the lower one said nothing the colours do not. */}
           <Experience />
 
           {/* Experience's band ends in a straight edge, with Skills a

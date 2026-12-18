@@ -38,10 +38,21 @@ export const structuredData = () =>
             ...testingSkills,
             ...automationSkills,
             ...programmingSkills,
-            // The test types read as one word each on the page ("Functional
-            // · Regression · …"), under a "Test types:" label. Here each has
-            // to stand alone, so it carries the noun with it.
-            ...testTypes.map((type) => `${type} testing`),
+            // On the page each tag says what kind of thing it is in
+            // brackets ("Functional (test type)") under a "Test scope &
+            // types" label. Here every term has to stand alone, so the
+            // bracket goes, a tag that names two things is split into
+            // them, and each carries the noun: "Functional testing",
+            // "System testing", "End-to-end testing", "Regression
+            // testing", "Confirmation testing".
+            ...testTypes.flatMap((type) =>
+              type
+                .replace(/\s*\(.*\)$/, "")
+                .split(/\s*(?:\/|&)\s*/)
+                .map(
+                  (term) => `${term[0].toUpperCase()}${term.slice(1)} testing`,
+                ),
+            ),
           ],
           sameAs: [profile.linkedinUrl, githubProfileUrl],
         },

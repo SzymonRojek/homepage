@@ -36,6 +36,12 @@ export const howIUseAI = {
   heading: "The judgement is mine",
   // The word in the line on the mint block.
   headingHighlight: "mine",
+  // One line under it on the photograph (the user's pick of four,
+  // 2026-12-18): it says why the judgement is his, which is the question
+  // the big line raises, and takes nothing from the four rows below it.
+  // The four years are the hero's own claim, so the number stays there and
+  // this line only leans on it.
+  lead: "An agent drafts fast. Knowing what to keep is the part that took four years.",
   // The names of the two parts of each item, above their text.
   parts: { agent: "The agent", me: "Me" },
   // No diagram in this section, by the user's decision on 2026-10-19. Two

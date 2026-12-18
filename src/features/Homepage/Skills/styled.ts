@@ -131,9 +131,16 @@ export const Facts = styled.div`
   }
 `;
 
+// The name column is 190px since 2026-12-18, when "Test types" became
+// "Test scope & types": at 18px semibold that name measures 172px in
+// Poppins, so in the 130px column it stood on two lines while "Tools" and
+// "Languages" kept one. 190px holds it on one line with room for the 4%
+// that CI's fallback font runs wider than Poppins, so the row cannot
+// re-wrap when the real font arrives, and the chips keep 486px at 768px,
+// more than the widest of them needs.
 export const FactRow = styled.div`
   display: grid;
-  grid-template-columns: 130px minmax(0, 1fr);
+  grid-template-columns: 190px minmax(0, 1fr);
   gap: 8px 24px;
   align-items: baseline;
 
