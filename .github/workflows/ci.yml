@@ -11,8 +11,8 @@ on:
   pull_request:
     branches: [dev]
 
-# The token only reads. The deploy job alone gets more: what publishing to
-# GitHub Pages needs, and nothing else.
+# The token only reads, in every job. What publishes the site is a secret of
+# its own, Cloudflare's, which the deploy job's upload step alone is given.
 permissions:
   contents: read
 
@@ -196,39 +196,35 @@ jobs:
           path: playwright-report
           retention-days: 7
 
-  # The move to Cloudflare Pages, a step at a time (2026-12-19). The build
-  # this run tested is uploaded to the Pages project under its branch's name:
-  # from `dev` that is a preview, from `main` the project's production. Until
-  # the domain moves, szymonrojek.com is still published to GitHub Pages by
-  # the deploy job below, and from `main` both jobs publish the same build, so
-  # the two hosts hold one page and the domain can be pointed at either. Once
-  # it points here, the Pages steps go from deploy and the uploads from `dev`
-  # with them.
+  # The build this run tested is uploaded to Cloudflare Pages as the project's
+  # production, which is what szymonrojek.com serves since 2026-12-19 (GitHub
+  # Pages published it until then). The project has no Git connection, so
+  # Cloudflare builds nothing and the site comes from here alone: nothing
+  # reaches it without a pull request into main and every check above.
   #
-  # After the upload the job asks the copy for what `vite preview` cannot
-  # show: that the headers of public/_headers arrive, that an address with no
-  # page answers 404 with public/404.html, and that Cloudflare sends the page
-  # byte for byte as it was built. Then the @smoke tests run against it. The
-  # first real run, on 2026-12-19, met all fourteen answers and passed all
-  # eighteen tests.
-  #
-  # It waits for what the deploy waits for: a green build, and a WebKit job
-  # that did not fail (a cancelled one is a missing macOS runner, as below).
+  # A cancelled safari-smoke is a missing macOS runner and not a regression
+  # (.claude/rules/ci-and-release.md): the job shows no runner, no steps and
+  # about fifteen minutes between its start and its end. Until 2026-12-15 a
+  # shortage stopped the release instead of the code - on 2026-12-14 it took
+  # the job on the main run of PR #86's merge, which therefore never
+  # published - so `cancelled` and `skipped` let the deploy through while a
+  # real WebKit failure still holds it. The engine is covered either way
+  # after the fact: smoke-live runs the same tests against the published
+  # site, and the Safari workflow runs the whole suite.
   #
   # wrangler comes from the lockfile, an exact devDependency, so no outside
   # action runs here, and --ignore-scripts keeps every package's install
-  # script out of the one job that holds the token. The copy's address is
-  # read from the upload's own output and written nowhere, and no report is
-  # uploaded from this job, since a trace would carry it. Without a token the
-  # job says so and passes.
-  cloudflare:
+  # script out of the one job that holds the token. The upload's own address
+  # is read from wrangler's output and written nowhere, and no report is
+  # uploaded from this job.
+  deploy:
     needs: [build, safari-smoke]
     if: >-
-      always() && github.event_name == 'push'
+      always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
       && needs.build.result == 'success'
       && needs.safari-smoke.result != 'failure'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -242,47 +238,68 @@ jobs:
         with:
           name: dist
           path: dist
+      # Whether the page a visitor sees really changed, asked before this run
+      # publishes: the whole page is in index.html and Vite writes the hashed
+      # asset names into it, so a difference there is a real change, while a
+      # commit that only touches CI or tooling leaves it identical. A failed
+      # fetch counts as changed: one ping too many beats a change nobody is
+      # told about.
+      - id: page
+        run: |
+          curl -sS -o live.html --max-time 20 https://szymonrojek.com/ || true
+          if [ -s live.html ] && cmp -s live.html dist/index.html; then
+            echo "changed=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=yes" >> "$GITHUB_OUTPUT"
+          fi
       - id: upload
         name: Upload the build to Cloudflare Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PROJECT: ${{ secrets.CLOUDFLARE_PAGES_PROJECT }}
-          # `main` is the project's production branch; any other name is a
-          # preview.
-          BRANCH: ${{ github.ref_name }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "No Cloudflare token is set, so there is nothing to upload."
-            exit 0
+            echo "No Cloudflare token is set, so nothing can be published."
+            exit 1
           fi
           # Without this the pipe below answers with tee's success whatever
           # wrangler did.
           set -o pipefail
-          npx wrangler pages deploy dist --project-name "$PROJECT" --branch "$BRANCH" 2>&1 | tee upload.log
-          # The last address printed: a preview's own, which stays the same
-          # from one upload to the next, or from `main` this very upload's.
+          # `main` is the project's production branch.
+          npx wrangler pages deploy dist --project-name "$PROJECT" --branch main 2>&1 | tee upload.log
+          # The last address printed is this very upload's own.
           url=$(grep -Eo 'https://[A-Za-z0-9.-]+\.pages\.dev' upload.log | tail -1 || true)
           if [ -z "$url" ]; then
             echo "The upload printed no address."
             exit 1
           fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
-      - id: playwright-version
-        if: steps.upload.outputs.url != ''
-        run: echo "version=$(node -p 'require("@playwright/test/package.json").version')" >> "$GITHUB_OUTPUT"
-      - id: playwright-cache
-        if: steps.upload.outputs.url != ''
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
-      - if: steps.upload.outputs.url != '' && steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-      # Each line is one thing the domain will have to do too. All of them
-      # are tried before the step fails, so one run names everything missing.
-      - name: The copy answers as the domain will have to
-        if: steps.upload.outputs.url != ''
+      # Bing's crawler reached the site once, on 2026-10-14, and the fetch
+      # failed while the DNS and the certificate were still settling. IndexNow
+      # tells it a page changed instead of waiting for it to come back, and it
+      # asks to hear about real changes only, which is what the step above
+      # decides. The key is public by design: it only proves the domain is
+      # mine, and the worst it allows is a recrawl of this site.
+      # 202 is the protocol's success, 200 Bing's own; a failed ping leaves the
+      # deploy green, since the site is published by the time it runs.
+      - name: Tell IndexNow the page changed
+        if: steps.page.outputs.changed == 'yes'
+        continue-on-error: true
+        run: |
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --retry 3 --retry-delay 5 \
+            "https://api.indexnow.org/indexnow?url=https://szymonrojek.com/&key=57e9c3c3c9e7413dadd6c79df1368733")
+          echo "IndexNow answered $code"
+          case "$code" in 200 | 202) ;; *) exit 1 ;; esac
+      # What `vite preview` cannot show, asked of the upload itself: that the
+      # headers of public/_headers arrive, that an address with no page
+      # answers 404 with public/404.html, and that Cloudflare sends the page
+      # byte for byte as it was built. All of them are tried before the step
+      # fails, so one run names everything missing. It comes after the
+      # upload, so it cannot stop one: a failure turns the run red, GitHub
+      # emails, and the release before it is one click away in Cloudflare's
+      # list of deployments.
+      - name: The upload answers as the site has to
         env:
           URL: ${{ steps.upload.outputs.url }}
         run: |
@@ -331,94 +348,17 @@ jobs:
           report "the IndexNow key file is served ($keyed)" "$(has "$keyed" '^200$')"
 
           exit "$failed"
-      # Run even when an answer above is missing, so a header never hides
-      # whether the page itself works there.
-      - name: Smoke tests on the copy
-        if: (success() || failure()) && steps.upload.outputs.url != ''
-        run: npx playwright test --grep @smoke
-        env:
-          BASE_URL: ${{ steps.upload.outputs.url }}/
-
-  # GitHub's own Pages actions publish the build this run tested. The site
-  # comes from here alone, not from a branch, so nothing reaches it without a
-  # pull request into main and every check above.
-  deploy:
-    needs: [build, safari-smoke]
-    # A cancelled safari-smoke is a missing macOS runner and not a regression
-    # (.claude/rules/ci-and-release.md): the job shows no runner, no steps and
-    # about fifteen minutes between its start and its end. Until 2026-12-15 a
-    # shortage stopped the release instead of the code - on 2026-12-14 it took
-    # the job on the main run of PR #86's merge, which therefore never
-    # published - so `cancelled` and `skipped` let the deploy through while a
-    # real WebKit failure still holds it. The engine is covered either way
-    # after the fact: smoke-live runs the same tests against the published
-    # site, and the Safari workflow runs the whole suite every other month.
-    if: >-
-      always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
-      && needs.build.result == 'success'
-      && needs.safari-smoke.result != 'failure'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: dist
-          path: dist
-      # Whether the page a visitor sees really changed, asked before this run
-      # publishes: the whole page is in index.html and Vite writes the hashed
-      # asset names into it, so a difference there is a real change, while a
-      # commit that only touches CI or tooling leaves it identical. A failed
-      # fetch, or a copy still held in the ten-minute Pages cache, counts as
-      # changed: one ping too many beats a change nobody is told about.
-      - id: page
-        run: |
-          curl -sS -o live.html --max-time 20 https://szymonrojek.com/ || true
-          if [ -s live.html ] && cmp -s live.html dist/index.html; then
-            echo "changed=no" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=yes" >> "$GITHUB_OUTPUT"
-          fi
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
-        with:
-          path: dist
-      - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
-      # Bing's crawler reached the site once, on 2026-10-14, and the fetch
-      # failed while the DNS and the certificate were still settling. IndexNow
-      # tells it a page changed instead of waiting for it to come back, and it
-      # asks to hear about real changes only, which is what the step above
-      # decides. The key is public by design: it only proves the domain is
-      # mine, and the worst it allows is a recrawl of this site.
-      # 202 is the protocol's success, 200 Bing's own; a failed ping leaves the
-      # deploy green, since the site is published by the time it runs.
-      - name: Tell IndexNow the page changed
-        if: steps.page.outputs.changed == 'yes'
-        continue-on-error: true
-        run: |
-          code=$(curl -sS -o /dev/null -w '%{http_code}' --retry 3 --retry-delay 5 \
-            "https://api.indexnow.org/indexnow?url=https://szymonrojek.com/&key=57e9c3c3c9e7413dadd6c79df1368733")
-          echo "IndexNow answered $code"
-          case "$code" in 200 | 202) ;; *) exit 1 ;; esac
 
   # The build job tests the page before it ships; this tests the page
   # visitors get, once it is published, so the domain, the certificate and
-  # Pages are checked too: the @smoke tests against https://szymonrojek.com/.
-  # It runs after a deploy alone (a skipped deploy skips it), so it cannot
-  # stop one: a failure turns the run red and GitHub emails.
+  # Cloudflare are checked too: the @smoke tests against
+  # https://szymonrojek.com/. It runs after a deploy alone (a skipped deploy
+  # skips it, and so does one whose upload failed), so it cannot stop one: a
+  # failure turns the run red and GitHub emails.
   smoke-live:
     needs: deploy
     runs-on: ubuntu-latest
-    # The wait below may take fifteen minutes of it.
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -428,26 +368,27 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # Pages can serve the previous copy for up to ten minutes, and tests
-      # passing on that would say nothing about this release. So wait until
-      # the live page is the one this run built (the whole page is in
-      # index.html, as the deploy's own check relies on), for up to fifteen
-      # minutes; still another page by then means the deploy did not land.
+      # Tests passing on the previous copy would say nothing about this
+      # release. So wait until the live page is the one this run built (the
+      # whole page is in index.html, as the deploy's own check relies on).
+      # Cloudflare serves a new upload within seconds, where GitHub Pages
+      # could hold the old copy for ten minutes; still another page after two
+      # minutes means the deploy did not land.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: dist
           path: dist
       - name: Wait for the live page to be this build
         run: |
-          for attempt in $(seq 1 30); do
+          for attempt in $(seq 1 12); do
             curl -sS -o live.html --max-time 20 https://szymonrojek.com/ || true
             if [ -s live.html ] && cmp -s live.html dist/index.html; then
               echo "The live page is this build (attempt $attempt)."
               exit 0
             fi
-            sleep 30
+            sleep 10
           done
-          echo "After 15 minutes the live page is still not this build."
+          echo "After 2 minutes the live page is still not this build."
           exit 1
       - id: playwright-version
         run: echo "version=$(node -p 'require("@playwright/test/package.json").version')" >> "$GITHUB_OUTPUT"
