@@ -1,0 +1,86 @@
+<!doctype html>
+<!--
+  What an address with no page behind it answers with. Cloudflare Pages
+  serves this file with status 404; without it, it takes the site for a
+  single-page app and answers every unknown address with the homepage and
+  status 200, which search engines read as a second copy of that page.
+  GitHub Pages serves the same file the same way.
+
+  A plain file, as public/this-site/index.html is: no script, a policy that
+  loads the two fonts and the icon and nothing else, and noindex. Nothing
+  builds it, so its colours are written out: they are theme.ts's page, ink
+  and olive, and night, nightText and wasabi where the system is dark. It
+  follows the system's theme alone, since a theme chosen on the site is read
+  by a script. Every address in it starts at the root, because this page is
+  served at whatever address was asked for.
+-->
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Page not found | Szymon Rojek</title>
+    <style>
+      @font-face {
+        font-family: "Poppins";
+        font-style: normal;
+        font-display: swap;
+        font-weight: 400;
+        src: url("/fonts/poppins-latin-400-normal.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "Poppins";
+        font-style: normal;
+        font-display: swap;
+        font-weight: 600;
+        src: url("/fonts/poppins-latin-600-normal.woff2") format("woff2");
+      }
+      body {
+        margin: 0;
+        padding: 20vh 24px 48px;
+        font-family: "Poppins", system-ui, sans-serif;
+        font-size: 18px;
+        line-height: 1.5;
+        text-align: center;
+        color: #1e1218;
+        background: #faf9fa;
+      }
+      h1 {
+        margin: 0 0 16px;
+        font-size: clamp(32px, 6vw, 56px);
+        font-weight: 600;
+        line-height: 1.15;
+      }
+      p {
+        margin: 0 0 24px;
+      }
+      a {
+        color: #4d6b14;
+        font-weight: 600;
+        text-underline-offset: 4px;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          color: #f7f4f6;
+          background: #22161d;
+        }
+        a {
+          color: #d9e436;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Page not found</h1>
+      <p>There is no page at this address.</p>
+      <p><a href="/">Go to the homepage</a></p>
+    </main>
+  </body>
+</html>

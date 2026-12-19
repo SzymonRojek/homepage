@@ -52,3 +52,4 @@ jobs:
         with:
           name: playwright-report-live
           path: playwright-report
+          retention-days: 7

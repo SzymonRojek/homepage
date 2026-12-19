@@ -16,19 +16,93 @@ on:
 permissions:
   contents: read
 
+# A newer push to a branch makes the run on the older one worthless, so the
+# older run is cancelled. Never on `main`, where every run may be a release.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
-  build:
+  # Whether the push touches anything the site or its checks are made of. A
+  # change to the documents alone - any *.md, docs/, .claude/ - cannot alter
+  # one byte of the build, so building, testing and measuring it again proves
+  # nothing: every job below is skipped for it (the user's rule, 2026-12-19).
+  #
+  # Skipped, not left out: a skipped job reports as passed, so `main`'s
+  # required `build` check is still met and such a commit can be merged. A
+  # `paths-ignore` on the workflow would report nothing at all, and the pull
+  # request would wait for a check that never comes.
+  #
+  # Whatever it cannot tell counts as a change to the code - a branch's first
+  # push, a rewritten history, this job failing: the jobs run unless it said
+  # "false" in so many words.
+  changes:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          code=true
+          if git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            files=$(git diff --name-only "$BASE" HEAD)
+            # True when no changed file is anything but a document.
+            if ! grep -qvE '(\.md$|^docs/|^\.claude/)' <<<"$files"; then
+              code=false
+            fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" = false ]; then
+            echo "Documents only: nothing to build, test or deploy." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  build:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    # About five minutes as a rule. Without a limit a hung step holds the
+    # runner for six hours.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Leaves no token in Git for the steps that run other people's code
           # (npm ci, the build, the tests), so none of them can push.
           persist-credentials: false
+          # The whole history: the next step but one compares this push with
+          # the commit before it.
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: npm
+      # Every assertion this push or PR removed or rewrote, in the run's
+      # summary (scripts/changed-assertions.ts), so a test changed to pass is
+      # seen at review rather than found later. It informs and never fails: a
+      # removed assertion is often right. Unit tests and e2e specs alike.
+      # Before npm ci, since the script imports nothing, and before anything
+      # that can fail, so the list is there on a red run too. A push that
+      # opens a branch has no "before". A job of its own until 2026-12-19:
+      # six seconds of work, counted as a whole minute of a runner.
+      - name: List the assertions removed or rewritten
+        # As a job of its own it could not fail the build; nor may it here.
+        continue-on-error: true
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "No earlier commit to compare with." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git diff -U0 "$BASE" HEAD -- ':(glob)e2e/**/*.spec.ts' ':(glob)src/**/*.test.ts' ':(glob)src/**/*.test.tsx' ':(glob)scripts/**/*.test.ts' \
+            | node scripts/changed-assertions.ts >> "$GITHUB_STEP_SUMMARY"
       - run: npm ci
       # Fail on high-severity advisories in the dependencies shipped to visitors.
       - run: npm audit --omit=dev --audit-level=high
@@ -64,49 +138,32 @@ jobs:
         if: always()
         run: node scripts/flaky-tests.ts test-results/report.json >> "$GITHUB_STEP_SUMMARY"
       - run: npm run test:lighthouse
+      # Artifacts are kept for days, not GitHub's ninety: a report is read
+      # the day its run fails or never. The Lighthouse one, twelve megabytes
+      # a run, was uploaded from every run until 2026-12-19; a passing run's
+      # scores are in the step's own log.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: always()
+        if: failure()
         with:
           name: lighthouse-report
           path: .lighthouseci
           # The folder starts with a dot, and hidden files are skipped by default.
           include-hidden-files: true
+          retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
           name: playwright-report
           path: playwright-report
+          retention-days: 7
+      # The build the jobs after this one publish and compare with. Three
+      # days, so a failed deploy can still be re-run after a weekend's first
+      # look at it.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: dist
           path: dist
-
-  # Every assertion this push or PR removed or rewrote, in the run's summary
-  # (scripts/changed-assertions.ts), so a test changed to pass is seen at
-  # review rather than found later. It informs and never fails: a removed
-  # assertion is often right. Unit tests and e2e specs alike; no npm ci, as
-  # the script imports nothing. A push that opens a branch has no "before".
-  assertions:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: 24
-      - name: List the assertions removed or rewritten
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            echo "No earlier commit to compare with." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          git diff -U0 "$BASE" HEAD -- ':(glob)e2e/**/*.spec.ts' ':(glob)src/**/*.test.ts' ':(glob)src/**/*.test.tsx' ':(glob)scripts/**/*.test.ts' \
-            | node scripts/changed-assertions.ts >> "$GITHUB_STEP_SUMMARY"
+          retention-days: 3
 
   # A recruiter who opens the link from LinkedIn on an iPhone gets WebKit,
   # whatever the browser is called, so the @smoke tests run there on every
@@ -115,6 +172,8 @@ jobs:
   # stays in safari.yml. It builds the page itself, in parallel with the
   # build job, rather than waiting for that job's dist.
   safari-smoke:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: macos-latest
     timeout-minutes: 20
     steps:
@@ -135,6 +194,150 @@ jobs:
         with:
           name: playwright-report-safari-smoke
           path: playwright-report
+          retention-days: 7
+
+  # The move to Cloudflare Pages, a step at a time (2026-12-19). The build
+  # this run tested is uploaded to the Pages project under its branch's name:
+  # from `dev` that is a preview, from `main` the project's production. Until
+  # the domain moves, szymonrojek.com is still published to GitHub Pages by
+  # the deploy job below, and from `main` both jobs publish the same build, so
+  # the two hosts hold one page and the domain can be pointed at either. Once
+  # it points here, the Pages steps go from deploy and the uploads from `dev`
+  # with them.
+  #
+  # After the upload the job asks the copy for what `vite preview` cannot
+  # show: that the headers of public/_headers arrive, that an address with no
+  # page answers 404 with public/404.html, and that Cloudflare sends the page
+  # byte for byte as it was built. Then the @smoke tests run against it. The
+  # first real run, on 2026-12-19, met all fourteen answers and passed all
+  # eighteen tests.
+  #
+  # It waits for what the deploy waits for: a green build, and a WebKit job
+  # that did not fail (a cancelled one is a missing macOS runner, as below).
+  #
+  # wrangler comes from the lockfile, an exact devDependency, so no outside
+  # action runs here, and --ignore-scripts keeps every package's install
+  # script out of the one job that holds the token. The copy's address is
+  # read from the upload's own output and written nowhere, and no report is
+  # uploaded from this job, since a trace would carry it. Without a token the
+  # job says so and passes.
+  cloudflare:
+    needs: [build, safari-smoke]
+    if: >-
+      always() && github.event_name == 'push'
+      && needs.build.result == 'success'
+      && needs.safari-smoke.result != 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: dist
+          path: dist
+      - id: upload
+        name: Upload the build to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ secrets.CLOUDFLARE_PAGES_PROJECT }}
+          # `main` is the project's production branch; any other name is a
+          # preview.
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "No Cloudflare token is set, so there is nothing to upload."
+            exit 0
+          fi
+          # Without this the pipe below answers with tee's success whatever
+          # wrangler did.
+          set -o pipefail
+          npx wrangler pages deploy dist --project-name "$PROJECT" --branch "$BRANCH" 2>&1 | tee upload.log
+          # The last address printed: a preview's own, which stays the same
+          # from one upload to the next, or from `main` this very upload's.
+          url=$(grep -Eo 'https://[A-Za-z0-9.-]+\.pages\.dev' upload.log | tail -1 || true)
+          if [ -z "$url" ]; then
+            echo "The upload printed no address."
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - id: playwright-version
+        if: steps.upload.outputs.url != ''
+        run: echo "version=$(node -p 'require("@playwright/test/package.json").version')" >> "$GITHUB_OUTPUT"
+      - id: playwright-cache
+        if: steps.upload.outputs.url != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+      - if: steps.upload.outputs.url != '' && steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      # Each line is one thing the domain will have to do too. All of them
+      # are tried before the step fails, so one run names everything missing.
+      - name: The copy answers as the domain will have to
+        if: steps.upload.outputs.url != ''
+        env:
+          URL: ${{ steps.upload.outputs.url }}
+        run: |
+          failed=0
+          report() {
+            if [ "$2" = yes ]; then echo "ok    $1"; else echo "FAIL  $1"; failed=1; fi
+          }
+          # The headers an address answers with, one to a line.
+          headers() { curl -sS -D - -o /dev/null --max-time 20 "$1" | tr -d '\r' || true; }
+          has() { if grep -qiE "$2" <<<"$1"; then echo yes; else echo no; fi; }
+
+          # A new upload can take a few seconds to be the one served.
+          same=no
+          for attempt in $(seq 1 12); do
+            curl -sS -o live.html --max-time 20 "$URL/" || true
+            if [ -s live.html ] && cmp -s live.html dist/index.html; then
+              same=yes
+              break
+            fi
+            sleep 5
+          done
+          report "the homepage is the build, byte for byte" "$same"
+
+          page=$(headers "$URL/")
+          report "Strict-Transport-Security" "$(has "$page" '^strict-transport-security: max-age=[0-9]+')"
+          report "X-Content-Type-Options: nosniff" "$(has "$page" '^x-content-type-options: nosniff')"
+          report "X-Frame-Options: DENY" "$(has "$page" '^x-frame-options: deny')"
+          report "frame-ancestors 'none'" "$(has "$page" "^content-security-policy: .*frame-ancestors 'none'")"
+          report "Cross-Origin-Opener-Policy" "$(has "$page" '^cross-origin-opener-policy: same-origin')"
+          report "Permissions-Policy" "$(has "$page" '^permissions-policy: .*camera=\(\)')"
+          report "noindex on the project's own address" "$(has "$page" '^x-robots-tag: noindex')"
+
+          asset=$(grep -Eo '/assets/[A-Za-z0-9._-]+\.js' dist/index.html | head -1 || true)
+          report "a year for a file under /assets/" "$(has "$(headers "$URL$asset")" '^cache-control: .*max-age=31536000.*immutable')"
+          report "thirty days for a font" "$(has "$(headers "$URL/fonts/poppins-latin-400-normal.woff2")" '^cache-control: .*max-age=2592000')"
+
+          slash=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 20 "$URL/references" || true)
+          report "/references is sent to /references/ ($slash)" "$(has "$slash" '^30[1278] .*/references/$')"
+
+          unknown=$(curl -sS -o unknown.html -w '%{http_code}' --max-time 20 "$URL/no-such-page" || true)
+          report "an unknown address answers 404 ($unknown)" "$(has "$unknown" '^404$')"
+          report "and with the 404 page" "$(cmp -s unknown.html dist/404.html && echo yes || echo no)"
+
+          key=$(ls dist | grep -E '^[0-9a-f]{32}\.txt$' | head -1 || true)
+          keyed=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$URL/$key" || true)
+          report "the IndexNow key file is served ($keyed)" "$(has "$keyed" '^200$')"
+
+          exit "$failed"
+      # Run even when an answer above is missing, so a header never hides
+      # whether the page itself works there.
+      - name: Smoke tests on the copy
+        if: (success() || failure()) && steps.upload.outputs.url != ''
+        run: npx playwright test --grep @smoke
+        env:
+          BASE_URL: ${{ steps.upload.outputs.url }}/
 
   # GitHub's own Pages actions publish the build this run tested. The site
   # comes from here alone, not from a branch, so nothing reaches it without a
@@ -155,6 +358,7 @@ jobs:
       && needs.build.result == 'success'
       && needs.safari-smoke.result != 'failure'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write
@@ -213,6 +417,8 @@ jobs:
   smoke-live:
     needs: deploy
     runs-on: ubuntu-latest
+    # The wait below may take fifteen minutes of it.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -258,3 +464,4 @@ jobs:
         with:
           name: playwright-report-live
           path: playwright-report
+          retention-days: 7

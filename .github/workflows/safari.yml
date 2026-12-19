@@ -19,6 +19,8 @@ permissions:
 jobs:
   safari:
     runs-on: macos-latest
+    # Seven to twenty-eight minutes so far.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -38,3 +40,4 @@ jobs:
         with:
           name: playwright-report-safari
           path: playwright-report
+          retention-days: 7
