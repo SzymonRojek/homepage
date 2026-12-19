@@ -1,0 +1,34 @@
+# Response headers, read by Cloudflare Pages alone: GitHub Pages cannot send
+# any, and neither `vite preview` nor the dev server reads this file, so the
+# local tests never see them. Vite copies it into dist/ as it is.
+#
+# The content security policy that names what a page may load stays in each
+# page's own meta tag, where the build writes it with a hash per inline script
+# (scripts/prerender.ts). A browser enforces every policy it is given, so the
+# one line here only adds what a meta tag cannot carry: who may frame the page.
+
+/*
+  Strict-Transport-Security: max-age=86400
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  Cross-Origin-Opener-Policy: same-origin
+  Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()
+
+# Vite puts a hash of the content into every name under /assets/, so a file
+# there never changes under its name and can be kept for a year.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The six font files carry no hash: thirty days, and not immutable, so a
+# replaced file still reaches a returning visitor.
+/fonts/*
+  Cache-Control: public, max-age=2592000
+
+# Every address Cloudflare gives the project itself, a preview's included, is
+# a second copy of the site: search engines keep szymonrojek.com alone.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
