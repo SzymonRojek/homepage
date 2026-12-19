@@ -49,7 +49,7 @@ Each is a page of its own, prerendered into its own HTML file, with its own titl
 
 **Accessibility.** axe scans the page in the light and the dark theme with the case study expanded, and any serious or critical violation fails the build, including Label in Name (WCAG 2.5.3), the rule that a control's accessible name must contain the words printed on it; axe leaves it off by default, and Lighthouse asserts it too. Lighthouse accessibility must stay at 95 or above (it is 100 today). The page uses semantic headings and landmarks (each section a numbered h2), labelled lists, a theme button with `aria-pressed`, a phone menu that is hidden from the keyboard and screen readers while closed, and decorative icons hidden from screen readers. Project buttons say which project they are for ("Case study: This website"), and every animation stops with reduced motion. In forced-colours mode, such as Windows high contrast, the menu button's lines take a system colour, since the palette there overrides an author's and would otherwise leave the button looking empty.
 
-**Security.** There are no runtime API calls, and one secret: a least-privilege token with which the pipeline uploads the tested build to Cloudflare Pages, given to the one step that uploads, in a job where no package's install script runs. The built page carries its own content security policy, written in by the prerender with a hash for every inline script, because GitHub Pages serves the page as it is and cannot send headers; scripts are allowed by hash alone, with no `unsafe-inline` and no `unsafe-eval`, and an end-to-end test fails on any refusal the browser reports. A meta tag can't carry HSTS or `frame-ancestors`, and `nosniff` has no meta either, so those three wait for a proxy in front of the site; `Referrer-Policy` travels as a meta. `npm audit` fails CI on high-severity advisories in the dependencies shipped to visitors, and Dependabot proposes npm and GitHub Actions updates every month, targeted at `dev`. External links use `rel="noreferrer"`. Nothing the browser is asked for is taken on trust: the reads of storage and of the address happen behind a guard, because they run before React draws anything, and an error boundary keeps my email address and links on screen if a render throws. Development-only tools such as Lighthouse CI still carry some advisories. They never reach the browser, which is why the audit gate covers only shipped dependencies.
+**Security.** There are no runtime API calls, and one secret: a least-privilege token with which the pipeline uploads the tested build to Cloudflare Pages, given to the one step that uploads, in a job where no package's install script runs. The built page carries its own content security policy, written in by the prerender with a hash for every inline script; scripts are allowed by hash alone, with no `unsafe-inline` and no `unsafe-eval`, and an end-to-end test fails on any refusal the browser reports. A meta tag can't carry HSTS or `frame-ancestors`, and `nosniff` has no meta either, so Cloudflare sends those three as headers (`public/_headers`), and the deploy asks the upload for each of them; `Referrer-Policy` travels as a meta. `npm audit` fails CI on high-severity advisories in the dependencies shipped to visitors, and Dependabot proposes npm and GitHub Actions updates every month, targeted at `dev`. External links use `rel="noreferrer"`. Nothing the browser is asked for is taken on trust: the reads of storage and of the address happen behind a guard, because they run before React draws anything, and an error boundary keeps my email address and links on screen if a render throws. Development-only tools such as Lighthouse CI still carry some advisories. They never reach the browser, which is why the audit gate covers only shipped dependencies.
 
 ## Tech stack
 
@@ -60,7 +60,7 @@ Each is a page of its own, prerendered into its own HTML file, with its own titl
 | Styling   | styled-components with light and dark themes, self-hosted Poppins     |
 | Testing   | Vitest, Testing Library, Playwright, axe-core, Lighthouse CI, Stryker |
 | Quality   | ESLint, Prettier, GitHub Actions, npm audit, Dependabot               |
-| Hosting   | GitHub Pages, deployed automatically from `main`                      |
+| Hosting   | Cloudflare Pages, deployed automatically from `main`                  |
 
 ## Case study: this website, a live site with its own test framework
 
@@ -70,7 +70,7 @@ A portfolio for test automation roles has to show the testing working, not only 
 
 ### Constraints
 
-- Static hosting on GitHub Pages at my own domain, with no server.
+- Static hosting on Cloudflare Pages at my own domain, with no server.
 - One maintainer with limited time, so automation has to catch regressions.
 - WCAG AA colour contrast in both the light and the dark theme.
 
@@ -84,7 +84,7 @@ flowchart LR
   react["React 19 components<br/>styled-components light/dark themes"]
   build["Vite production build<br/>self-hosted font, right-sized photo"]
   prerender["Every page prerendered<br/>into its own HTML"]
-  pages["Static files on GitHub Pages"]
+  pages["Static files on Cloudflare Pages"]
   browser["Visitor's browser<br/>no API calls"]
   data --> react --> build --> prerender --> pages --> browser
 ```
@@ -100,7 +100,7 @@ flowchart LR
   build --> e2e["Playwright + axe<br/>desktop and mobile"]
   e2e --> lh["Lighthouse budgets<br/>median of 3 runs"]
   lh --> pr["PR dev → main<br/>merged by me"]
-  pr --> deploy["Deploy to<br/>GitHub Pages"]
+  pr --> deploy["Deploy to<br/>Cloudflare Pages"]
   deploy --> live["Smoke tests<br/>against the live site"]
 ```
 
@@ -168,7 +168,7 @@ npm run dev          # http://localhost:3000/
 
 ### CI and deployment
 
-Work happens on the `dev` branch. Every push to `dev` or `main` and every pull request runs, in [GitHub Actions](.github/workflows/ci.yml): the dependency audit, lint, the formatting check, the type check, unit tests with the coverage gate, the build, the end-to-end and accessibility tests and the Lighthouse budgets, and the run's summary lists every assertion the change removed or rewrote, so a test changed to pass is seen at review, and any test that passed only on its retry, so a flake is seen the day it happens. Mutation testing runs separately, by hand: the [Mutation testing workflow](.github/workflows/mutation.yml) ("Run workflow" in the Actions tab) runs Stryker on GitHub's servers, writes the score per file to the run summary and uploads the HTML report. `main` is production and is protected: changes reach it only through a pull request from `dev` with passing checks, and only `main` deploys to GitHub Pages. The deploy uses GitHub's own Pages actions: it publishes the build its run has just tested, not a branch, and there is no manual deploy command. After each deploy the `@smoke` tests run against the live site, and the [Live workflow](.github/workflows/live.yml) runs them again every morning, then fetches every external link the page carries (LinkedIn aside, which refuses automated requests). Every workflow's token can only read; the deploy job alone may publish to Pages.
+Work happens on the `dev` branch. Every push to `dev` or `main` and every pull request runs, in [GitHub Actions](.github/workflows/ci.yml): the dependency audit, lint, the formatting check, the type check, unit tests with the coverage gate, the build, the end-to-end and accessibility tests and the Lighthouse budgets, and the run's summary lists every assertion the change removed or rewrote, so a test changed to pass is seen at review, and any test that passed only on its retry, so a flake is seen the day it happens. Mutation testing runs separately, by hand: the [Mutation testing workflow](.github/workflows/mutation.yml) ("Run workflow" in the Actions tab) runs Stryker on GitHub's servers, writes the score per file to the run summary and uploads the HTML report. `main` is production and is protected: changes reach it only through a pull request from `dev` with passing checks, and only `main` deploys. The deploy uploads the build its run has just tested to Cloudflare Pages, which builds nothing itself, then asks the upload for its headers, its redirects and its 404 page. After each deploy the `@smoke` tests run against the live site, and the [Live workflow](.github/workflows/live.yml) runs them again every morning, then fetches every external link the page carries (LinkedIn aside, which refuses automated requests). Every workflow's token can only read; the deploy job's upload step alone holds the token that publishes.
 
 ### Editing content
 
