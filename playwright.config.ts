@@ -26,6 +26,11 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
+  // Playwright takes half the machine's cores, which is two on the four-core
+  // runner a public repository gets and one on a smaller runner, where the
+  // suite would take twice as long. Two either way; a `--workers` on the
+  // command line still wins (the Firefox workflow's crash hunt asks for one).
+  workers: isCI ? 2 : undefined,
   // In CI a JSON report too: scripts/flaky-tests.ts reads it to put any test
   // that passed only on its retry into the run's summary.
   reporter: isCI
