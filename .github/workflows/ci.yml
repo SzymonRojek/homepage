@@ -240,6 +240,9 @@ jobs:
             echo "No Cloudflare token is set yet, so there is nothing to rehearse."
             exit 0
           fi
+          # Without this the pipe below answers with tee's success whatever
+          # wrangler did.
+          set -o pipefail
           npx wrangler pages deploy dist --project-name "$PROJECT" --branch dev 2>&1 | tee upload.log
           # The last address printed is the branch's own, which stays the same
           # from one upload to the next.
