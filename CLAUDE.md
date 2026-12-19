@@ -5,7 +5,7 @@ Guidance for AI agents (Claude Code) working in this repository.
 ## Project overview
 
 Personal portfolio homepage of **Szymon Rojek**, Test Engineer (data migration, SQL and API testing) who also builds front-end.
-Live: https://szymonrojek.com/ (GitHub Pages with a custom domain bought at Cloudflare; `public/CNAME`, `homepage` field in `package.json`). The old https://szymonrojek.github.io/homepage/ redirects there.
+Live: https://szymonrojek.com/ (Cloudflare Pages since 2026-12-19, the domain bought at Cloudflare too; `public/_headers`, `public/404.html`, `homepage` field in `package.json`). GitHub Pages served it until that day and still holds a copy, so the old https://szymonrojek.github.io/homepage/ redirects there until Pages is unpublished (`public/CNAME` goes with it).
 
 A homepage aimed at recruiters for test automation and QA roles, developer roles too through the `#case-study-homepage-developer` link, with pages beside it: the nine references at `/references/`, which opens on a photograph since 2026-12-15, and the test strategy's five pages under `/this-site/`. **Two sections left the homepage on 2026-12-13**: the nine references, to `/references/`, so the homepage ends on Skills, and the whole "This site" section — its case study and the live CI gates with it — which went first to the strategy's hub and then off the site altogether, when the user had the hub page itself removed the same day ("for now": the components and the data stay in the repository). The top bar is parted into two groups with that: the four links that scroll the homepage, then References, a page of its own, and "This site", which leads nowhere itself and opens the five strategy pages when the pointer reaches it. Its theme is a tester who also builds software, told with as little repetition as possible: each fact lives in one place. The page part by part, and every design decision behind it, is in `.claude/rules/page-design.md`.
 
@@ -38,7 +38,7 @@ This is enforced in four places:
 - **GitHub ruleset on `main`:** no direct pushes, PR required, CI must pass, no bypass (not even for the admin account the agent uses).
 - **`.claude/settings.json`:** `deny` blocks `git push` to `main` and `gh pr merge`; `ask` requires approval for every other `git push`.
 - **CI:** `.github/workflows/ci.yml` deploys only from `main`.
-- **GitHub Pages:** the site is published only by that deploy job (Pages' source is GitHub Actions, and the `github-pages` environment is limited to `main`), so there is no branch to push to and no manual deploy.
+- **Cloudflare Pages:** the site is published only by that deploy job (the project has no Git connection, so Cloudflare builds nothing, and the token that uploads is a repository secret given to that one step), so there is no branch to push to and no deploy command in the repository.
 
 ## Writing tests (mandatory)
 
