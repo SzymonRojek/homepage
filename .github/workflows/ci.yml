@@ -196,24 +196,37 @@ jobs:
           path: playwright-report
           retention-days: 7
 
-  # The move to Cloudflare Pages, rehearsed (2026-12-19): the build this run
-  # tested goes to the Pages project's preview for `dev`, never to production,
-  # while szymonrojek.com is still published to GitHub Pages by the deploy job
-  # below. It shows what `vite preview` cannot: that the headers of
-  # public/_headers arrive, that an address with no page answers 404 with
-  # public/404.html, and that Cloudflare sends the page byte for byte as it
-  # was built. Then the @smoke tests run against it. Temporary: the job goes
-  # when production moves, and nothing is uploaded from `dev` after that.
+  # The move to Cloudflare Pages, a step at a time (2026-12-19). The build
+  # this run tested is uploaded to the Pages project under its branch's name:
+  # from `dev` that is a preview, from `main` the project's production. Until
+  # the domain moves, szymonrojek.com is still published to GitHub Pages by
+  # the deploy job below, and from `main` both jobs publish the same build, so
+  # the two hosts hold one page and the domain can be pointed at either. Once
+  # it points here, the Pages steps go from deploy and the uploads from `dev`
+  # with them.
+  #
+  # After the upload the job asks the copy for what `vite preview` cannot
+  # show: that the headers of public/_headers arrive, that an address with no
+  # page answers 404 with public/404.html, and that Cloudflare sends the page
+  # byte for byte as it was built. Then the @smoke tests run against it. The
+  # first real run, on 2026-12-19, met all fourteen answers and passed all
+  # eighteen tests.
+  #
+  # It waits for what the deploy waits for: a green build, and a WebKit job
+  # that did not fail (a cancelled one is a missing macOS runner, as below).
   #
   # wrangler comes from the lockfile, an exact devDependency, so no outside
   # action runs here, and --ignore-scripts keeps every package's install
-  # script out of the one job that holds the token. The preview's address is
+  # script out of the one job that holds the token. The copy's address is
   # read from the upload's own output and written nowhere, and no report is
-  # uploaded from this job, since a trace would carry it. Until the token is
-  # set the job says so and passes.
-  rehearsal:
-    needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+  # uploaded from this job, since a trace would carry it. Without a token the
+  # job says so and passes.
+  cloudflare:
+    needs: [build, safari-smoke]
+    if: >-
+      always() && github.event_name == 'push'
+      && needs.build.result == 'success'
+      && needs.safari-smoke.result != 'failure'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -230,22 +243,25 @@ jobs:
           name: dist
           path: dist
       - id: upload
-        name: Upload the build to the preview
+        name: Upload the build to Cloudflare Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PROJECT: ${{ secrets.CLOUDFLARE_PAGES_PROJECT }}
+          # `main` is the project's production branch; any other name is a
+          # preview.
+          BRANCH: ${{ github.ref_name }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "No Cloudflare token is set yet, so there is nothing to rehearse."
+            echo "No Cloudflare token is set, so there is nothing to upload."
             exit 0
           fi
           # Without this the pipe below answers with tee's success whatever
           # wrangler did.
           set -o pipefail
-          npx wrangler pages deploy dist --project-name "$PROJECT" --branch dev 2>&1 | tee upload.log
-          # The last address printed is the branch's own, which stays the same
-          # from one upload to the next.
+          npx wrangler pages deploy dist --project-name "$PROJECT" --branch "$BRANCH" 2>&1 | tee upload.log
+          # The last address printed: a preview's own, which stays the same
+          # from one upload to the next, or from `main` this very upload's.
           url=$(grep -Eo 'https://[A-Za-z0-9.-]+\.pages\.dev' upload.log | tail -1 || true)
           if [ -z "$url" ]; then
             echo "The upload printed no address."
@@ -263,9 +279,9 @@ jobs:
           key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
       - if: steps.upload.outputs.url != '' && steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
-      # Each line is one thing production will have to do too. All of them
+      # Each line is one thing the domain will have to do too. All of them
       # are tried before the step fails, so one run names everything missing.
-      - name: The preview answers as production will have to
+      - name: The copy answers as the domain will have to
         if: steps.upload.outputs.url != ''
         env:
           URL: ${{ steps.upload.outputs.url }}
@@ -317,7 +333,7 @@ jobs:
           exit "$failed"
       # Run even when an answer above is missing, so a header never hides
       # whether the page itself works there.
-      - name: Smoke tests on the preview
+      - name: Smoke tests on the copy
         if: (success() || failure()) && steps.upload.outputs.url != ''
         run: npx playwright test --grep @smoke
         env:
