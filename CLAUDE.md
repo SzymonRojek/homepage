@@ -22,7 +22,7 @@ The site itself is a showcase: it is built in React + TypeScript and tested with
 - **ESLint 9** with typescript-eslint and **eslint-plugin-playwright** on `e2e/**` (`eslint.config.js`), and **Prettier 3**
 - **Vitest** + **Testing Library** (jsdom): setup in `src/setupTests.ts`, config in the `test` block of `vite.config.ts`
 - **Playwright** + **@axe-core/playwright**: `playwright.config.ts`, tests in `e2e/`
-- **GitHub Actions** (`.github/workflows/`): `ci.yml` gates every push and PR (`npm audit`, lint, `prettier --check`, typecheck, unit tests with a coverage gate, build, e2e, Lighthouse budgets) and deploys from `main` alone, then runs the `@smoke` tests against the live site; `live.yml`, `safari.yml`, `flaky.yml`, `firefox.yml` and `mutation.yml` run on a schedule or by hand. Workflow by workflow: `.claude/rules/ci-and-release.md`.
+- **GitHub Actions** (`.github/workflows/`): `ci.yml` gates every push and PR (`npm audit`, lint, `prettier --check`, typecheck, unit tests with a coverage gate, build, e2e, Lighthouse budgets) and deploys from `main` alone, then runs the `@smoke` tests against the live site; `live.yml`, `safari.yml`, `flaky.yml`, `firefox.yml` and `mutation.yml` run on a schedule or by hand. **A push that touches only documents (any `*.md`, `docs/`, `.claude/`) builds, tests and deploys nothing** (the user's rule, 2026-12-19): it cannot change one byte of the site, so `ci.yml`'s `changes` job skips every job after it, and nothing is built or tested for such a change locally either. Workflow by workflow: `.claude/rules/ci-and-release.md`.
 
 ## Git workflow (mandatory)
 

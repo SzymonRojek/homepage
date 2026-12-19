@@ -17,7 +17,49 @@ permissions:
   contents: read
 
 jobs:
+  # Whether the push touches anything the site or its checks are made of. A
+  # change to the documents alone - any *.md, docs/, .claude/ - cannot alter
+  # one byte of the build, so building, testing and measuring it again proves
+  # nothing: every job below is skipped for it (the user's rule, 2026-12-19).
+  #
+  # Skipped, not left out: a skipped job reports as passed, so `main`'s
+  # required `build` check is still met and such a commit can be merged. A
+  # `paths-ignore` on the workflow would report nothing at all, and the pull
+  # request would wait for a check that never comes.
+  #
+  # Whatever it cannot tell counts as a change to the code - a branch's first
+  # push, a rewritten history, this job failing: the jobs run unless it said
+  # "false" in so many words.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          code=true
+          if git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            files=$(git diff --name-only "$BASE" HEAD)
+            # True when no changed file is anything but a document.
+            if ! grep -qvE '(\.md$|^docs/|^\.claude/)' <<<"$files"; then
+              code=false
+            fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" = false ]; then
+            echo "Documents only: nothing to build, test or deploy." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   build:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -87,6 +129,8 @@ jobs:
   # assertion is often right. Unit tests and e2e specs alike; no npm ci, as
   # the script imports nothing. A push that opens a branch has no "before".
   assertions:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -115,6 +159,8 @@ jobs:
   # stays in safari.yml. It builds the page itself, in parallel with the
   # build job, rather than waiting for that job's dist.
   safari-smoke:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: macos-latest
     timeout-minutes: 20
     steps:
