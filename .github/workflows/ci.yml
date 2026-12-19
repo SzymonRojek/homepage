@@ -136,6 +136,130 @@ jobs:
           name: playwright-report-safari-smoke
           path: playwright-report
 
+  # The move to Cloudflare Pages, rehearsed (2026-12-19): the build this run
+  # tested goes to the Pages project's preview for `dev`, never to production,
+  # while szymonrojek.com is still published to GitHub Pages by the deploy job
+  # below. It shows what `vite preview` cannot: that the headers of
+  # public/_headers arrive, that an address with no page answers 404 with
+  # public/404.html, and that Cloudflare sends the page byte for byte as it
+  # was built. Then the @smoke tests run against it. Temporary: the job goes
+  # when production moves, and nothing is uploaded from `dev` after that.
+  #
+  # wrangler comes from the lockfile, an exact devDependency, so no outside
+  # action runs here, and --ignore-scripts keeps every package's install
+  # script out of the one job that holds the token. The preview's address is
+  # read from the upload's own output and written nowhere, and no report is
+  # uploaded from this job, since a trace would carry it. Until the token is
+  # set the job says so and passes.
+  rehearsal:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: dist
+          path: dist
+      - id: upload
+        name: Upload the build to the preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ secrets.CLOUDFLARE_PAGES_PROJECT }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "No Cloudflare token is set yet, so there is nothing to rehearse."
+            exit 0
+          fi
+          npx wrangler pages deploy dist --project-name "$PROJECT" --branch dev 2>&1 | tee upload.log
+          # The last address printed is the branch's own, which stays the same
+          # from one upload to the next.
+          url=$(grep -Eo 'https://[A-Za-z0-9.-]+\.pages\.dev' upload.log | tail -1 || true)
+          if [ -z "$url" ]; then
+            echo "The upload printed no address."
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - id: playwright-version
+        if: steps.upload.outputs.url != ''
+        run: echo "version=$(node -p 'require("@playwright/test/package.json").version')" >> "$GITHUB_OUTPUT"
+      - id: playwright-cache
+        if: steps.upload.outputs.url != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+      - if: steps.upload.outputs.url != '' && steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      # Each line is one thing production will have to do too. All of them
+      # are tried before the step fails, so one run names everything missing.
+      - name: The preview answers as production will have to
+        if: steps.upload.outputs.url != ''
+        env:
+          URL: ${{ steps.upload.outputs.url }}
+        run: |
+          failed=0
+          report() {
+            if [ "$2" = yes ]; then echo "ok    $1"; else echo "FAIL  $1"; failed=1; fi
+          }
+          # The headers an address answers with, one to a line.
+          headers() { curl -sS -D - -o /dev/null --max-time 20 "$1" | tr -d '\r' || true; }
+          has() { if grep -qiE "$2" <<<"$1"; then echo yes; else echo no; fi; }
+
+          # A new upload can take a few seconds to be the one served.
+          same=no
+          for attempt in $(seq 1 12); do
+            curl -sS -o live.html --max-time 20 "$URL/" || true
+            if [ -s live.html ] && cmp -s live.html dist/index.html; then
+              same=yes
+              break
+            fi
+            sleep 5
+          done
+          report "the homepage is the build, byte for byte" "$same"
+
+          page=$(headers "$URL/")
+          report "Strict-Transport-Security" "$(has "$page" '^strict-transport-security: max-age=[0-9]+')"
+          report "X-Content-Type-Options: nosniff" "$(has "$page" '^x-content-type-options: nosniff')"
+          report "X-Frame-Options: DENY" "$(has "$page" '^x-frame-options: deny')"
+          report "frame-ancestors 'none'" "$(has "$page" "^content-security-policy: .*frame-ancestors 'none'")"
+          report "Cross-Origin-Opener-Policy" "$(has "$page" '^cross-origin-opener-policy: same-origin')"
+          report "Permissions-Policy" "$(has "$page" '^permissions-policy: .*camera=\(\)')"
+          report "noindex on the project's own address" "$(has "$page" '^x-robots-tag: noindex')"
+
+          asset=$(grep -Eo '/assets/[A-Za-z0-9._-]+\.js' dist/index.html | head -1 || true)
+          report "a year for a file under /assets/" "$(has "$(headers "$URL$asset")" '^cache-control: .*max-age=31536000.*immutable')"
+          report "thirty days for a font" "$(has "$(headers "$URL/fonts/poppins-latin-400-normal.woff2")" '^cache-control: .*max-age=2592000')"
+
+          slash=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 20 "$URL/references" || true)
+          report "/references is sent to /references/ ($slash)" "$(has "$slash" '^30[1278] .*/references/$')"
+
+          unknown=$(curl -sS -o unknown.html -w '%{http_code}' --max-time 20 "$URL/no-such-page" || true)
+          report "an unknown address answers 404 ($unknown)" "$(has "$unknown" '^404$')"
+          report "and with the 404 page" "$(cmp -s unknown.html dist/404.html && echo yes || echo no)"
+
+          key=$(ls dist | grep -E '^[0-9a-f]{32}\.txt$' | head -1 || true)
+          keyed=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$URL/$key" || true)
+          report "the IndexNow key file is served ($keyed)" "$(has "$keyed" '^200$')"
+
+          exit "$failed"
+      # Run even when an answer above is missing, so a header never hides
+      # whether the page itself works there.
+      - name: Smoke tests on the preview
+        if: (success() || failure()) && steps.upload.outputs.url != ''
+        run: npx playwright test --grep @smoke
+        env:
+          BASE_URL: ${{ steps.upload.outputs.url }}/
+
   # GitHub's own Pages actions publish the build this run tested. The site
   # comes from here alone, not from a branch, so nothing reaches it without a
   # pull request into main and every check above.
