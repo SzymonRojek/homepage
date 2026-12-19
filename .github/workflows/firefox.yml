@@ -54,3 +54,4 @@ jobs:
         with:
           name: playwright-report-firefox
           path: playwright-report
+          retention-days: 7

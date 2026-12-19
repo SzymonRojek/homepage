@@ -16,6 +16,12 @@ on:
 permissions:
   contents: read
 
+# A newer push to a branch makes the run on the older one worthless, so the
+# older run is cancelled. Never on `main`, where every run may be a release.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   # Whether the push touches anything the site or its checks are made of. A
   # change to the documents alone - any *.md, docs/, .claude/ - cannot alter
@@ -61,16 +67,42 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
+    # About five minutes as a rule. Without a limit a hung step holds the
+    # runner for six hours.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Leaves no token in Git for the steps that run other people's code
           # (npm ci, the build, the tests), so none of them can push.
           persist-credentials: false
+          # The whole history: the next step but one compares this push with
+          # the commit before it.
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: npm
+      # Every assertion this push or PR removed or rewrote, in the run's
+      # summary (scripts/changed-assertions.ts), so a test changed to pass is
+      # seen at review rather than found later. It informs and never fails: a
+      # removed assertion is often right. Unit tests and e2e specs alike.
+      # Before npm ci, since the script imports nothing, and before anything
+      # that can fail, so the list is there on a red run too. A push that
+      # opens a branch has no "before". A job of its own until 2026-12-19:
+      # six seconds of work, counted as a whole minute of a runner.
+      - name: List the assertions removed or rewritten
+        # As a job of its own it could not fail the build; nor may it here.
+        continue-on-error: true
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "No earlier commit to compare with." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git diff -U0 "$BASE" HEAD -- ':(glob)e2e/**/*.spec.ts' ':(glob)src/**/*.test.ts' ':(glob)src/**/*.test.tsx' ':(glob)scripts/**/*.test.ts' \
+            | node scripts/changed-assertions.ts >> "$GITHUB_STEP_SUMMARY"
       - run: npm ci
       # Fail on high-severity advisories in the dependencies shipped to visitors.
       - run: npm audit --omit=dev --audit-level=high
@@ -106,51 +138,32 @@ jobs:
         if: always()
         run: node scripts/flaky-tests.ts test-results/report.json >> "$GITHUB_STEP_SUMMARY"
       - run: npm run test:lighthouse
+      # Artifacts are kept for days, not GitHub's ninety: a report is read
+      # the day its run fails or never. The Lighthouse one, twelve megabytes
+      # a run, was uploaded from every run until 2026-12-19; a passing run's
+      # scores are in the step's own log.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: always()
+        if: failure()
         with:
           name: lighthouse-report
           path: .lighthouseci
           # The folder starts with a dot, and hidden files are skipped by default.
           include-hidden-files: true
+          retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
           name: playwright-report
           path: playwright-report
+          retention-days: 7
+      # The build the jobs after this one publish and compare with. Three
+      # days, so a failed deploy can still be re-run after a weekend's first
+      # look at it.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: dist
           path: dist
-
-  # Every assertion this push or PR removed or rewrote, in the run's summary
-  # (scripts/changed-assertions.ts), so a test changed to pass is seen at
-  # review rather than found later. It informs and never fails: a removed
-  # assertion is often right. Unit tests and e2e specs alike; no npm ci, as
-  # the script imports nothing. A push that opens a branch has no "before".
-  assertions:
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: 24
-      - name: List the assertions removed or rewritten
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            echo "No earlier commit to compare with." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          git diff -U0 "$BASE" HEAD -- ':(glob)e2e/**/*.spec.ts' ':(glob)src/**/*.test.ts' ':(glob)src/**/*.test.tsx' ':(glob)scripts/**/*.test.ts' \
-            | node scripts/changed-assertions.ts >> "$GITHUB_STEP_SUMMARY"
+          retention-days: 3
 
   # A recruiter who opens the link from LinkedIn on an iPhone gets WebKit,
   # whatever the browser is called, so the @smoke tests run there on every
@@ -181,6 +194,7 @@ jobs:
         with:
           name: playwright-report-safari-smoke
           path: playwright-report
+          retention-days: 7
 
   # The move to Cloudflare Pages, rehearsed (2026-12-19): the build this run
   # tested goes to the Pages project's preview for `dev`, never to production,
@@ -325,6 +339,7 @@ jobs:
       && needs.build.result == 'success'
       && needs.safari-smoke.result != 'failure'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write
@@ -383,6 +398,8 @@ jobs:
   smoke-live:
     needs: deploy
     runs-on: ubuntu-latest
+    # The wait below may take fifteen minutes of it.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -428,3 +445,4 @@ jobs:
         with:
           name: playwright-report-live
           path: playwright-report
+          retention-days: 7
